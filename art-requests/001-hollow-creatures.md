@@ -1,6 +1,6 @@
 # 001 · Glowcap Hollow creatures
 
-Status: todo
+Status: draft
 
 ## Subject
 The two creatures of the Glowcap Hollow fight, painted together on one sheet. Each is one creature, whole body, with no ground, plants, spores in the air or shadow behind it.
