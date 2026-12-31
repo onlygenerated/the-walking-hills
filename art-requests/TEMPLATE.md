@@ -1,6 +1,7 @@
 # NNN · Short title
 
 Status: todo
+<!-- todo, draft, picked B (the chosen letter) or done. See README.md. -->
 
 ## Subject
 What the picture shows: who or what, pose, framing, and anything that must or must not appear.
@@ -11,7 +12,8 @@ Which screen and moment it is for, what the player needs to read from it, and ho
 ## File
 - **Name:** `short-name.png`
 - **Goes in:** `src/art/`
-- **Size:** width × height in pixels
+- **Draft size:** one sheet of 3 or 4 looks, low quality, 1024 × 1024 or the closest the image tool offers
+- **Final size:** width × height in pixels
 - **Format:** PNG, opaque or transparent background
 - **Hook it up:** what code should use it (start at `src/assets.ts`), or "no, add the file only"
 
@@ -26,7 +28,8 @@ Match the existing art. Open the closest references before drawing and name them
 Note here what must stay consistent, such as a character's clothes or the giant's markings.
 
 ## Done when
-- [ ] The file is at the path above, at the size and format above.
+- [ ] The file is at the path above, at the final size and format above.
+- [ ] It follows the look Phil picked from the draft sheet.
 - [ ] It sits well beside the references and still reads at its size on a phone.
 - [ ] No text, signature or border is painted into it, unless the subject asks.
 - [ ] If hooked up: `npm test` and `npm run build` pass, and you have looked at it in the game at 360 × 640.
