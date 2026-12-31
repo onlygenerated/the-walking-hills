@@ -1,0 +1,173 @@
+import {useEffect,useState,useRef} from 'react'
+import {audio as enableSound,tapSound,cue} from './sound'
+import {Board} from './Board'
+import {Icon} from './Icon'
+import {cover,finale,scenes} from './assets'
+import {key,chapters,start,commit,upgrade,type Run} from './run'
+import {heroes,kits,upgrades,description,hpMax,type Face} from './faces'
+import {preview,type Battle} from './combat'
+
+type Page='title'|'game'|'menu'|'guide'|'restart'
+function saved():Run|null{
+  try{
+    const s=JSON.parse(localStorage.getItem(key)||'null')
+    if(s&&['fight','won','lost','reward'].includes(s.mode)&&s.b.parts.length===5){
+      preview(s.b)
+      return s
+    }
+  }catch{}
+  return null
+}
+const guides=[
+  ['Read the hill','The giant rolls its body. Your party chooses.','Every column is a place. The upper number shows a weapon opening. Pierce ×2 doubles a spear. Crush ×0 stops a hammer. Other attacks deal normal damage.','The red line predicts the hit below it. Tap a place for details. A hidden place is safe for support, but you cannot attack from it.'],
+  ['Plan the crossing','Pick one face for each standing hero.','Tap a hero, then a different hero to swap. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.','Tap a face to choose it. A sandglass counts full turns of rest after use. Pick a hero again to revise. Undo steps back once. Reset restores the opening plan.'],
+  ['Read the forecast','The arrow leads to your future HP.','When an attacker is selected, the gold row compares their strike at each place. Two-place attacks keep the chosen direction. Tap the action below a hero to inspect it.','Shields protect this turn only. NEXT means a blow will lock the hero next turn. Block all damage to prevent it. A lethal strike cancels every incoming hit.'],
+  ['Keep them together','Choose a recipient when prompted.','Heals and boosts follow their recipient. Warden must stay beside the ally he protects. Hold fast shields both. An invalid choice must be revised before Commit.','Healing caps at maximum HP. Then shields and boosts land. Boosts add power before doubling and empower the primary place of a wide attack. The party strikes before the giant.'],
+  ['Three encounters','One journey through a living landscape.','Finish all three fights to reach the shelter. Between fights choose a permanent improvement for this run. Everyone recovers, even fallen heroes.','The run is saved after each edit on this device. The practice turn is separate. Try swapping Pike with Warden to see who pays for the opening.']
+]
+function Guide({leave}:{leave:()=>void}){
+  const [i,set]=useState(0)
+  const [title,lead,...copy]=guides[i]
+  return <section className="paper guide">
+    <hgroup><Icon id="book"/>Field notes · {i+1} / {guides.length}</hgroup>
+    <h2>{title}</h2>
+    <img src={i>2?finale:cover} alt="Longbarrow"/>
+    <h3>{lead}</h3>
+    {copy.map(s=><p key={s}>{s}</p>)}
+    <div className="bar"><button onClick={leave}>Close</button>
+      <button disabled={!i} onClick={()=>set(i-1)}>Back</button>
+      <button className="go" onClick={()=>i===4?leave():set(i+1)}>{i===4?'Done':'Next'}<Icon id="arrow"/></button>
+    </div></section>
+}
+function FaceLabel({f}:{f:Face}){
+  return <div className="label"><strong>{f.name}</strong><span>{description(f)}</span><small>{f.rest?'Rest '+f.rest+' turn'+(f.rest===1?'':'s'):'Always ready'}</small></div>
+}
+function Reward({r,pick}:{r:Run,pick:(n:number)=>void}){
+  const [chosen,set]=useState<number>()
+  return <section className="paper rewards">
+    <hgroup><Icon id="mask"/>{chapters[r.stage]} · {r.lengths.at(-1)} turns</hgroup>
+    <h2>Make camp</h2>
+    <p>Everyone recovers. Replace one face for the rest of this journey.</p>
+    <div className="offers">{r.offers.map(n=>{
+      const {hero,slot,face}=upgrades[n]
+      return <button key={n} aria-pressed={chosen===n} onClick={()=>set(n)}>
+        <div className="token"><div style={{backgroundPositionX:hero*25+'%'}}/>{heroes[hero]}</div>
+        <FaceLabel f={kits[hero][slot]}/><Icon id="arrow"/><FaceLabel f={face}/>
+      </button>
+    })}</div>
+    <button disabled={chosen==null} className="go" onClick={()=>chosen!=null&&pick(chosen)}>Continue to {chapters[r.stage+1]} <Icon id="arrow"/></button>
+  </section>
+}
+function loadNumber(k:string){
+  try{return Number(localStorage.getItem(key+k))||0}catch{return 0}
+}
+export function App(){
+  const [stored,store]=useState(saved)
+  const [practice,study]=useState<Run|null>(null)
+  const [page,show]=useState<Page>('title')
+  const [back,returnTo]=useState<Page>('title')
+  const [speed,fast]=useState(()=>loadNumber('.quick'))
+  const [audio,sound]=useState(()=>loadNumber('.sound'))
+  const [noSave,warn]=useState(false)
+  const [playing,animate]=useState<Run|null>(null)
+  const [phase,step]=useState(0)
+  const busy=useRef(false)
+  const r=playing||practice||stored
+  const live=stored&&['reward','fight'].includes(stored.mode)
+  function write(k:string,value:unknown){
+    try{localStorage.setItem(key+k,JSON.stringify(value))}catch{warn(true)}
+  }
+  function save(x:Run){
+    if(x.mode==='practice'||x.mode==='review')study(x)
+    else{store(x);write('',x)}
+  }
+  function begin(training=false,seed=crypto.getRandomValues(new Uint32Array(1))[0]){
+    study(null);save(start(seed,training));show('game')
+  }
+  function home(){study(null);show('title')}
+  function guide(){returnTo(page);show('guide')}
+  function skip(){animate(null);step(0);busy.current=false}
+  function play(){
+    if(!r||busy.current)return
+    const next=commit(r)
+    busy.current=true
+    save(next);animate(r);step(1)
+  }
+  useEffect(()=>{
+    if(!playing)return
+    const delay=speed||matchMedia('(prefers-reduced-motion: reduce)').matches?115:560
+    const timer=setTimeout(()=>phase===3?skip():step(phase+1),delay)
+    return ()=>clearTimeout(timer)
+  },[playing,phase,speed])
+  const audioButton=<button className="action" onClick={()=>{const n=1-audio;sound(n);enableSound(!!n);write('.sound',n)}}><Icon id={audio?'sound':'mute'}/>Sound {audio?'on':'off'}</button>
+  const guideButton=<button className="action" onClick={guide}><Icon id="book"/>Field notes</button>
+  useEffect(()=>{
+    const visible=()=>{if(document.hidden)enableSound(false);else if(audio)enableSound(true)}
+    document.addEventListener('visibilitychange',visible)
+    return ()=>document.removeEventListener('visibilitychange',visible)
+  },[audio])
+  useEffect(()=>{
+    if(playing&&audio){
+      const p=preview(playing.b)
+      cue(phase,p.faces,!p.left)
+    }
+  },[playing,phase,audio])
+  const game=()=>{
+    if(!r)return null
+    const {mode,b,stage}=r
+    if(mode==='reward')return <Reward r={r} pick={n=>save(upgrade(r,n))}/>
+    if(mode==='review')return <section className="paper end">
+      <hgroup>Practice · Turn resolved</hgroup><h2>{b.giant} HP left</h2>
+      <img src={cover} alt=""/>
+      <div className="results">{heroes.map((h,i)=><div key={h}>{h}<span>{b.hp[i]}/{hpMax[i]} HP</span><b>{!b.hp[i]?'Fallen':b.locked[i]?'Locked':'Free'}</b></div>)}</div>
+      <p>Try trading Pike’s spot with Warden or Stitch. Compare who stays free and how much damage you keep.</p>
+      <button className="go" onClick={()=>begin(true)}>Try another plan</button>
+      <button className="action" onClick={home}>Return to title</button>
+    </section>
+    if(mode==='won'||mode==='lost'){
+      const win=mode==='won'
+      return <section className="paper end">
+        <hgroup>{win?'Expedition complete':'The party has fallen'}</hgroup>
+        <h2>{win?'The hill is still':'Lost in the mist'}</h2>
+        <img src={win?finale:cover} alt=""/>
+        <p>{win?'At dusk the rider lights a lamp. The path up Longbarrow is a road again. By morning, someone will have built a house.':'Longbarrow walks on with '+b.giant+' HP. Its trail is already disappearing into the ferns.'}</p>
+        <div className="results">{r.lengths.map((n,i)=><div key={i}>{chapters[i]}<span>{n} {n===1?'turn':'turns'}</span><b>{!win&&i===stage?'Lost':'Clear'}</b></div>)}</div>
+        <small>Seed {r.seed}</small>
+        <button className="go" onClick={()=>begin()}>New journey <Icon id="arrow"/></button>
+        <div className="bar"><button onClick={()=>begin(false,r.seed)}>Replay seed</button><button onClick={home}>Title</button></div>
+      </section>
+    }
+    return <Board key={stage+'-'+b.turn} b={b} stage={stage} scene={scenes[stage]}
+      practice={!!practice} change={(b:Battle)=>save({...r,b})} commit={play} menu={()=>show('menu')} phase={phase} skip={skip}/>
+  }
+  return <main onClickCapture={()=>{if(audio){enableSound(true);tapSound()}}}>
+    {r&&page!=='title'&&<div inert={page!=='game'}>{game()}</div>}
+    {page==='title'&&<section className="cover">
+      <hgroup><Icon id="mask"/>A field guide to living landscapes</hgroup>
+      <h1><span>The</span>Walking Hills</h1>
+      <div className="painting"><img src={cover} alt="A horned hillside walks through the fog"/></div>
+      <p>{live?'Encounter '+(stored.stage+1)+' · '+chapters[stored.stage]:'Five travelers. One wandering mountain.'}</p>
+      <button className="go" onClick={()=>live?show('game'):begin()}>{live?'Continue journey':'Begin journey'} <Icon id="arrow"/></button>
+      <button className="practice" onClick={()=>begin(true)}>Practice a turn</button>
+      <div className="bar">{guideButton}{audioButton}</div>
+    </section>}
+    {page==='menu'&&r&&<section className="paper menu">
+      <hgroup><Icon id="mask"/>{practice?'Practice':chapters[r.stage]}</hgroup>
+      <h2>Take a breath</h2>
+      <p>{practice?'Test the original 42 HP turn. Your journey is untouched.':'Journey '+r.seed+' · Turn '+r.b.turn}</p>
+      {guideButton}{audioButton}
+      <button className="action" onClick={()=>{fast(1-speed);write('.quick',1-speed)}}><Icon id="arrow"/>Playback · {speed?'Quick':'Normal'}</button>
+      <button className="action" onClick={home}>Return to title</button>
+      <button className="action warning" onClick={()=>practice?begin(true):show('restart')}>{practice?'Reset practice':'Restart journey'}</button>
+      <button className="go" onClick={()=>show('game')}>Resume</button>
+    </section>}
+    {page==='guide'&&<Guide leave={()=>show(back)}/>}
+    {page==='restart'&&<section className="paper menu">
+      <hgroup>New journey</hgroup><h2>Leave this trail?</h2>
+      <p>This replaces your current run, including upgrades and your saved turn.</p>
+      <button className="action warning" onClick={()=>begin()}>Start over</button>
+      <button className="go" onClick={()=>show('game')}>Keep playing</button>
+    </section>}
+    {noSave&&<button className="warning toast" onClick={()=>warn(false)}>Storage unavailable. This visit only. ×</button>}
+  </main>
+}

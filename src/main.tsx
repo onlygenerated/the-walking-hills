@@ -1,13 +1,12 @@
-import {useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource/alegreya/latin-700.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import './style.css'
-import {Board} from './Board'
-import {example,resolve} from './combat'
-import scene from '../review/directions/art/mist.png'
-function Demo(){
-  const [b,set]=useState(example)
-  return <main><Board b={b} stage={0} practice scene={scene} change={set} commit={()=>set(resolve(b))} menu={()=>set(example())}/></main>
+import {App} from './App'
+function fit(){
+  const s=Math.min(document.documentElement.clientWidth/360,document.documentElement.clientHeight/640,1.65)
+  document.documentElement.style.setProperty('--zoom',String(s))
 }
-createRoot(document.getElementById('root')!).render(<Demo/>)
+fit()
+window.addEventListener('resize',fit)
+createRoot(document.getElementById('root')!).render(<App/>)

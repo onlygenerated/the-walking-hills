@@ -25,7 +25,8 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
   const face=p.faces[active], c=b.plan.choices[active]
   const waiting=pending!==null?kit[active][pending]:null
   const ok=waiting?targets(waiting,active,b,at):[]
-  const known=picked&&face&&isAttack(face)
+  const compared=face??kit[active][0]
+  const known=picked&&!waiting&&isAttack(compared)
   const invalid=p.errors.findIndex((x,i)=>x&&b.plan.choices[i])
   const count=heroes.filter((_,i)=>b.hp[i]&&!b.plan.choices[i]).length
   const lethal=p.hp.findIndex((v,i)=>!v&&b.hp[i])
@@ -51,7 +52,7 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
     if(waiting&&pending!==null){
       if(waiting.aim==='side'){
         const side=p.pos[h]-at
-        if(Math.abs(side)!==1||b.parts[p.pos[h]].hidden)return tell('Tap an exposed or normal neighbor to strike both.')
+        if(Math.abs(side)!==1||b.parts[p.pos[h]].hidden)return tell('Tap a visible neighbor to strike both.')
         return act(pending,{side})
       }
       if(!ok.includes(h))return tell('Choose a highlighted hero.')
@@ -82,7 +83,8 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
     if(waiting)return waiting.name+' · '+(waiting.aim==='side'?'tap the second place':waiting.aim==='near'||waiting.aim==='pair'?'tap a neighboring hero':waiting.aim==='ally'?'tap an ally to boost':'tap a recipient')
     if(picked){
       if(b.locked[active])return heroes[active]+' is locked now · choose a face'
-      if(known)return heroes[active]+' damage above · tap a hero to swap'
+      if(known&&!face)return compared.name+' damage above · tap a hero to swap'
+      if(known)return heroes[active]+'’s damage above · tap a hero to swap'
       return heroes[active]+' · tap another hero to swap or pick a face'
     }
     if(!p.left)return 'Giant falls first · all incoming hits canceled'
@@ -104,8 +106,9 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
     </header>
     <div className="bossBar"><i style={{width:b.giant/b.max*100+'%'}}/><b style={{width:p.left/b.max*100+'%'}}/></div>
     <button className="vista" aria-label="Inspect posture" onClick={()=>tell(({Charge:'Charge · heavy blows toward the head',Sweep:'Sweep · the Tail hits the Ridge and Tail',Stumble:'Stumble · openings and lighter blows',Curl:'Curl · seek cracks in the stone plates'})[b.posture])}>
-      <img key={scene} src={scene} alt={b.posture}/>
+      <div className={"plate "+b.posture} key={b.posture} style={{backgroundImage:"url("+scene+")"}}/>
       <div className="pollen">{Array.from({length:13},(_,i)=><i key={i} style={{left:(i*31+8)%100+'%',animationDelay:-i*1.43+'s'}}/>)}</div>
+      {phase===2&&order.map((h,j)=>p.damage[h]>0&&<span className={'impact '+p.faces[h]!.effect} key={h} style={{left:j*20+10+'%',animationDelay:j*.035+'s'}}><Icon id={p.faces[h]!.effect}/></span>)}
       {phase>0&&<b key={phase}>{['','Prepare','−'+p.total,p.left?b.posture:'Felled'][phase]}</b>}
     </button>
     <div className="row parts">{b.parts.map((r,j)=>{
@@ -119,10 +122,10 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
     })}</div>
     {picked&&<div className="row compare">{order.map((h,j)=>{
       const second=b.parts[j+(c?.side??0)]
-      const no=b.parts[j].hidden||(face?.aim==='side'&&(!second||second.hidden))
+      const no=b.parts[j].hidden||(compared.aim==='side'&&(!second||second.hidden))
       return <span key={j} className={b.locked[h]||no?'dim':''}>
-        {b.locked[h]?<Icon id="lock"/>:known&&!no?<Icon id={face.effect}/>:null}
-        {known?(no?'—':attack(b.parts,j,face,p.boost[active],c?.side)):(waiting?'·':h===active?'Here':b.locked[h]?'Held':'Swap')}
+        {b.locked[h]?<Icon id="lock"/>:known&&!no?<Icon id={compared.effect}/>:null}
+        {known?(no?'—':attack(b.parts,j,compared,p.boost[active],c?.side)):(waiting?'·':h===active?'Here':b.locked[h]?'Held':'Swap')}
       </span>
     })}</div>}
     <div className="row team">{order.map((h,j)=>{
@@ -130,7 +133,7 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
       const lock=b.locked[h]?'Now':p.locked[h]?'Next':''
       const v=phase===1||phase===2?p.mended[h]:p.hp[h]
       const delta=phase===1?(p.mended[h]-b.hp[h]?'+'+(p.mended[h]-b.hp[h]):p.shield[h]?'◆ '+p.shield[h]:p.boost[h]?'↑ '+p.boost[h]:''):phase===2&&p.damage[h]?String(p.damage[h]):phase===3&&p.loss[h]?'−'+p.loss[h]:''
-      return <button key={h} aria-label={b.hp[h]?heroes[h]:'Empty '+places[j]} className={'hero '+(eligible?'target ':'')+(who===h?'focus ':'')+(!v?'fallen':'')} onClick={()=>tapHero(h)}>
+      return <button key={h} aria-label={b.hp[h]?heroes[h]:'Empty '+places[j]} aria-description={places[j]+', '+b.hp[h]+' to '+v+' HP'+(lock?', locked '+lock:'')} className={'hero '+(eligible?'target ':'')+(who===h?'focus ':'')+(!v?'fallen':'')} onClick={()=>tapHero(h)}>
        {b.hp[h]?<>
         <div className="figure" style={{backgroundPositionX:h*25+'%'}}>{!!delta&&<em key={phase}>{delta}</em>}</div>
         <strong>{heroes[h]}</strong>
@@ -147,7 +150,7 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
           if(waiting)return tapHero(h)
           if(!b.hp[h])return tapHero(h)
           select(h);setPending(null)
-          tell(f&&choice?f.name+' · '+description(f)+' '+recipient(f,choice)+' · '+rest(f.rest):'')
+          tell(p.errors[h]&&choice?p.errors[h]:f&&choice?f.name+' · '+description(f)+' '+recipient(f,choice)+' · '+rest(f.rest):'')
         }}>
         {!b.hp[h]?'—':f&&choice?<><span>{f.effect} {f.power}{f.aim==='side'?recipient(f,choice):''}</span>
           <b>{p.errors[h]?'Revise':isAttack(f)?<><Icon id={f.effect}/>{p.damage[h]} dmg</>:recipient(f,choice)}</b></>:<span className="add">+ Pick</span>}
@@ -156,7 +159,7 @@ export function Board({b,scene,stage,practice,change,commit,menu,phase=0,skip}:P
     <div className="hint" role="status">{phase?hint():note||(!waiting&&invalid>=0?heroes[invalid]+' · '+p.errors[invalid]:hint())}</div>
     {picked&&<div className="choices">{kit[active].map((f,n)=>{
       const cooldown=b.wait[active][n],off=cooldown>0||(isAttack(f)&&b.parts[at].hidden)
-      return <button key={n} aria-label={f.name} aria-disabled={off} className={pending===n||(!waiting&&c?.slot===n)?'chosen':''} onClick={()=>chooseFace(f,n)}>
+      return <button key={n} aria-label={f.name} aria-description={description(f)+' · '+(cooldown?'Back in '+cooldown:rest(f.rest))} aria-disabled={off} className={pending===n||(!waiting&&c?.slot===n)?'chosen':''} onClick={()=>chooseFace(f,n)}>
         <strong>{c?.slot===n&&<Icon id="check"/>}{f.name}{f.rest>0&&<small><Icon id="rest"/>{cooldown||f.rest}</small>}</strong>
         <span>{cooldown?'Back T'+(b.turn+cooldown):off?'Hidden':description(f)}</span>
       </button>

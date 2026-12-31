@@ -1,7 +1,7 @@
 import {type Battle,type Part,type Posture,type Roll,setup,resolve,example,multiplier} from './combat.ts'
 import {heroes,kitFor,upgrades,weapons} from './faces.ts'
 export const chapters=['The Crossing','The Turning Hill','The Last Ascent']
-export const health=[112,127,143]
+export const health=[149,157,167]
 export const key='walking-hills.field-guide.1'
 export type Run={
   seed:number,stage:number,b:Battle,mode:'fight'|'reward'|'won'|'lost'|'practice'|'review',
@@ -24,7 +24,7 @@ export function roll(seed:number,stage:number,b:Battle):Roll{
   const pick=<T,>(items:T[])=>items[Math.floor(r()*items.length)]
   const range=(low:number,high:number)=>Math.floor(r()*(high-low+1))+low
   const first=b.turn===1
-  const weights=[[38,32,18,12],[23,31,25,21],[14,33,32,21]][stage]
+  const weights=[[38,32,18,12],[23,31,25,21],[12,32,34,22]][stage]
     .map((w,i)=>!first&&b.posture===postures[i]?w*.27:w)
   let ball=r()*weights.reduce((x,y)=>x+y)
   const posture=first&&!stage?'Stumble':postures[weights.findIndex(w=>(ball-=w)<0)]
@@ -60,6 +60,7 @@ export function roll(seed:number,stage:number,b:Battle):Roll{
       const next=pick([1,1,2])
       hit(next,2,3+stage)
       if(stage)hit(next===1?2:3,1+stage,3+stage)
+      if(stage===2&&!parts[4].hidden&&r()<.55)hit(4,2,4)
       if(stage||b.turn>3)stun(0)
       if(stage===2&&r()<.36)stun(next)
       break
@@ -69,12 +70,12 @@ export function roll(seed:number,stage:number,b:Battle):Roll{
       open(3);open(4)
       if(r()<.6)open(0)
       if(r()<.36)open(2)
-      const force=range(2+stage,3+stage)
+      const force=range(2+stage,stage===2?6:3+stage)
       for(const i of [3,4]){parts[i].hit=force;parts[i].from=4}
       const lead=pick([0,2])
       hit(lead,1+stage,3+stage)
       if(stage)stun(pick([3,4,lead]))
-      if(stage===2&&r()<.45)hit(lead===0?2:0,2,3)
+      if(stage===2&&r()<.60)hit(lead===0?2:0,2,3)
       break
     }
     case 'Curl':{
@@ -87,8 +88,13 @@ export function roll(seed:number,stage:number,b:Battle):Roll{
       hit(2,2+stage,3+stage)
       hit(pick([3,4]),2,3+stage)
       if(stage)stun(2)
+      if(stage===2)hit(1,3,5)
       break
     }
+  }
+  if(stage===2&&posture!=='Stumble'&&r()<.65){
+    // Shifting scree threatens even the edge of an opening on the last ascent.
+    for(const part of parts)if(!part.hit&&!part.hidden)part.hit=range(2,4)
   }
   // A locked survivor always has a usable basic strike in their lane.
   const kit=kitFor(b.taken)

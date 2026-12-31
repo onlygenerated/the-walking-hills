@@ -86,3 +86,15 @@ it('partial plans preview idle and cannot commit. Bad swaps can be undone',()=>{
   expect(preview(x).errors[0]).toContain('hidden')
   expect(preview(undo(x)).valid).toBe(true)
 })
+it('boost empowers the primary hit once on a two-place strike',()=>{
+  const b=choose(example(),2,{slot:4,side:-1})
+  expect(preview(b).damage[2]).toBe(13)
+  expect(preview(choose(b,2,{slot:4,side:1})).damage[2]).toBe(13)
+  b.parts[3].hidden=true
+  expect(preview(choose(b,2,{slot:4,side:1})).valid).toBe(false)
+})
+it('a changed face flags an orphaned boost and undo restores the original plan',()=>{
+  const b=example(),x=choose(b,2,{slot:3})
+  expect(preview(x).errors[4]).toContain('strike')
+  expect(preview(undo(x))).toEqual(preview(b))
+})

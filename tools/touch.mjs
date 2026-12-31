@@ -1,9 +1,134 @@
 import {run} from './browser.mjs'
+import {plan} from './planner.mjs'
+import {commit,start,key} from '../src/run.ts'
+import {heroes,kitFor} from '../src/faces.ts'
+import {example,preview} from '../src/combat.ts'
+import assert from 'node:assert/strict'
+
 await run(async(p,tap,snap)=>{
- await snap('practice')
+ const get=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
+ const seed=async r=>{
+   await p.evaluate(([k,state])=>{localStorage.setItem(k,JSON.stringify(state));localStorage.setItem(k+'.quick','1')},[key,r])
+   await p.reload()
+   await tap('Continue journey')
+ }
+ const check=async label=>{
+   const overflow=await p.evaluate(()=>Array.from(document.querySelectorAll('main, section,button, .board, .hint, .grid, .label, .results')).filter(el=>el.clientWidth&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)).map(el=>[el.className,el.textContent.slice(0,30),el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight]))
+   if(overflow.length)throw Error(label+': '+JSON.stringify(overflow))
+ }
+ const photo=async name=>{await p.waitForTimeout(520);await snap(name);await check(name)}
+ await photo('title')
+ await tap('Sound off');await tap('Sound on')
+ await tap('Field notes')
+ for(let i=0;i<5;i++){await check('guide'+i);await tap(i===4?'Done':'Next')}
+ await tap('Practice a turn')
+ await photo('practice')
  await tap('Pike')
- await snap('selected')
+ await photo('selected')
+ await tap('Cinder')
+ assert.match(await p.locator('.hint').innerText(),/locked/)
  await tap('Warden')
  await snap('swap')
+ assert.equal(await p.locator('.giantHp b').innerText(),'25')
+ await tap('Undo')
+ assert.equal(await p.locator('.giantHp b').innerText(),'18')
+ await tap('Pike');await tap('Stitch')
+ await tap('Reset')
  await tap('Commit')
+ await p.waitForSelector('.results')
+ await photo('review')
+ await tap('Return to title')
+ await tap('Begin journey')
+ await tap('Pike')
+ await tap('Lunge')
+ await p.reload()
+ await tap('Continue journey')
+ await photo('first')
+ assert.match(await p.locator('.moves').innerText(),/Pierce 6/)
+ await tap('Menu')
+ await check('menu')
+ await tap('Restart journey');await tap('Keep playing')
+ await tap('Undo')
+ await tap('Pike');await tap('Lunge')
+ await tap('Warden');await tap('Quake');await tap('Cinder')
+ await tap('Caller');await tap('Call');await tap('Warden')
+ await tap('Cinder');await tap('Flare')
+ await tap('Stitch');await tap('Dew')
+ await check('manual choices')
+ await tap('Commit')
+ await p.waitForSelector('.skip')
+ await tap('Skip resolution')
+ await tap('Pike')
+ await photo('cooldowns')
+ await tap('Close')
+ // Exercise a lethal partial plan, a full sweep and the defeat UI.
+ const defeat=start(703)
+ defeat.stage=2;defeat.lengths=[7,8]
+ defeat.b.posture='Sweep'
+ defeat.b.parts=heroes.map((_,i)=>({hit:5,stun:i===0||i===4,weak:'Pierce',from:i>2?4:undefined}))
+ defeat.b.hp=heroes.map(()=>1)
+ defeat.b.plan.choices=heroes.map(()=>({slot:0}))
+ await seed(defeat)
+ await photo('crowded')
+ await tap('Commit')
+ await p.waitForSelector('.end')
+ await photo('lost')
+ await tap('New journey')
+ assert.equal((await get()).stage,0)
+ const run=start(101)
+ await seed(run)
+ const seen=new Set()
+ let turnCount=0
+ while(turnCount++<45){
+   const state=await get(),b=state.b
+   if(state.mode==='won'){
+     await photo('victory')
+     console.log('Touch win',state.seed,state.lengths)
+     break
+   }
+   if(state.mode==='reward'){
+     await photo('camp'+state.stage)
+     await p.locator('.offers button').first().tap()
+     await p.locator('.rewards .go').tap()
+     continue
+   }
+   assert.equal(state.mode,'fight')
+   const pose=state.stage+'-'+b.posture
+   if(!seen.has(pose)){
+     seen.add(pose);await photo(pose)
+   }
+   const kit=kitFor(b.taken),suggest=plan(b)
+   const movers=b.plan.order.filter((h,i)=>h!==suggest.order[i])
+   if(movers.length){
+     const h=movers.find(h=>b.hp[h])
+     await tap(heroes[h])
+     const dest=suggest.order[b.plan.order.indexOf(h)]
+     await p.locator('.hero').nth(b.plan.order.indexOf(dest)).tap()
+   }
+   for(const [i,c] of suggest.choices.entries())if(c){
+     await tap(heroes[i])
+     await check('choosing '+heroes[i])
+     await tap(kit[i][c.slot].name)
+     if(c.target!=null)await tap(heroes[c.target])
+     if(c.side)await p.locator('.hero').nth(suggest.order.indexOf(i)+c.side).tap()
+   }
+   const ready=await get()
+   assert.deepEqual(ready.b.plan,suggest)
+   const expected=commit(ready)
+   assert.equal(Number(await p.locator('.giantHp b').innerText()),preview(ready.b).left)
+   await check('ready')
+   await tap('Commit')
+   await p.locator('.skip').waitFor({state:'detached'})
+   assert.deepEqual(await get(),JSON.parse(JSON.stringify(expected)))
+ }
+ assert.equal((await get()).mode,'won')
+ await tap('Replay seed')
+ assert.equal((await get()).seed,101)
+ for(const [width,height] of [[320,568],[390,844],[1280,800]]){
+   await p.setViewportSize({width,height})
+   await photo('view-'+width)
+   const rect=await p.locator('main').boundingBox()
+   assert(rect.width<=width+.1&&rect.height<=height+.1)
+ }
+ console.log('Passed. Committed via touch at 360 × 640.',[...seen].join(', '))
 })

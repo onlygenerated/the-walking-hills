@@ -51,7 +51,8 @@ export function targets(f:Face,who:number,b:Battle,position:number){
 }
 export function attack(parts:Part[],at:number,face:Face,boost:number,side?:number){
   const value=(place:number)=>parts[place]?multiplier(parts[place],face.effect)*(face.power+boost):0
-  return value(at)+(face.aim==='side'&&side?value(at+side):0)
+  const splash=face.aim==='side'&&side&&parts[at+side]?multiplier(parts[at+side],face.effect)*face.power:0
+  return value(at)+splash
 }
 export function preview(b:Battle){
   const kit=kitFor(b.taken), {choices,order}=b.plan

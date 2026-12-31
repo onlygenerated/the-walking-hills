@@ -84,3 +84,79 @@ footer button{height:45px;width:80px;font-size:17px}
 .choices .chosen{background:#ffcf6b;box-shadow:inset 0 0 0 2px #b47220}
 .choices [aria-disabled=true]{outline:1px dashed #847657;outline-offset:-2px;color:#635d4b;background:transparent}
 .skip{position:absolute;inset:0}
+#root{width:calc(360px * var(--zoom));height:calc(640px * var(--zoom))}
+main{transform-origin:0 0;transform:scale(var(--zoom))}
+body::before{content:'';position:fixed;inset:-40px;background:linear-gradient(#082b2560,#041913bb),url('../review/directions/art/mist.png') center/cover;filter:blur(18px);z-index:-1}
+section{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;text-align:center}
+hgroup{display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;letter-spacing:1.8px;text-transform:uppercase;margin:0;color:var(--accent)}
+hgroup svg{font-size:24px}
+section .go{flex:none;height:48px}
+.cover{padding-top:24px;background:#faeace}
+.cover hgroup{font-size:12px;letter-spacing:1.65px}
+.cover h1{font-size:54px;line-height:.96;letter-spacing:-2.7px;margin-top:22px;z-index:1}
+.cover h1 span{font:600 17px var(--body);text-transform:uppercase;letter-spacing:6px;display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:2px;padding-left:6px}
+.cover h1 span:before,.cover h1 span:after{content:'';height:1px;width:36px;background:#a77539}
+.painting{height:285px;position:relative;margin:-4px 0 0;background:url('../review/directions/art/mist.png') center/cover;mask-image:linear-gradient(transparent,#000 21%,#000 80%,transparent)}
+.painting img{width:100%;height:100%;object-fit:fill}
+.cover .go{margin:0 34px}
+.cover p{font:700 17px var(--book);height:30px;margin:11px 0 12px}
+.cover .practice{height:50px;text-decoration:underline;text-underline-offset:4px;font-size:18px}
+.bar{display:flex;margin-top:auto;align-items:center;border-top:1px solid var(--line);min-height:56px}
+.bar button{flex:1;font-size:17px;min-height:44px}
+.bar button+button{border-left:1px solid var(--line)}
+.paper{padding:25px 18px 14px;gap:12px}
+.paper h2{font-size:36px;letter-spacing:-1.2px;line-height:1.05}
+.paper img{height:148px;object-fit:cover;margin-inline:-18px}
+.paper p{font:16px/1.32 var(--body);margin:0}
+.paper h3{font-size:20px;line-height:1.15}
+.guide p{text-align:left;font-size:17px}
+.action{font-size:18px;min-height:48px;gap:9px}
+.menu .action{border-bottom:1px solid var(--line)}
+.menu .go,.end .go,.rewards .go{margin-top:auto}
+.menu{padding:44px 28px 30px}
+.warning{color:var(--rust)}
+.results>div{display:grid;grid-template-columns:1fr 75px 56px;text-align:left;padding-block:6px;border-bottom:1px solid var(--line)}
+.results b{text-align:right;color:var(--accent)}
+.end .bar{margin:0}
+.offers{display:grid;gap:10px}
+.offers button{height:119px;border:1px solid var(--line);display:grid;grid-template-columns:62px 1fr 20px 1fr;gap:1px;background:#fff6df;border-radius:9px;padding:5px}
+.offers button[aria-pressed=true]{background:#f6d78c;box-shadow:inset 0 0 0 2px var(--accent)}
+.label{display:flex;flex-direction:column;gap:4px;font-size:15px}
+.label strong{font-size:17px}
+.label small{color:var(--dim);font-size:14px}
+.label:last-child{color:var(--accent)}
+.token{font-size:14px}
+.token div{height:82px;width:54px;margin:auto;background:var(--party) left top/270px 90px;mix-blend-mode:multiply}
+.toast{position:absolute;bottom:4px;left:5%;width:90%;background:#f3d591;height:44px}
+.vista .plate{position:absolute;inset:0;background-size:201% 202%;background-repeat:no-repeat;animation:arrive .5s ease-out}
+.plate.Charge{background-position:.35% .45%}
+.plate.Sweep{background-position:99.65% .45%}
+.plate.Curl{background-position:.35% 99.55%}
+.plate.Stumble{background-position:99.65% 99.55%}
+.selected .plate{inset:0 59px;background-size:201% 202%;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.selected .vista::before,.selected .vista::after{content:'';position:absolute;top:52px;left:27px;width:8px;height:8px;background:var(--mark);transform:rotate(45deg);box-shadow:0 0 0 3px var(--head),0 0 0 4px var(--mark)}
+.selected .vista::after{left:auto;right:27px}
+@keyframes arrive{from{opacity:.35;filter:sepia(.7)}to{opacity:1}}
+@keyframes pollen{0%{opacity:0;transform:translate(0,0)}25%,70%{opacity:.83}100%{transform:translate(26px,-194px);opacity:0}}
+.pollen{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pollen i{position:absolute;bottom:0;width:3px;height:3px;border-radius:50%;background:#fff9b6;box-shadow:0 0 6px 1px #ffeabbc9;animation:pollen 9s linear infinite}
+.pollen i:nth-child(3n){animation-duration:14s;width:2px;height:2px}
+.pollen i:nth-child(2n){animation-duration:7s}
+.vista>b{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#172e26df;color:#ffdd92;padding:5px 20px;font:700 24px var(--book);border-radius:36px;animation:lift .6s ease-out both}
+.figure em{position:absolute;bottom:12px;left:12%;font-style:normal;font-size:23px;border-radius:20px;width:76%;padding:3px;color:white;background:var(--rust);animation:lift .65s ease-out both}
+.step1 .figure em{background:var(--accent)}
+.step2 .figure em{background:#633e0b}
+.step2 .plate{animation:impact .36s}
+.step3 .parts .stun,.step3 .parts .hit{animation:impact .38s}
+@keyframes impact{25%{filter:brightness(1.5)}45%{filter:brightness(.86)}80%{filter:brightness(1.08)}}
+@keyframes lift{0%{opacity:0;transform:translateY(15px)}22%{opacity:1}100%{transform:translateY(-8px)}}
+.step0 .figure{animation:none}
+.toast,.skip{z-index:10}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.pollen{display:none}}
+html,#root{overflow:hidden}html,body{width:100%;height:100%;height:100dvh}
+.impact{animation:strike .4s both;position:absolute;top:61%;font-size:29px;color:#ffdd8d;filter:drop-shadow(0 0 5px #3c2816);pointer-events:none}
+.impact.Pierce{color:#fffbea}
+.impact.Burn{color:#ff9047}
+.impact svg{stroke-width:2.5}
+@keyframes strike{0%{opacity:0;transform:translate(-50%,58px)}40%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-24px)}}
+@media(prefers-reduced-motion:reduce){.impact{display:none}}

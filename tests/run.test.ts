@@ -79,3 +79,28 @@ it('supports all 30 faces, 15 upgrades, and both sides of a two-place attack',()
   expect(preview(swap(x,2,4)).valid).toBe(false)
   expect(preview(choose(b,2,{slot:4,side:-1})).damage[2]).toBe(9)
 })
+it('always offers a ready basic single strike with every possible upgrade',()=>{
+  for(let j=0;j<upgrades.length;j++)for(const faces of kitFor([j])){
+    expect(faces[0].aim).toBe('here')
+    expect(faces[0].rest).toBe(0)
+  }
+})
+it('preserves readability and legal threats across all posture families',()=>{
+  const seen=new Set<string>()
+  for(let stage=0;stage<3;stage++){
+    const b=start(0).b
+    b.turn=4
+    for(let i=0;i<90;i++){
+      const r=roll(i,stage,b)
+      seen.add(r.posture)
+      expect(r.parts).toHaveLength(5)
+      expect(r.parts.some(p=>!p.hidden&&!p.resist)).toBe(true)
+      for(const p of r.parts){
+        if(p.hidden)expect(p.hit).toBe(0)
+        if(p.stun)expect(p.hit).toBeGreaterThan(0)
+      }
+      if(r.posture==='Sweep')expect(r.parts.slice(3).map(p=>p.from)).toEqual([4,4])
+    }
+  }
+  expect(seen.size).toEqual(4)
+})
