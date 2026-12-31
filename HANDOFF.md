@@ -9,6 +9,10 @@ Use main for stable play, develop for integration, and codex and claude for prev
 - Skirmish is a second button on the title screen. It saves under its own key and never touches the journey.
 - Creature rules and numbers live in src/foes.ts and src/skirmish.ts.
 
+## Preview publishing
+- Skipped publish runs (pull request checks, failed checks) no longer share the publish queue, so they cannot cancel a waiting publish.
+- GitHub reads this workflow from main, so the fix does nothing until pages.yml reaches main.
+
 ## For the final art
 Requests 001 to 003 in art-requests/ cover the two creatures and the background. Placeholder drawings are in src/Creatures.tsx. Replace `Sprite` (100 x 72 box, also used at 40 x 30 in the waiting row) and the `backdrop` drawing (360 x 220, the top 76 pixels sit under the header). Everything else in the scene is text and health bars.
 
