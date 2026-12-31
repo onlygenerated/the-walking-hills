@@ -5,7 +5,7 @@ Target the original BRIEF.md with the Living Field Guide art in review/direction
 - [x] Deterministic example turn, free editing, automated rule checks
 - [x] Seeded runs, four postures, five kits, upgrades, saves
 - [x] Art progression, motion, audio, field guide and accessibility
-- [ ] Simulations, touch regression, tuning, build, documentation and portable game
+- [x] Simulations, touch regression, tuning, build, documentation and portable game
 
 Resume by reading BRIEF.md, this file, git status and the latest tests. Follow through each remaining checkpoint.
 Stage 1 passed eight combat checks and a Chromium touch swap in the practice scene. Next replace the single-turn harness with the run controller.
@@ -15,3 +15,4 @@ User steering: different new illustrations each fight, from faded field guide to
 Engine checkpoint: npm test passes all 12 tests including seeded turns, cooldowns, both support targets and upgrades. Each kit now includes renewable non-attack options even when hidden.
 
 Stage 2 and 3 passed the full seed 101 touch replay in 6, 8 and 8 turns including both camps. The offline game also fits 320, 360, 390 and desktop widths. Final check to run after giving Embers an always-available single attack. Remaining tasks are the final report, game package and three additional art studies.
+Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Additional art directions remain independent of this build.

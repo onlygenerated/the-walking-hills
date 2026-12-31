@@ -1,0 +1,22 @@
+
+> the-walking-hills@0.1.0 balance
+> node --experimental-strip-types tools/balance.mjs 50
+
+basic [clears,min,avg,max] [ [ 0 ], [ 0 ], [ 0 ] ] Caller lost 50
+examples 101 19 L, 102 25 L, 103 14 L, 104 16 L, 105 15 L
+Knock 632, Needle 487, Spark 438, Staff 393, Jab 270, Call 90, Root 52, Bulwark 44
+match [clears,min,avg,max] [ [ 1, 18, 18, 18 ], [ 0 ], [ 0 ] ] Caller lost 50
+examples 101 10 L, 102 11 L, 103 12 L, 104 12 L, 105 15 L
+Knock 466, Staff 411, Jab 393, Needle 383, Spark 339, Call 111, Patch 13, Long reach 6
+fixed [clears,min,avg,max] [ [ 50, 6, 7, 8 ], [ 50, 7, 8.3, 10 ], [ 39, 7, 12.4, 27 ] ] Caller lost 30
+examples 101 6/9/15 L, 102 7/8/14 W, 103 7/8/17 W, 104 7/9/16 L, 105 7/8/10 W
+Wildfire 493, Quake 467, Lunge 420, Cinders 395, Lancet 371, Rally 349, Thrust 343, Chorus 290
+rush [clears,min,avg,max] [ [ 50, 5, 6.3, 8 ], [ 20, 7, 8, 10 ], [ 0 ] ] Caller lost 50
+examples 101 6/10 L, 102 6/6 L, 103 7/7 L, 104 6/8/5 L, 105 6/9 L
+Lancet 302, Quake 274, Needle 240, Break 233, Wildfire 229, Call 222, Lunge 220, Chorus 198
+balanced [clears,min,avg,max] [ [ 50, 6, 6.4, 7 ], [ 50, 6, 7.1, 8 ], [ 50, 7, 8.7, 20 ] ] Caller lost 8
+examples 101 6/8/8 W, 102 7/7/9 W, 103 6/7/8 W, 104 6/7/10 W, 105 6/7/8 W
+Quake 415, Wildfire 411, Lunge 390, Lancet 345, Thrust 309, Cinders 291, Rally 290, Chorus 280
+gap [clears,min,avg,max] [ [ 50, 6, 7, 8 ], [ 50, 7, 7.9, 9 ], [ 50, 7, 10.3, 14 ] ] Caller lost 50
+examples 101 7/9/11 W, 102 7/8/11 W, 103 7/7/11 W, 104 7/8/11 W, 105 7/8/10 W
+Quake 460, Wildfire 455, Lunge 436, Lancet 374, Thrust 345, Cinders 341, Break 313, Poultice 260

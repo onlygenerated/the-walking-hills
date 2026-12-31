@@ -1,0 +1,29 @@
+# The Walking Hills · vertical slice checks
+
+## What was tested
+
+The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked practice, locks, swaps, undo, reset, six faces, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run tapped the UI for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
+
+The portable file was also exercised in offline Chromium, with size checks at 320 × 568, 360 × 640, 390 × 844 and 1280 × 800. Physical phones, iOS Safari and human listening tests remain unverified. At widths below 360 the entire board scales down, including touch targets.
+
+## Balance
+
+Each strategy played seeds 101 through 150 with the first offered upgrade. Strategies see only the current turn. The controller tries the previous formation and up to one swap, except for the fixed and basic strategies. For each, it starts from the strongest available direct attacks then makes a single pass through the heroes to test alternatives. Basic and match use the first legal choice only. Averages count cleared encounters, so later numbers can reflect a smaller sample.
+
+| Strategy | Fight 1 cleared | Fight 2 cleared | Run wins | Mean turns on clears, by fight |
+|---|---:|---:|---:|---|
+| Basic, stay put | 0 | 0 | 0 | — |
+| Basic, seek openings | 1 | 0 | 0 | 18 / — / — |
+| Consider defense, stay put | 50 | 50 | 39 | 7.0 / 8.3 / 12.4 |
+| Maximize immediate damage | 50 | 20 | 0 | 6.3 / 8.0 / — |
+| Balance damage, health and mobility | 50 | 50 | 50 | 6.4 / 7.1 / 8.7 |
+| Prefer exposing Caller to hits | 50 | 50 | 50 | 7.0 / 7.9 / 10.3 |
+
+Five balanced examples, in order of play, were 101 (6/8/8), 102 (7/7/9), 103 (6/7/8), 104 (6/7/10) and 105 (6/7/8). The full ranges were 6–7, 6–8 and 7–20. The third fight can run long. The fixed strategy reached 27 turns on one winning final fight.
+
+## What needs work
+
+- **The safe gap remains exploitable.** Caller fell at least once in all 50 sacrifice runs. They still won but averaged about three more total turns. Empty places deliberately absorb no damage, as specified. A human test should compare decision effort as well as turns. Try more rolls that reward keeping all five active before changing the empty-place rule.
+- **Strong moves recur.** Quake, Wildfire and Lunge were the three most selected moves in balanced play. Wide hits were too rewarding with doubled boosts, so boosts now empower only the primary hit. Another tuning pass should compare these moves against saving them and test less predictable upgrade choices. Winning 39 runs without moving suggests formation changes could matter more.
+- **Difficulty is provisional.** The optimizer is strong, but weak basic-only strategies rarely clear the opening. Check first-time comprehension, fear of spending resting faces and the number of taps per turn with human players before adding more difficulty. The 15–25 minute goal has not been timed with people.
+- The illustrated poses transition with particles, attack marks, numerical feedback and sound. They are distinct plates, not fully rigged creature animations. All generated artwork should receive a final continuity review before commercial release.
