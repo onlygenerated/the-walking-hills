@@ -7,7 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: publish-playtest
+# Only runs that will publish share the queue. GitHub keeps one waiting run per group,
+# so a skipped run in that group would cancel a waiting publish.
+# Keep this condition the same as the one on the site job.
+concurrency:
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    && 'publish-playtest' || format('publish-skipped-{0}', github.run_id) }}
 jobs:
   site:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
