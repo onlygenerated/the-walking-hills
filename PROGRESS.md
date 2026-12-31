@@ -22,3 +22,5 @@ Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Add
 - [x] Playtest revision. Heroes move only by drag. A steady board keeps small portraits and six actions visible. The notched bar shows forecast HP and stripes for planned damage. Production build and 16 tests passed. Seed 101 completed via touch in 6, 8 and 8 turns. Standalone offline and mouse checks passed. See PLAYTEST.md.
 
 - [x] Moved the action buttons between the party and the giant, with planned moves above each hero. Highlighted the matching body part. Checked alignment on the full 6/8/8 touch replay. All 16 rule tests, offline viewport checks and desktop mouse checks passed.
+
+- [x] Removed basic attack previews from unplanned heroes. Gold shows planned damage and green shows targets or support. Verified switch, undo, reset, dual targets, 16 rule tests, offline viewports and seed 101 touch replay in 6/8/8 turns.

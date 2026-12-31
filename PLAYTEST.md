@@ -6,6 +6,10 @@ The production build passed TypeScript and 16 automated rule tests. A Playwright
 
 The portable file was also exercised in offline Chromium, with size checks at 320 × 568, 360 × 640, 390 × 844 and 1280 × 800. Physical phones, iOS Safari and human listening tests remain unverified. At widths below 360 the entire board scales down, including touch targets.
 
+### Action previews
+
+[Before choosing](docs/unplanned.png) the action heading names the hero. [After choosing Lunge](docs/planned.png) the same space compares damage. The touch check covers switching heroes, undo, reset, a shield, and a two-place attack that needs a second target. Practice starts with a filled example plan.
+
 ### Drag controls and fixed layout
 
 - The layout check verifies the order of the giant’s parts, damage comparison, six action buttons, planned moves and heroes. It compares the selected hero’s column with the highlighted body part, damage and move after a drag and before every turn is committed.

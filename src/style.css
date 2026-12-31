@@ -443,8 +443,20 @@ footer button {
   background: #ffd173;
   color: #133a37;
 }
+.action-label,
 .compare {
   height: 22px;
+}
+.action-label {
+  background: var(--wash);
+  text-align: center;
+  font: 700 15px/22px var(--book);
+}
+.compare.support {
+  background: #c7edd2;
+  color: var(--ink);
+}
+.compare.damage {
   background: #ffd063;
   color: #322716;
 }

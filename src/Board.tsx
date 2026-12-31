@@ -79,8 +79,8 @@ export function Board({
     c = b.plan.choices[active]
   const waiting = pending !== null ? kit[active][pending] : null
   const ok = waiting ? targets(waiting, active, b, at) : []
-  const compared = face ?? kit[active][0]
-  const known = !waiting && isAttack(compared)
+  const compared = waiting ?? face
+  const showDamage = !waiting && isAttack(face)
   const invalid = p.errors.findIndex((x, i) => x && b.plan.choices[i])
   const count = heroes.filter((_, i) => b.hp[i] && !b.plan.choices[i]).length
   const lethal = p.hp.findIndex((v, i) => !v && b.hp[i])
@@ -372,61 +372,65 @@ export function Board({
           )
         })}
       </div>
-      <div className="row compare">
-        {order.map((h, j) => {
-          const second = b.parts[j + (c?.side ?? 0)]
-          const no =
-            b.parts[j].hidden ||
-            (compared.aim === 'side' && (!second || second.hidden))
-          const receiving =
-            c?.target === h ||
-            compared.aim === 'all' ||
-            (active === h && ['pair', 'self'].includes(compared.aim))
-          const eligible =
-            waiting?.aim === 'side'
-              ? Math.abs(j - at) === 1 && !b.parts[j].hidden
-              : ok.includes(h)
-          return (
-            <span
-              key={j}
-              className={
-                (known && (b.locked[h] || no) ? 'dim ' : '') +
-                (active === h ? 'facing' : '')
-              }
-            >
-              {waiting ? (
-                eligible ? (
-                  waiting.aim === 'side' ? (
-                    'Strike'
+      {!compared ? (
+        <div className="action-label">{heroes[active]}’s actions</div>
+      ) : (
+        <div className={'row compare ' + (showDamage ? 'damage' : 'support')}>
+          {order.map((h, j) => {
+            const second = b.parts[j + (c?.side ?? 0)]
+            const no =
+              b.parts[j].hidden ||
+              (compared.aim === 'side' && (!second || second.hidden))
+            const receiving =
+              c?.target === h ||
+              compared.aim === 'all' ||
+              (active === h && ['pair', 'self'].includes(compared.aim))
+            const eligible =
+              waiting?.aim === 'side'
+                ? Math.abs(j - at) === 1 && !b.parts[j].hidden
+                : ok.includes(h)
+            return (
+              <span
+                key={j}
+                className={
+                  (showDamage && (b.locked[h] || no) ? 'dim ' : '') +
+                  (active === h ? 'facing' : '')
+                }
+              >
+                {waiting ? (
+                  eligible ? (
+                    waiting.aim === 'side' ? (
+                      'Strike'
+                    ) : (
+                      heroes[h]
+                    )
                   ) : (
-                    heroes[h]
+                    '·'
                   )
+                ) : showDamage ? (
+                  <>
+                    {b.locked[h] ? (
+                      <Icon id="lock" />
+                    ) : (
+                      !no && <Icon id={compared.effect} />
+                    )}
+                    {no
+                      ? '—'
+                      : attack(b.parts, j, compared, p.boost[active], c?.side)}
+                  </>
+                ) : receiving && b.hp[h] && !p.errors[active] ? (
+                  <>
+                    <Icon id={compared.effect} />
+                    {compared.power}
+                  </>
                 ) : (
                   '·'
-                )
-              ) : known ? (
-                <>
-                  {b.locked[h] ? (
-                    <Icon id="lock" />
-                  ) : (
-                    !no && <Icon id={compared.effect} />
-                  )}
-                  {no
-                    ? '—'
-                    : attack(b.parts, j, compared, p.boost[active], c?.side)}
-                </>
-              ) : receiving && b.hp[h] && !p.errors[active] ? (
-                <>
-                  <Icon id={compared.effect} />
-                  {compared.power}
-                </>
-              ) : (
-                '·'
-              )}
-            </span>
-          )
-        })}
-      </div>
+                )}
+              </span>
+            )
+          })}
+        </div>
+      )}
       <div
         className="choices"
         role="group"
