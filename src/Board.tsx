@@ -27,7 +27,6 @@ type Props = {
   b: Battle
   stage: number
   scene: string
-  practice?: boolean
   change: (b: Battle) => void
   commit: () => void
   menu: () => void
@@ -56,7 +55,6 @@ export function Board({
   b,
   scene,
   stage,
-  practice,
   change,
   commit,
   menu,
@@ -218,8 +216,7 @@ export function Board({
       return heroes[active] + ' is locked now · choose a face'
     if (!p.left) return 'Giant falls first · all incoming hits canceled'
     if (lethal >= 0) return heroes[lethal] + ' will fall · heal, shield or move'
-    if (count || (practice && !b.history.length))
-      return heroes[active] + ' · tap an action or drag a hero to move'
+    if (count) return heroes[active] + ' · tap an action or drag a hero to move'
     if (held >= 0)
       return p.total + ' damage · ' + heroes[held] + ' locked next turn'
     return p.total + ' damage · everyone survives'
@@ -246,8 +243,7 @@ export function Board({
         >
           <strong>Longbarrow</strong>
           <small>
-            {practice ? 'Practice' : stage + 1 + ' / 3'} · {b.posture} · T
-            {b.turn}
+            {stage + 1} / 3 · {b.posture} · T{b.turn}
           </small>
         </button>
         <button

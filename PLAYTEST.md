@@ -2,20 +2,20 @@
 
 ## What was tested
 
-The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked practice, locks, swaps, undo, reset, six faces, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run used taps and drags for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
+The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked starting a fresh journey, returning to the title, continuing a save, locks, swaps, undo, reset, six faces, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run used taps and drags for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
 
 The portable file was also exercised in offline Chromium, with size checks at 320 × 568, 360 × 640, 390 × 844 and 1280 × 800. Physical phones, iOS Safari and human listening tests remain unverified. At widths below 360 the entire board scales down, including touch targets.
 
 ### Action previews
 
-[Before choosing](docs/unplanned.png) the action heading names the hero. [After choosing Lunge](docs/planned.png) the same space compares damage. The touch check covers switching heroes, undo, reset, a shield, and a two-place attack that needs a second target. Practice starts with a filled example plan.
+[Before choosing](docs/unplanned.png) the action heading names the hero. [After choosing Lunge](docs/planned.png) the same space compares damage. The touch check covers switching heroes, undo, reset, a shield, and a two-place attack that needs a second target. A fresh journey opens with all five choices empty.
 
 ### Drag controls and fixed layout
 
 - The layout check verifies the order of the giant’s parts, damage comparison, six action buttons, planned moves and heroes. It compares the selected hero’s column with the highlighted body part, damage and move after a drag and before every turn is committed.
-- In practice, tapping Pike and Warden kept the party in place and left the giant at 18 projected HP. Dragging Pike onto Warden changed the forecast to 25. Undo restored 18. A fast drag from Pike to Stitch followed by Reset restored both order and choices.
+- On the opening turn, choosing Lunge and tapping Warden kept Pike on the Horn with the giant at 137 projected HP. Dragging Pike onto Warden changed the forecast to 143. Undo restored 137. A fast drag from Pike to Stitch followed by Reset restored both order and choices.
 - Tested canceled drags, drops outside the party, locked heroes in both directions, moving into an empty place, targeting support abilities and canceling a pending target. The giant, heroes, chosen actions and six action buttons kept their positions when selecting another hero or changing a strike.
-- The standalone bundle passed touch drag and undo at all four viewport sizes above. A desktop mouse check covered tap selection, drag, a locked hero, undo, the health breakdown and healing. These offline checks served the HTML through a local Playwright route because the managed Chromium browser blocks direct file URLs.
+- The standalone bundle passed touch drag and undo at all four viewport sizes above. A desktop mouse check saved a formation swap and a targeted heal in the previous build. The updated build restored that plan on the same origin and a confirmed restart opened turn one with no actions selected. These offline checks served the HTML through a local Playwright route because the managed Chromium browser blocks direct file URLs.
 
 ## Balance
 

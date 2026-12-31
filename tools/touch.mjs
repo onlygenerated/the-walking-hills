@@ -3,7 +3,7 @@ import { run } from './browser.mjs'
 import { plan } from './planner.mjs'
 import { commit, start, key } from '../src/run.ts'
 import { heroes, kitFor } from '../src/faces.ts'
-import { example, preview } from '../src/combat.ts'
+import { preview } from '../src/combat.ts'
 import assert from 'node:assert/strict'
 
 await run(async (p, tap, snap) => {
@@ -54,8 +54,14 @@ await run(async (p, tap, snap) => {
     await check('guide' + i)
     await tap(i === 4 ? 'Done' : 'Next')
   }
-  await tap('Practice a turn')
-  await photo('practice')
+  assert.equal(await p.locator('.cover button').count(), 3)
+  await tap('Begin journey')
+  const first = await get()
+  assert.deepEqual(first, JSON.parse(JSON.stringify(start(first.seed))))
+  assert.equal(await p.locator('.moves .add').count(), 5)
+  assert.equal(await p.locator('.compare').count(), 0)
+  await tap('Pike')
+  await tap('Lunge')
   const drag = await touchDrag(p)
   const forecast = () => p.locator('.giantHp b').innerText()
   const formation = () =>
@@ -94,17 +100,12 @@ await run(async (p, tap, snap) => {
     'Warden',
   )
   assert.deepEqual(await formation(), heroes)
-  assert.equal(await forecast(), '18')
+  assert.equal(await forecast(), '137')
   assert.deepEqual(await layout(), baseline)
-  await tap('Cinder')
-  assert.match(await p.locator('.hint').innerText(), /locked/)
-  await drag(2, 0)
-  await drag(0, 2)
-  assert.match(await p.locator('.hint').innerText(), /locked/)
   await drag(0, 1, { cancel: true })
   await drag(0, 1, { outside: true })
   assert.deepEqual(await formation(), heroes)
-  assert(await p.getByRole('button', { name: 'Undo' }).isDisabled())
+  assert.equal((await get()).b.history.length, 1)
   await drag(0, 1, {
     inspect: async () => {
       await p.locator('.hero.dropping').waitFor()
@@ -113,7 +114,7 @@ await run(async (p, tap, snap) => {
   })
   await snap('swap')
   assert(await aligned())
-  assert.equal(await forecast(), '25')
+  assert.equal(await forecast(), '143')
   assert.deepEqual(await formation(), [
     'Warden',
     'Pike',
@@ -122,7 +123,7 @@ await run(async (p, tap, snap) => {
     'Caller',
   ])
   await tap('Undo')
-  assert.equal(await forecast(), '18')
+  assert.equal(await forecast(), '137')
   await tap('Pike')
   await tap('Jab')
   assert.deepEqual(await layout(), baseline)
@@ -140,12 +141,12 @@ await run(async (p, tap, snap) => {
   await tap('Reset')
   await snap('reset3')
   assert.deepEqual(await layout(), baseline)
-  assert.equal(await forecast(), '18')
-  await tap('Commit')
-  await p.waitForSelector('.results')
-  await photo('review')
+  assert.equal(await forecast(), '149')
+  assert.deepEqual((await get()).b.plan, first.b.plan)
+  await tap('Menu')
   await tap('Return to title')
-  await tap('Begin journey')
+  await tap('Continue journey')
+  assert.deepEqual((await get()).b.plan, first.b.plan)
   const unplanned = async (hero) => {
     assert.equal(await p.locator('.compare').count(), 0)
     assert.equal(
@@ -203,7 +204,14 @@ await run(async (p, tap, snap) => {
   await photo('cooldowns')
   const gap = start(104)
   gap.b.hp[1] = 0
+  gap.b.locked[2] = true
   await seed(gap)
+  await tap('Cinder')
+  assert.match(await p.locator('.hint').innerText(), /locked/)
+  await drag(2, 0)
+  await drag(0, 2)
+  assert.match(await p.locator('.hint').innerText(), /locked/)
+  assert.deepEqual((await get()).b.plan.order, gap.b.plan.order)
   await drag(0, 1)
   assert.deepEqual((await get()).b.plan.order, [1, 0, 2, 3, 4])
   // Exercise a lethal partial plan, a full sweep and the defeat UI.

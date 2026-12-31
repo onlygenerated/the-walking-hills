@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import {
-  example,
+  setup,
+  type Part,
   preview,
   resolve,
   choose,
@@ -10,6 +11,31 @@ import {
   fresh,
 } from '../src/combat'
 import { heroes } from '../src/faces'
+
+function example() {
+  const parts: Part[] = [
+    { weak: 'Pierce', hit: 4, stun: true },
+    { weak: 'Crush', hit: 0 },
+    { weak: 'Burn', hit: 3 },
+    { weak: 'Pierce', hit: 2 },
+    { weak: 'Crush', hit: 0 },
+  ]
+  const b = setup({ posture: 'Charge', parts }, 42)
+  b.plan = b.start = {
+    ...fresh(),
+    choices: [
+      { slot: 1 },
+      { slot: 1 },
+      { slot: 1 },
+      { slot: 1, target: 0 },
+      { slot: 1, target: 2 },
+    ],
+  }
+  b.locked[2] = true
+  b.hp = [4, 10, 7, 6, 6]
+  b.wait[0][5] = 1
+  return b
+}
 
 it('matches section 6, including both swaps, and keeps targets with heroes', () => {
   const b = example(),

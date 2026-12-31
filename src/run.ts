@@ -5,7 +5,6 @@ import {
   type Roll,
   setup,
   resolve,
-  example,
   multiplier,
 } from './combat.ts'
 import { heroes, kitFor, upgrades, weapons } from './faces.ts'
@@ -16,7 +15,7 @@ export type Run = {
   seed: number
   stage: number
   b: Battle
-  mode: 'fight' | 'reward' | 'won' | 'lost' | 'practice' | 'review'
+  mode: 'fight' | 'reward' | 'won' | 'lost'
   lengths: number[]
   offers: number[]
 }
@@ -145,12 +144,12 @@ function encounter(seed: number, stage: number, taken: number[]) {
   const b = setup({ posture: 'Stumble', parts: [] }, health[stage], taken)
   return { ...b, ...roll(seed, stage, b) }
 }
-export function start(seed: number, practice = false): Run {
+export function start(seed: number): Run {
   return {
     seed,
     stage: 0,
-    b: practice ? example() : encounter(seed, 0, []),
-    mode: practice ? 'practice' : 'fight',
+    b: encounter(seed, 0, []),
+    mode: 'fight',
     lengths: [],
     offers: [],
   }
@@ -170,11 +169,9 @@ function drawOffers(run: Run) {
   return offered
 }
 export function commit(run: Run): Run {
-  if (!['practice', 'fight'].includes(run.mode))
-    throw Error('No turn to commit')
+  if (run.mode !== 'fight') throw Error('No turn to commit')
   const b = resolve(run.b)
   const next = { ...run, b }
-  if (run.mode === 'practice') return { ...next, mode: 'review' }
   if (b.giant && b.hp.some(Boolean))
     return { ...next, b: { ...b, ...roll(run.seed, run.stage, b) } }
   const lengths = [...run.lengths, run.b.turn]

@@ -51,30 +51,6 @@ export function setup(roll: Roll, max: number, taken: number[] = []): Battle {
     wait: heroes.map(() => Array(6).fill(0)),
   }
 }
-export function example() {
-  const parts: Part[] = [
-    { weak: 'Pierce', hit: 4, stun: true },
-    { weak: 'Crush', hit: 0 },
-    { weak: 'Burn', hit: 3 },
-    { weak: 'Pierce', hit: 2 },
-    { weak: 'Crush', hit: 0 },
-  ]
-  const b = setup({ posture: 'Charge', parts }, 42)
-  b.plan = b.start = {
-    ...fresh(),
-    choices: [
-      { slot: 1 },
-      { slot: 1 },
-      { slot: 1 },
-      { slot: 1, target: 0 },
-      { slot: 1, target: 2 },
-    ],
-  }
-  b.locked[2] = true
-  b.hp = [4, 10, 7, 6, 6]
-  b.wait[0][5] = 1
-  return b
-}
 export function edit(b: Battle, plan: Plan) {
   return { ...b, plan, history: [...b.history, b.plan] }
 }

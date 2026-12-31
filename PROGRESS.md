@@ -24,3 +24,5 @@ Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Add
 - [x] Moved the action buttons between the party and the giant, with planned moves above each hero. Highlighted the matching body part. Checked alignment on the full 6/8/8 touch replay. All 16 rule tests, offline viewport checks and desktop mouse checks passed.
 
 - [x] Removed basic attack previews from unplanned heroes. Gold shows planned damage and green shows targets or support. Verified switch, undo, reset, dual targets, 16 rule tests, offline viewports and seed 101 touch replay in 6/8/8 turns.
+
+- [x] Removed Practice and moved the example turn into the rule tests. Fresh journeys start on turn one. Verified that the previous build’s saved plan resumes, the 16 tests pass, and the touch replay wins in 6/8/8 turns. Optional future idea from playtesting is a first-play sequence highlighting the next step during the first round.

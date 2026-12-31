@@ -4,7 +4,7 @@ import { Board } from './Board'
 import { Icon } from './Icon'
 import { cover, finale, scenes } from './assets'
 import { key, chapters, start, commit, upgrade, type Run } from './run'
-import { heroes, kits, upgrades, description, hpMax, type Face } from './faces'
+import { heroes, kits, upgrades, description, type Face } from './faces'
 import { preview, type Battle } from './combat'
 
 type Page = 'title' | 'game' | 'menu' | 'guide' | 'restart'
@@ -51,7 +51,7 @@ const guides = [
     'Three encounters',
     'One journey through a living landscape.',
     'Finish all three fights to reach the shelter. Between fights choose a permanent improvement for this run. Everyone recovers, even fallen heroes.',
-    'The run is saved after each edit on this device. The practice turn is separate. Try dragging Pike onto Warden to see who pays for the opening.',
+    'Each edit saves your plan on this device. Choose Continue journey on the title screen to pick up where you left off.',
   ],
 ]
 function Guide({ leave }: { leave: () => void }) {
@@ -140,7 +140,6 @@ function loadNumber(k: string) {
 }
 export function App() {
   const [stored, store] = useState(saved)
-  const [practice, study] = useState<Run | null>(null)
   const [page, show] = useState<Page>('title')
   const [back, returnTo] = useState<Page>('title')
   const [speed, fast] = useState(() => loadNumber('.quick'))
@@ -149,7 +148,7 @@ export function App() {
   const [playing, animate] = useState<Run | null>(null)
   const [phase, step] = useState(0)
   const busy = useRef(false)
-  const r = playing || practice || stored
+  const r = playing || stored
   const live = stored && ['reward', 'fight'].includes(stored.mode)
   function write(k: string, value: unknown) {
     try {
@@ -159,22 +158,14 @@ export function App() {
     }
   }
   function save(x: Run) {
-    if (x.mode === 'practice' || x.mode === 'review') study(x)
-    else {
-      store(x)
-      write('', x)
-    }
+    store(x)
+    write('', x)
   }
-  function begin(
-    training = false,
-    seed = crypto.getRandomValues(new Uint32Array(1))[0],
-  ) {
-    study(null)
-    save(start(seed, training))
+  function begin(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
+    save(start(seed))
     show('game')
   }
   function home() {
-    study(null)
     show('title')
   }
   function guide() {
@@ -245,35 +236,6 @@ export function App() {
     const { mode, b, stage } = r
     if (mode === 'reward')
       return <Reward r={r} pick={(n) => save(upgrade(r, n))} />
-    if (mode === 'review')
-      return (
-        <section className="paper end">
-          <hgroup>Practice · Turn resolved</hgroup>
-          <h2>{b.giant} HP left</h2>
-          <img src={cover} alt="" />
-          <div className="results">
-            {heroes.map((h, i) => (
-              <div key={h}>
-                {h}
-                <span>
-                  {b.hp[i]}/{hpMax[i]} HP
-                </span>
-                <b>{!b.hp[i] ? 'Fallen' : b.locked[i] ? 'Locked' : 'Free'}</b>
-              </div>
-            ))}
-          </div>
-          <p>
-            Try trading Pike’s spot with Warden or Stitch. Compare who stays
-            free and how much damage you keep.
-          </p>
-          <button className="go" onClick={() => begin(true)}>
-            Try another plan
-          </button>
-          <button className="action" onClick={home}>
-            Return to title
-          </button>
-        </section>
-      )
     if (mode === 'won' || mode === 'lost') {
       const win = mode === 'won'
       return (
@@ -306,7 +268,7 @@ export function App() {
             New journey <Icon id="arrow" />
           </button>
           <div className="bar">
-            <button onClick={() => begin(false, r.seed)}>Replay seed</button>
+            <button onClick={() => begin(r.seed)}>Replay seed</button>
             <button onClick={home}>Title</button>
           </div>
         </section>
@@ -318,7 +280,6 @@ export function App() {
         b={b}
         stage={stage}
         scene={scenes[stage]}
-        practice={!!practice}
         change={(b: Battle) => save({ ...r, b })}
         commit={play}
         menu={() => show('menu')}
@@ -362,9 +323,6 @@ export function App() {
           >
             {live ? 'Continue journey' : 'Begin journey'} <Icon id="arrow" />
           </button>
-          <button className="practice" onClick={() => begin(true)}>
-            Practice a turn
-          </button>
           <div className="bar">
             {guideButton}
             {audioButton}
@@ -375,13 +333,11 @@ export function App() {
         <section className="paper menu">
           <hgroup>
             <Icon id="mask" />
-            {practice ? 'Practice' : chapters[r.stage]}
+            {chapters[r.stage]}
           </hgroup>
           <h2>Take a breath</h2>
           <p>
-            {practice
-              ? 'Test the original 42 HP turn. Your journey is untouched.'
-              : 'Journey ' + r.seed + ' · Turn ' + r.b.turn}
+            Journey {r.seed} · Turn {r.b.turn}
           </p>
           {guideButton}
           {audioButton}
@@ -398,11 +354,8 @@ export function App() {
           <button className="action" onClick={home}>
             Return to title
           </button>
-          <button
-            className="action warning"
-            onClick={() => (practice ? begin(true) : show('restart'))}
-          >
-            {practice ? 'Reset practice' : 'Restart journey'}
+          <button className="action warning" onClick={() => show('restart')}>
+            Restart journey
           </button>
           <button className="go" onClick={() => show('game')}>
             Resume
