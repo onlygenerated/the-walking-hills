@@ -46,23 +46,44 @@ await run(async (p, tap, snap) => {
     await snap(name)
     await check(name)
   }
+  const open = (hero) => tap(hero + ' action')
+  const input = await p.context().newCDPSession(p)
+  async function hold(selector, expected, name) {
+    const before = await get()
+    const rect = await p.locator(selector).boundingBox()
+    await input.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [
+        { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
+      ],
+    })
+    await p.waitForTimeout(630)
+    await input.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+    await p.waitForTimeout(140)
+    assert.match(await p.locator('.face-info').innerText(), expected)
+    await snap(name)
+    await tap('Close details')
+    assert.deepEqual(await get(), before)
+  }
   const colors = new Map()
   async function checkActionColor(effect, targeting = false) {
-    const nodes = [
-      '.choices [aria-pressed="true"]',
-      '.compare',
-      targeting ? '.hero.target' : '.moves .focus',
-    ]
+    const nodes = ['.compare', targeting ? '.hero.target' : '.moves .focus']
     const paint = await p.evaluate(
       (selectors) =>
         selectors.map((s) => {
           const el = document.querySelector(s)
-          return [el.dataset.effect, getComputedStyle(el).backgroundColor]
+          return [
+            el.dataset.effect,
+            getComputedStyle(el).getPropertyValue('--action-ink'),
+          ]
         }),
       nodes,
     )
     const fill = paint[0][1]
-    assert.notEqual(fill, 'rgba(0, 0, 0, 0)')
+    assert.ok(fill.trim())
     for (const pair of paint) assert.deepEqual(pair, [effect, fill])
     const category = ['Pierce', 'Burn', 'Crush'].includes(effect)
       ? 'attack'
@@ -84,8 +105,19 @@ await run(async (p, tap, snap) => {
   assert.deepEqual(first, JSON.parse(JSON.stringify(start(first.seed))))
   assert.equal(await p.locator('.moves .add').count(), 5)
   assert.equal(await p.locator('.compare').count(), 0)
-  await tap('Pike')
+  await photo('unplanned')
+  const stripSize = () => p.locator('.action-strip').boundingBox()
+  const closedSize = await stripSize()
+  await open('Pike')
+  await photo('expanded')
+  assert.deepEqual(await stripSize(), closedSize)
+  assert.equal(await p.locator('.moves').count(), 0)
+  assert.equal(await p.locator('.choices button').count(), 6)
+  await hold('.choices [data-slot="1"]', /Thrust/, 'details')
   await tap('Lunge')
+  assert.equal(await p.locator('.choices').count(), 0)
+  assert.equal(await p.locator('.moves button').count(), 5)
+  await hold('.moves [data-hero="0"]', /12 damage/, 'held-plan')
   const drag = await touchDrag(p)
   const forecast = () => p.locator('.giantHp b').innerText()
   const formation = () =>
@@ -94,11 +126,11 @@ await run(async (p, tap, snap) => {
       .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   const layout = () =>
     p
-      .locator('.vista,.figure,.moves,.choices,footer')
+      .locator('.vista,.figure,.action-strip,footer')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
   const baseline = await layout()
   const lanes = await p.evaluate(() =>
-    ['.parts', '.compare', '.choices', '.moves', '.team'].map((selector) => {
+    ['.parts', '.compare', '.action-strip', '.team'].map((selector) => {
       const rect = document.querySelector(selector).getBoundingClientRect()
       return [rect.top, rect.bottom]
     }),
@@ -108,14 +140,15 @@ await run(async (p, tap, snap) => {
   const aligned = () =>
     p.evaluate(() => {
       const left = (selector) =>
-        document.querySelector(selector).getBoundingClientRect().left
+        document.querySelector(selector).getBoundingClientRect().left +
+        document.querySelector(selector).getBoundingClientRect().width / 2
       return ['.parts .facing', '.compare .facing', '.moves .focus'].every(
         (selector) => left(selector) === left('.hero.focus'),
       )
     })
   assert(await aligned())
   assert.equal(baseline.at(-1).bottom, 640)
-  assert.equal(await p.locator('.choices button').count(), 6)
+  assert.equal(await p.locator('.moves button').count(), 5)
   await tap('Pike')
   await tap('Warden')
   await photo('selected')
@@ -148,9 +181,10 @@ await run(async (p, tap, snap) => {
   ])
   await tap('Undo')
   assert.equal(await forecast(), '137')
-  await tap('Pike')
+  await open('Pike')
   await tap('Jab')
   assert.deepEqual(await layout(), baseline)
+  await open('Pike')
   await tap('Cover')
   await tap('Cancel')
   await drag(0, 3)
@@ -173,15 +207,12 @@ await run(async (p, tap, snap) => {
   assert.deepEqual((await get()).b.plan, first.b.plan)
   const unplanned = async (hero) => {
     assert.equal(await p.locator('.compare').count(), 0)
-    assert.equal(
-      await p.locator('.action-label').innerText(),
-      hero + '’s actions',
-    )
+    assert.match(await p.locator('.action-label').innerText(), /to plan/)
     assert.deepEqual(await layout(), baseline)
   }
   await unplanned('Pike')
   await photo('unplanned')
-  await tap('Pike')
+  await open('Pike')
   await tap('Lunge')
   const damage = p.locator('.compare.damage span')
   assert.equal(await damage.count(), 5)
@@ -195,7 +226,10 @@ await run(async (p, tap, snap) => {
   await p.reload()
   await tap('Continue journey')
   await photo('first')
-  assert.match(await p.locator('.moves').innerText(), /Pierce 6/)
+  assert.match(
+    await p.locator('.moves [data-hero="0"]').getAttribute('aria-description'),
+    /Pierce 6/,
+  )
   await tap('Menu')
   await check('menu')
   await tap('Restart journey')
@@ -203,6 +237,7 @@ await run(async (p, tap, snap) => {
   await tap('Undo')
   await tap('Pike')
   await unplanned('Pike')
+  await open('Pike')
   await tap('Brace')
   await checkActionColor('Shield')
   await photo('shield')
@@ -210,23 +245,24 @@ await run(async (p, tap, snap) => {
   assert.equal(await p.locator('.compare.support').count(), 1)
   await tap('Reset')
   await unplanned('Pike')
+  await open('Pike')
   await tap('Lunge')
-  await tap('Warden')
+  await open('Warden')
   await tap('Quake')
   await checkActionColor('Crush', true)
   assert.equal(await damage.count(), 0)
   await tap('Cinder')
   assert.equal(await damage.count(), 5)
-  await tap('Caller')
+  await open('Caller')
   await tap('Call')
   await checkActionColor('Boost', true)
   await tap('Warden')
   await checkActionColor('Boost')
   await photo('boost')
-  await tap('Cinder')
+  await open('Cinder')
   await tap('Flare')
   await checkActionColor('Burn')
-  await tap('Stitch')
+  await open('Stitch')
   await tap('Dew')
   await checkActionColor('Heal')
   assert.equal(new Set(colors.values()).size, 4)
@@ -235,20 +271,63 @@ await run(async (p, tap, snap) => {
   await tap('Commit')
   await p.waitForSelector('.skip')
   await tap('Skip resolution')
-  await tap('Pike')
+  await open('Pike')
   await photo('cooldowns')
+  await hold('.choices [data-slot="5"]', /Resting until turn 4/, 'resting')
+  await tap('Cancel')
   // Show every upgrade at once to check the longest labels in each kit.
   const upgraded = start(101)
   upgraded.b.taken = upgrades.map((_, i) => i)
   await seed(upgraded)
   for (const hero of heroes) {
-    await tap(hero)
+    await open(hero)
+    await p.waitForTimeout(160)
     await check('upgrades for ' + hero)
     const heights = await p
       .locator('.choices button')
-      .evaluateAll((nodes) => nodes.map((node) => node.clientHeight))
-    assert.deepEqual(heights, Array(6).fill(44))
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().height),
+      )
+    assert.deepEqual(heights, Array(6).fill(52))
+    await tap('Cancel')
   }
+  const stack = start(101)
+  stack.stage = 1
+  stack.b.turn = 4
+  stack.b.giant = 42
+  stack.b.max = 157
+  stack.b.posture = 'Charge'
+  stack.b.parts = ['Pierce', 'Crush', 'Burn', 'Pierce', 'Crush'].map(
+    (weak, i) => ({ weak, hit: [4, 0, 3, 2, 0][i], stun: i === 0 }),
+  )
+  stack.b.hp = [4, 10, 7, 6, 6]
+  stack.b.locked[2] = true
+  stack.b.plan.choices = [
+    { slot: 1 },
+    { slot: 3, target: 0 },
+    { slot: 1 },
+    { slot: 1, target: 0 },
+    { slot: 1, target: 0 },
+  ]
+  await seed(stack)
+  assert.equal(await p.locator('.hero.focus .effects span').count(), 3)
+  assert.equal(await forecast(), '24')
+  await photo('formation')
+  const beforeCancel = await get()
+  await open('Pike')
+  await photo('formation-expanded')
+  await hold(
+    '.choices [data-slot="1"]',
+    /12 damage including boost/,
+    'formation-detail',
+  )
+  await tap('Cancel')
+  assert.equal(await p.locator('.skip, .choices').count(), 0)
+  assert.deepEqual(await get(), beforeCancel)
+  await drag(0, 1)
+  await photo('formation-swapped')
+  assert.equal((await formation())[0], 'Warden')
+  assert.equal(await forecast(), '30')
   const gap = start(104)
   gap.b.hp[1] = 0
   gap.b.locked[2] = true
@@ -314,7 +393,7 @@ await run(async (p, tap, snap) => {
     }
     for (const [i, c] of suggest.choices.entries())
       if (c) {
-        await tap(heroes[i])
+        await open(heroes[i])
         await check('choosing ' + heroes[i])
         await tap(kit[i][c.slot].name)
         if (c.target != null) await tap(heroes[c.target])

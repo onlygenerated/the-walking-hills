@@ -6,19 +6,21 @@ The production build passed TypeScript and 16 automated rule tests. A Playwright
 
 The portable file was also exercised in offline Chromium, with size checks at 320 × 568, 360 × 640, 390 × 844 and 1280 × 800. Physical phones, iOS Safari and human listening tests remain unverified. At widths below 360 the entire board scales down, including touch targets.
 
-### Action previews
+### Action squares
 
-[Before choosing](docs/unplanned.png) the action heading names the hero. [After choosing Lunge](docs/planned.png) the same space compares damage. The touch check covers switching heroes, undo, reset, a shield, and a two-place attack that needs a second target. A fresh journey opens with all five choices empty.
+[Turn one](docs/unplanned.png) has five empty squares. The touch test checks that six options replace them without moving the board. It holds an option, a planned action and a [resting option](docs/resting.png), checking that release leaves details open and that dismissal preserves the saved plan. [Choosing Lunge](docs/planned.png) restores the five squares and shows damage comparisons.
+
+The [second-fight test formation](docs/formation.png) puts a heal, a shield and a boost on Pike, with Cinder locked. Compare [Pike’s six options](docs/formation-expanded.png), [details with boost](docs/formation-detail.png) and [a formation swap](docs/formation-swapped.png). This is a constructed state for layout testing. The regression check cancels the picker with all five actions filled and verifies that the saved turn is unchanged before swapping the first two heroes. The standalone game also passed a cancellation while targeting a shield with a complete plan and a preview of a strike that reactivates a boost.
 
 ### Action colors
 
-The touch test compares the rendered background colors on the selected button, preview strip and planned move. It also checks a highlighted recipient while targeting. [Attacks](docs/planned.png) use gold, [shields](docs/shield.png) blue, [boosts](docs/boost.png) purple and [healing](docs/heal.png) green. The test equips all upgrades together to check that each action stays 44 pixels high at 360 × 640.
+The touch test compares the effect type and ink color on the preview and the planned move or highlighted recipient. [Attacks](docs/planned.png) use gold, [shields](docs/shield.png) blue, [boosts](docs/boost.png) purple and [healing](docs/heal.png) green. With all upgrades equipped, the six choices are each 52 pixels high at 360 × 640, including borders.
 
 ### Drag controls and fixed layout
 
-- The layout check verifies the order of the giant’s parts, damage comparison, six action buttons, planned moves and heroes. It compares the selected hero’s column with the highlighted body part, damage and move after a drag and before every turn is committed.
+- The layout check verifies the order of the giant’s parts, damage comparison, shared action strip and heroes. It compares the selected hero’s column with the highlighted body part, damage and move after a drag and before every turn is committed.
 - On the opening turn, choosing Lunge and tapping Warden kept Pike on the Horn with the giant at 137 projected HP. Dragging Pike onto Warden changed the forecast to 143. Undo restored 137. A fast drag from Pike to Stitch followed by Reset restored both order and choices.
-- Tested canceled drags, drops outside the party, locked heroes in both directions, moving into an empty place, targeting support abilities and canceling a pending target. The giant, heroes, chosen actions and six action buttons kept their positions when selecting another hero or changing a strike.
+- Tested canceled drags, drops outside the party, locked heroes in both directions, moving into an empty place, targeting support abilities and canceling a pending target. The giant, heroes and action strip kept their positions when selecting another hero or changing a strike.
 - The standalone bundle passed touch drag and undo at all four viewport sizes above. A desktop mouse check saved a formation swap and a targeted heal in the previous build. The updated build restored that plan on the same origin and a confirmed restart opened turn one with no actions selected. These offline checks served the HTML through a local Playwright route because the managed Chromium browser blocks direct file URLs.
 
 ## Balance

@@ -21,6 +21,7 @@ import {
   type Part,
 } from './combat'
 import { useFormationDrag } from './useFormationDrag'
+import { ActionStrip } from './ActionStrip'
 import { Icon } from './Icon'
 
 type Props = {
@@ -33,7 +34,6 @@ type Props = {
   phase?: number
   skip?: () => void
 }
-const rest = (n: number) => (n ? 'Rest ' + n : 'Always')
 function match(p: Part) {
   return p.hidden
     ? 'Hidden'
@@ -42,14 +42,6 @@ function match(p: Part) {
       : p.resist
         ? p.resist + ' ×0'
         : 'All ×1'
-}
-function recipient(f: Face, c: Choice) {
-  if (f.aim === 'side') return c.side === 1 ? ' →' : ' ←'
-  if (f.aim === 'all') return 'everyone'
-  if (f.aim === 'self') return 'self'
-  if (c.target != null)
-    return (f.aim === 'pair' ? '+ ' : 'to ') + heroes[c.target]
-  return ''
 }
 export function Board({
   b,
@@ -67,6 +59,7 @@ export function Board({
       b.plan.order.find((h) => b.hp[h]) ??
       0,
   )
+  const [open, expand] = useState(false)
   const [pending, setPending] = useState<number | null>(null)
   const [note, tell] = useState('')
   const p = preview(b),
@@ -84,6 +77,7 @@ export function Board({
   const lethal = p.hp.findIndex((v, i) => !v && b.hp[i])
   const held = p.locked.indexOf(true)
   function clear(msg = '') {
+    expand(false)
     setPending(null)
     tell(msg)
   }
@@ -92,6 +86,7 @@ export function Board({
     clear(msg)
   }
   function inspect(index: number) {
+    expand(false)
     const h = order[index],
       r = b.parts[index],
       name = heroes[h]
@@ -126,7 +121,9 @@ export function Board({
     const f = kit[active][slot]
     const s = choose(b, active, { slot, ...extra })
     const q = preview(s)
-    const result = isAttack(f) ? q.damage[active] + ' damage' : description(f)
+    const result =
+      q.errors[active] ||
+      (isAttack(f) ? q.damage[active] + ' damage' : description(f))
     apply(
       s,
       heroes[active] +
@@ -189,6 +186,7 @@ export function Board({
         return tell('No visible neighbor. Choose a different face.')
     } else if (!targets(f, active, b, at).length)
       return tell('No eligible ally. Try a different face.')
+    expand(false)
     setPending(n)
     tell('')
   }
@@ -200,6 +198,7 @@ export function Board({
         'Strikes · ' + p.total + ' damage',
         p.left ? 'Longbarrow strikes back' : 'Giant falls · all hits canceled',
       ][phase]
+    if (open) return heroes[active] + ' · tap to choose, hold for details'
     if (waiting)
       return (
         waiting.name +
@@ -216,14 +215,27 @@ export function Board({
       return heroes[active] + ' is locked now · choose a face'
     if (!p.left) return 'Giant falls first · all incoming hits canceled'
     if (lethal >= 0) return heroes[lethal] + ' will fall · heal, shield or move'
-    if (count) return heroes[active] + ' · tap an action or drag a hero to move'
+    if (count) return 'Tap a square to choose · drag a hero to move'
     if (held >= 0)
       return p.total + ' damage · ' + heroes[held] + ' locked next turn'
     return p.total + ' damage · everyone survives'
   }
   const old = b.history.at(-1)
   return (
-    <div className={'board stage' + stage + ' step' + phase}>
+    <div
+      className={
+        'board stage' + stage + ' step' + phase + (open ? ' choosing' : '')
+      }
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') clear()
+      }}
+      // Dismiss after the target handles its click. Switching Cancel to
+      // Commit during capture could resolve a finished plan on dismissal.
+      onClick={(e) => {
+        if (open && !(e.target as Element).closest('.action-strip'))
+          expand(false)
+      }}
+    >
       <header>
         <button className="square" aria-label="Menu" onClick={menu}>
           <Icon id="menu" />
@@ -369,7 +381,9 @@ export function Board({
         })}
       </div>
       {!compared ? (
-        <div className="action-label">{heroes[active]}’s actions</div>
+        <div className="action-label">
+          {open ? heroes[active] + '’s actions' : count + ' to plan'}
+        </div>
       ) : (
         <div
           className={
@@ -433,119 +447,20 @@ export function Board({
           })}
         </div>
       )}
-      <div
-        className="choices"
-        role="group"
-        aria-label={heroes[active] + ' actions'}
-        inert={!!phase}
-      >
-        {kit[active].map((f, n) => {
-          const cooldown = b.wait[active][n],
-            off = cooldown > 0 || (isAttack(f) && b.parts[at].hidden)
-          return (
-            <button
-              key={n}
-              data-effect={f.effect}
-              aria-pressed={pending === n || (!waiting && c?.slot === n)}
-              aria-label={f.name}
-              aria-description={
-                description(f) +
-                ' · ' +
-                (cooldown ? 'Back in ' + cooldown : rest(f.rest))
-              }
-              aria-disabled={off}
-              onClick={() => chooseFace(f, n)}
-            >
-              <strong>
-                {!waiting && c?.slot === n && <Icon id="check" />}
-                {f.name}
-                {f.rest > 0 && (
-                  <small>
-                    <Icon id="rest" />
-                    {cooldown || f.rest}
-                  </small>
-                )}
-              </strong>
-              <span>
-                <Icon id={f.effect} />
-                {cooldown ? (
-                  'Back T' + (b.turn + cooldown)
-                ) : off ? (
-                  'Hidden'
-                ) : f.guard ? (
-                  <>
-                    {f.effect} {f.power} + <Icon id="Shield" /> {f.guard}
-                  </>
-                ) : (
-                  description(f)
-                )}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-      <div className="row moves">
-        {order.map((h) => {
-          const f = p.faces[h],
-            choice = b.plan.choices[h]
-          return (
-            <button
-              key={h}
-              data-hero={h}
-              data-effect={f?.effect}
-              className={
-                (choice && p.errors[h] ? 'bad ' : '') +
-                (active === h ? 'focus' : '')
-              }
-              onClick={() => {
-                if (waiting) return tapHero(h)
-                if (!b.hp[h]) return tapHero(h)
-                select(h)
-                setPending(null)
-                tell(
-                  p.errors[h] && choice
-                    ? p.errors[h]
-                    : f && choice
-                      ? f.name +
-                        ' · ' +
-                        description(f) +
-                        ' ' +
-                        recipient(f, choice) +
-                        ' · ' +
-                        rest(f.rest)
-                      : '',
-                )
-              }}
-            >
-              {!b.hp[h] ? (
-                '—'
-              ) : f && choice ? (
-                <>
-                  <span>
-                    {!isAttack(f) && <Icon id={f.effect} />}
-                    {f.effect} {f.power}
-                    {f.aim === 'side' ? recipient(f, choice) : ''}
-                  </span>
-                  <b>
-                    {p.errors[h] ? (
-                      'Revise'
-                    ) : isAttack(f) ? (
-                      <>
-                        <Icon id={f.effect} />
-                        {p.damage[h]} dmg
-                      </>
-                    ) : (
-                      recipient(f, choice)
-                    )}
-                  </b>
-                </>
-              ) : (
-                <span className="add">+ Pick</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <ActionStrip
+        b={b}
+        p={p}
+        active={active}
+        kit={kit}
+        open={open}
+        pickHero={(h) => {
+          if (waiting) return tapHero(h)
+          select(h)
+          tell('')
+          expand(true)
+        }}
+        pickFace={chooseFace}
+      />
       <div className="row team" ref={team}>
         {order.map((h, j) => {
           const eligible =
@@ -624,6 +539,35 @@ export function Board({
                     <i style={{ width: (b.hp[h] / hpMax[h]) * 100 + '%' }} />
                     <b style={{ width: (v / hpMax[h]) * 100 + '%' }} />
                   </div>
+                  <div className="effects">
+                    {p.heals[h] > 0 && (
+                      <span
+                        data-effect="Heal"
+                        aria-label={'Heal ' + p.heals[h]}
+                      >
+                        <Icon id="Heal" />
+                        {p.heals[h]}
+                      </span>
+                    )}
+                    {p.shield[h] > 0 && (
+                      <span
+                        data-effect="Shield"
+                        aria-label={'Shield ' + p.shield[h]}
+                      >
+                        <Icon id="Shield" />
+                        {p.shield[h]}
+                      </span>
+                    )}
+                    {p.boost[h] > 0 && (
+                      <span
+                        data-effect="Boost"
+                        aria-label={'Boost ' + p.boost[h]}
+                      >
+                        <Icon id="Boost" />
+                        {p.boost[h]}
+                      </span>
+                    )}
+                  </div>
                   <div className={'lock ' + lock}>
                     {!v ? (
                       'Falls'
@@ -632,18 +576,7 @@ export function Board({
                         <Icon id="lock" />
                         {lock}
                       </>
-                    ) : p.shield[h] ? (
-                      <>
-                        <Icon id="Shield" />
-                        {p.shield[h]}
-                      </>
-                    ) : p.mended[h] > b.hp[h] ? (
-                      '+' + (p.mended[h] - b.hp[h]) + ' heal'
-                    ) : p.boost[h] ? (
-                      '+' + p.boost[h] + ' hit'
-                    ) : (
-                      ''
-                    )}
+                    ) : null}
                   </div>
                 </>
               ) : (
@@ -666,7 +599,7 @@ export function Board({
           : phase
             ? hint()
             : note ||
-              (!waiting && invalid >= 0
+              (!open && !waiting && invalid >= 0
                 ? heroes[invalid] + ' · ' + p.errors[invalid]
                 : hint())}
       </div>
@@ -685,13 +618,13 @@ export function Board({
           <Icon id="reset" />
           Reset
         </button>
-        {waiting ? (
-          <button className="go" onClick={() => clear()}>
+        {waiting || open ? (
+          <button key="cancel" className="go" onClick={() => clear()}>
             <Icon id="close" />
             Cancel
           </button>
         ) : (
-          <button className="go" disabled={!p.valid} onClick={commit}>
+          <button key="commit" className="go" disabled={!p.valid} onClick={commit}>
             {p.valid ? 'Commit' : invalid >= 0 ? 'Revise' : count + ' left'}{' '}
             <Icon id="arrow" />
           </button>

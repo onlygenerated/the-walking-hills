@@ -6,7 +6,7 @@ type Drag = { from: number; over: number | null; dx: number; dy: number }
 function destination(e: PointerEvent<HTMLButtonElement>) {
   const slot = document
     .elementFromPoint(e.clientX, e.clientY)
-    ?.closest<HTMLElement>('[data-hero]')
+    ?.closest<HTMLElement>('.hero[data-hero]')
   return slot ? Number(slot.dataset.hero) : null
 }
 

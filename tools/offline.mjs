@@ -26,7 +26,7 @@ try {
   await tap('Begin journey')
   assert.equal(await p.locator('.moves .add').count(), 5)
   assert.equal(await p.locator('.compare').count(), 0)
-  await tap('Pike')
+  await tap('Pike action')
   await tap('Lunge')
   await tap('Warden')
   const drag = await touchDrag(p)
@@ -39,6 +39,9 @@ try {
   ]) {
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(600)
+    await tap('Pike action')
+    assert.equal(await p.locator('.choices button').count(), 6)
+    await tap('Cancel')
     await drag(0, 1)
     assert.equal(await p.locator('.giantHp b').innerText(), '143')
     await snap('offline-' + width)

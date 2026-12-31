@@ -32,13 +32,13 @@ const guides = [
   [
     'Plan the crossing',
     'Pick one face for each standing hero.',
-    'Tap a hero to see their actions. Drag a hero onto another hero or an empty place to move. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.',
-    'Pick a face in the middle. The move appears above your hero. A sandglass counts full turns of rest after use. Pick a hero again to revise. Undo steps back once. Reset restores the opening plan.',
+    'Tap the square above a hero to see six actions. Drag the hero onto another hero or gap to move. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.',
+    'Tap a face to choose it. Hold any action for details. The sandglass shows rest turns. T5 means ready on turn 5. Tap a planned square to revise. Undo steps back once. Reset restores the opening plan.',
   ],
   [
     'Read the forecast',
     'The striped part is planned damage.',
-    'The bar shows the giant’s HP after your attacks, out of its maximum. Tap it for current HP. Gold marks attacks, blue shields, purple boosts and green healing. Match each button to its preview.',
+    'The bar shows the giant’s HP after your attacks, out of its maximum. Tap it for current HP. Gold marks attacks, blue shields, purple boosts and green healing. Effects received appear below each hero.',
     'Shields protect this turn only. NEXT means a blow will lock the hero next turn. Block all damage to prevent it. A lethal strike cancels every incoming hit.',
   ],
   [
