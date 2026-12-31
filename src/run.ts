@@ -1,0 +1,134 @@
+import {type Battle,type Part,type Posture,type Roll,setup,resolve,example,multiplier} from './combat.ts'
+import {heroes,kitFor,upgrades,weapons} from './faces.ts'
+export const chapters=['The Crossing','The Turning Hill','The Last Ascent']
+export const health=[112,127,143]
+export const key='walking-hills.field-guide.1'
+export type Run={
+  seed:number,stage:number,b:Battle,mode:'fight'|'reward'|'won'|'lost'|'practice'|'review',
+  lengths:number[],offers:number[]
+}
+
+// The seed, encounter and turn address each draw independently of UI events.
+function random(seed:number){
+  let x=seed|0
+  return ()=>{
+    x=(x+0x6d2b79f5)|0
+    let y=Math.imul(x^(x>>>15),x|1)
+    y^=y+Math.imul(y^(y>>>7),y|61)
+    return ((y^(y>>>14))>>>0)/4294967296
+  }
+}
+const postures:Posture[]=['Stumble','Charge','Sweep','Curl']
+export function roll(seed:number,stage:number,b:Battle):Roll{
+  const r=random(seed+Math.imul(973733,stage)+Math.imul(b.turn,51137))
+  const pick=<T,>(items:T[])=>items[Math.floor(r()*items.length)]
+  const range=(low:number,high:number)=>Math.floor(r()*(high-low+1))+low
+  const first=b.turn===1
+  const weights=[[38,32,18,12],[23,31,25,21],[14,33,32,21]][stage]
+    .map((w,i)=>!first&&b.posture===postures[i]?w*.27:w)
+  let ball=r()*weights.reduce((x,y)=>x+y)
+  const posture=first&&!stage?'Stumble':postures[weights.findIndex(w=>(ball-=w)<0)]
+  const parts:Part[]=heroes.map(()=>({hit:0}))
+  const open=(idx:number)=>{parts[idx].weak=pick([...weapons])}
+  const stun=(i:number)=>{
+    if(first&&stage===0||!first&&b.parts[i].stun||b.locked[b.plan.order[i]])return
+    parts[i].stun=true
+  }
+  const hide=(i:number)=>{
+    if(!b.locked[b.plan.order[i]])parts[i].hidden=true
+  }
+  const hit=(i:number,lo:number,hi:number)=>{parts[i].hit=range(lo,hi)}
+  switch(posture){
+    case 'Stumble':{
+      for(let i=0;i<5;i++)if(r()<.74||first)open(i)
+      const i=range(0,4)
+      hit(i,2,3+stage)
+      hit((i+range(1,4))%5,1,2+stage)
+      if(first&&!stage){
+        parts[0].weak='Pierce'
+        parts[1].weak='Crush'
+        parts[2].weak='Burn'
+      }
+      break
+    }
+    case 'Charge':{
+      open(0);open(1)
+      if(r()<.7)open(2)
+      if(r()<.48)open(3)
+      if(r()<.6)hide(4)
+      hit(0,4+stage,5+stage)
+      const next=pick([1,1,2])
+      hit(next,2,3+stage)
+      if(stage)hit(next===1?2:3,1+stage,3+stage)
+      if(stage||b.turn>3)stun(0)
+      if(stage===2&&r()<.36)stun(next)
+      break
+    }
+    case 'Sweep':{
+      if(r()<.68)hide(1)
+      open(3);open(4)
+      if(r()<.6)open(0)
+      if(r()<.36)open(2)
+      const force=range(2+stage,3+stage)
+      for(const i of [3,4]){parts[i].hit=force;parts[i].from=4}
+      const lead=pick([0,2])
+      hit(lead,1+stage,3+stage)
+      if(stage)stun(pick([3,4,lead]))
+      if(stage===2&&r()<.45)hit(lead===0?2:0,2,3)
+      break
+    }
+    case 'Curl':{
+      const weak=pick([...weapons])
+      for(const i of [3,4])parts[i].weak=weak
+      parts[0].resist=pick([...weapons])
+      parts[1].resist=pick([...weapons])
+      if(r()<.5)parts[2].weak=weak
+      hit(0,2,3+stage)
+      hit(2,2+stage,3+stage)
+      hit(pick([3,4]),2,3+stage)
+      if(stage)stun(2)
+      break
+    }
+  }
+  // A locked survivor always has a usable basic strike in their lane.
+  const kit=kitFor(b.taken)
+  b.plan.order.forEach((h,i)=>{
+    if(b.locked[h]&&!multiplier(parts[i],kit[h][0].effect)){
+      delete parts[i].resist
+      delete parts[i].hidden
+    }
+  })
+  return {posture,parts}
+}
+function encounter(seed:number,stage:number,taken:number[]){
+  const b=setup({posture:'Stumble',parts:[]},health[stage],taken)
+  return {...b,...roll(seed,stage,b)}
+}
+export function start(seed:number,practice=false):Run{
+  return {seed,stage:0,b:practice?example():encounter(seed,0,[]),mode:practice?'practice':'fight',lengths:[],offers:[]}
+}
+function drawOffers(run:Run){
+  const r=random(run.seed+241333*run.stage+98217)
+  const candidates=upgrades.map((_,i)=>i).filter(i=>!run.b.taken.includes(i))
+  const offered:number[]=[]
+  while(offered.length<3){
+    const alive=candidates.filter(i=>!offered.some(j=>upgrades[i].hero===upgrades[j].hero))
+    offered.push(alive[Math.floor(alive.length*r())])
+  }
+  return offered
+}
+export function commit(run:Run):Run{
+  if(!['practice','fight'].includes(run.mode))throw Error('No turn to commit')
+  const b=resolve(run.b)
+  const next={...run,b}
+  if(run.mode==='practice')return {...next,mode:'review'}
+  if(b.giant&&b.hp.some(Boolean))return {...next,b:{...b,...roll(run.seed,run.stage,b)}}
+  const lengths=[...run.lengths,run.b.turn]
+  const mode=b.giant?'lost':run.stage===2?'won':'reward'
+  return {...next,lengths,mode,offers:mode==='reward'?drawOffers(run):[]}
+}
+export function upgrade(run:Run,id:number):Run{
+  if(run.mode!=='reward'||!run.offers.includes(id))throw Error('Invalid reward')
+  const stage=run.stage+1
+  return {...run,stage,b:encounter(run.seed,stage,[...run.b.taken,id]),offers:[],mode:'fight'}
+}
