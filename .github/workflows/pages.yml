@@ -1,26 +1,16 @@
-name: Test and publish
+name: Publish playtest dashboard
 on:
-  push:
+  workflow_run:
+    workflows: [Game checks]
+    types: [completed]
     branches: [main, develop, codex, claude]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: publish-playtest
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci && npm test && npm run build
   site:
-    needs: check
-    if: github.event_name != 'pull_request'
-    concurrency: walking-hills-site
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,3 +35,20 @@ jobs:
     concurrency: walking-hills-pages
     steps:
       - uses: actions/deploy-pages@v4
+      - name: Verify live links and assets
+        run: |
+          root=https://onlygenerated.github.io/the-walking-hills/
+          fetch() { curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors "$1" -o "$2"; }
+          fetch "$root" home
+          for path in play dev codex claude; do
+            grep -q "href=\"$path/\"" home
+            fetch "$root$path/" game
+            grep -q 'The Walking Hills' game
+            for ext in js css; do
+              asset=$(grep -oE "assets/[^\"]+\.$ext" game | head -1)
+              test -n "$asset"
+              fetch "$root$path/$asset" asset
+              test $(wc -c < asset) -gt 1000
+            done
+            echo "Verified $path"
+          done
