@@ -1,0 +1,170 @@
+// Plays the skirmish with several habits and reports length, wins and idle lanes.
+// Players see only the current turn. The careful one weighs every legal plan.
+import { startSkirmish } from '../src/skirmish.ts'
+import { commit } from '../src/run.ts'
+import { preview } from '../src/combat.ts'
+import { heroes, kits, isAttack } from '../src/faces.ts'
+import { random } from '../src/random.ts'
+import { options } from './planner.mjs'
+
+function permutations(row) {
+  if (row.length < 2) return [row]
+  return row.flatMap((h, i) =>
+    permutations(row.filter((_, j) => j !== i)).map((rest) => [h, ...rest]),
+  )
+}
+function* plans(b, orders) {
+  for (const order of orders) {
+    const s = { ...b, plan: { order, choices: [] } }
+    const opts = b.hp.map((_, h) => options(s, kits, h))
+    const at = b.hp.map(() => 0)
+    while (true) {
+      s.plan = { order, choices: opts.map((o, h) => o[at[h]]) }
+      yield s
+      let h = 0
+      while (h < at.length && ++at[h] === opts[h].length) at[h++] = 0
+      if (h === at.length) break
+    }
+  }
+}
+function score(b, p, careful) {
+  let v = p.dealt + (p.left ? 0 : 100)
+  p.faces.forEach((f) => (v -= f ? 0.02 * f.rest : 0))
+  if (!careful) return v
+  p.foes.forEach((f, id) => (v += !f.hp && b.foes[id].hp ? 2 : 0))
+  p.hp.forEach((hp, h) => {
+    if (b.hp[h]) v += 0.8 * (hp - b.hp[h]) - (hp ? (hp < 3 ? 2 : 0) : 12)
+  })
+  return v
+}
+const best = (b, careful) => {
+  let top = -Infinity,
+    winner
+  for (const s of plans(b, permutations(b.plan.order))) {
+    const p = preview(s)
+    if (!p.valid) continue
+    const v = score(b, p, careful)
+    if (v > top) {
+      top = v
+      winner = s.plan
+    }
+  }
+  return winner
+}
+export const habits = {
+  careful: (b) => best(b, true),
+  rush: (b) => best(b, false),
+  // Never moves, never plans ahead. Hits as hard as this hero can right now.
+  careless: (b) => pick(b, [b.plan.order], (o) => o[0], true),
+  // Always the first ready action and never moves.
+  basic: (b) => pick(b, [b.plan.order], (o) => o[0]),
+  // Any legal place and action.
+  random: (b, r) =>
+    pick(b, permutations(b.plan.order), (o) => o[Math.floor(r() * o.length)]),
+}
+function pick(b, orders, choose, strong) {
+  const r = random(b.turn * 919 + b.giant * 31 + (b.foes[0].hp << 8))
+  for (let tries = 0; tries < 500; tries++) {
+    const order = orders[Math.floor(r() * orders.length)]
+    const s = { ...b, plan: { order, choices: [] } }
+    s.plan.choices = b.hp.map((_, h) => {
+      let o = options(s, kits, h)
+      if (!b.hp[h]) return null
+      if (strong)
+        o = o.toSorted(
+          (x, y) => power(kits[h][y.slot]) - power(kits[h][x.slot]),
+        )
+      return choose(tries > 50 ? o.toSorted(() => r() - 0.5) : o)
+    })
+    if (preview(s).valid) return s.plan
+  }
+  throw Error('No legal plan')
+}
+const power = (f) => (isAttack(f) ? f.power : 0)
+// What an action changes for the party, compared with leaving this hero idle.
+function helps(b, plan, h) {
+  const p = preview({ ...b, plan })
+  if (!p.valid) return false
+  const idle = {
+    ...plan,
+    choices: plan.choices.map((c, i) => (i === h ? null : c)),
+  }
+  const q = preview({ ...b, plan: idle })
+  const sum = (x) => x.hp.reduce((m, n) => m + n, 0)
+  return p.dealt > q.dealt || sum(p) > sum(q)
+}
+// Every empty-lane hero. Did the chosen action help, and could any have helped?
+export function emptyLanes(b, plan) {
+  const s = { ...b, plan }
+  // The fight ends this turn, so nothing more is asked of anyone.
+  const last = !preview(s).left
+  return plan.order.flatMap((h, lane) => {
+    if (!b.parts[lane].empty) return []
+    const could = options(s, kits, h).filter((c) =>
+      helps(b, { ...plan, choices: plan.choices.with(h, c) }, h),
+    )
+    const attack = could.some((c) => isAttack(kits[h][c.slot]))
+    return [
+      { hero: h, did: helps(b, plan, h), could: !!could.length, attack, last },
+    ]
+  })
+}
+export function play(seed, habit) {
+  let run = startSkirmish(seed)
+  const r = random(seed)
+  const empty = [],
+    uses = {}
+  while (run.mode === 'fight') {
+    if (run.b.turn > 60) return { run, empty, uses, stalled: true }
+    const plan = habits[habit](run.b, r)
+    empty.push(...emptyLanes(run.b, plan))
+    plan.choices.forEach((c, h) => {
+      if (c) uses[kits[h][c.slot].name] = (uses[kits[h][c.slot].name] ?? 0) + 1
+    })
+    run = commit({ ...run, b: { ...run.b, plan } })
+  }
+  return { run, empty, uses }
+}
+export function report(n, names = Object.keys(habits)) {
+  for (const habit of names) {
+    const games = Array.from({ length: n }, (_, i) => play(101 + i, habit))
+    const won = games.filter((g) => g.run.mode === 'won')
+    const turns = games.map((g) => g.run.b.turn - 1)
+    const mean = (xs) =>
+      xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1) : '-'
+    const all = games.flatMap((g) => g.empty)
+    const empty = all.filter((e) => !e.last)
+    const share = (f) =>
+      empty.length
+        ? Math.round((100 * empty.filter(f).length) / empty.length) + '%'
+        : '-'
+    const uses = {}
+    for (const g of games)
+      for (const k in g.uses) uses[k] = (uses[k] ?? 0) + g.uses[k]
+    console.log(
+      'skirmish',
+      habit,
+      `won ${won.length}/${n}`,
+      `turns ${Math.min(...turns)}-${Math.max(...turns)} avg ${mean(turns)}`,
+      `heroes left ${mean(won.map((g) => g.run.b.hp.filter(Boolean).length))}`,
+      `HP left ${mean(won.map((g) => g.run.b.hp.reduce((a, b) => a + b)))}/29`,
+      games.some((g) => g.stalled) ? 'STALLED' : '',
+    )
+    console.log(
+      `  empty-lane turns ${(all.length / n).toFixed(1)} a fight, ${(empty.length / n).toFixed(1)} before the last turn. Of those helped ${share((e) => e.did)}, could help ${share((e) => e.could)}, could attack ${share((e) => e.attack)}`,
+      [0, 1, 2]
+        .map((h) => {
+          const mine = empty.filter((e) => e.hero === h)
+          return `${heroes[h]} ${mine.filter((e) => !e.could).length}/${mine.length} stuck`
+        })
+        .join(', '),
+    )
+    console.log(
+      ' ',
+      Object.entries(uses)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => k + ' ' + v)
+        .join(', '),
+    )
+  }
+}

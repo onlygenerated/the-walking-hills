@@ -1,3 +1,4 @@
+import { report } from './skirmish.mjs'
 import { plan } from './planner.mjs'
 import { start, commit, upgrade } from '../src/run.ts'
 import { kitFor } from '../src/faces.ts'
@@ -41,8 +42,11 @@ export function simulate(seed, strategy) {
   throw Error('Over 65 turns')
 }
 const n = Number(process.argv[2]) || 16
-for (const strategy of process.argv.slice(3).length
-  ? process.argv.slice(3)
+// Name strategies to narrow it down. "skirmish" alone skips the journey.
+const names = process.argv.slice(3)
+if (!names.length || names.includes('skirmish')) report(n)
+for (const strategy of names.length
+  ? names.filter((name) => name !== 'skirmish')
   : ['basic', 'match', 'fixed', 'rush', 'balanced', 'gap']) {
   const runs = Array.from({ length: n }, (_, i) => simulate(101 + i, strategy))
   const summary = [0, 1, 2].map((s) => {

@@ -52,3 +52,27 @@ Five balanced examples, in order of play, were 101 (6/8/8), 102 (7/7/9), 103 (6/
 - **Strong moves recur.** Quake, Wildfire and Lunge were the three most selected moves in balanced play. These results predate the change that applies boosts to every part hit. Wide attacks may now be stronger. Another tuning pass should compare these moves against saving them and test less predictable upgrade choices. Winning 39 runs without moving suggests formation changes could matter more.
 - **Difficulty is provisional.** The optimizer is strong, but weak basic-only strategies rarely clear the opening. Check first-time comprehension, reluctance to use actions with long cooldowns and the number of taps per turn with human players before adding more difficulty. The 15–25 minute goal has not been timed with people.
 - The illustrated poses transition with particles, attack marks, numerical feedback and sound. They are distinct plates, not fully rigged creature animations. All generated artwork should receive a final continuity review before commercial release.
+
+## Skirmish, Glowcap Hollow
+
+Run `npm run balance -- 300 skirmish`. Each player habit fought seeds 101 through 400. They see only the current turn. The seed only shuffles who stands where, which gives twelve different openings, so careful play repeats itself across seeds. Careful play weighs every legal plan and formation, which makes it stronger than most people.
+
+| Habit | Wins | Turns | Heroes standing on a win | HP left on a win, out of 29 |
+|---|---:|---:|---:|---:|
+| Careful, weighs damage given and taken | 300 / 300 | 4 | 3.0 | 20.2 |
+| Most damage now, ignores hits | 300 / 300 | 3 to 4 | 2.8 | 13.4 |
+| Careless, strongest attack and never moves | 227 / 300 | 4 to 8 | 1.5 | 6.8 |
+| Random legal actions | 105 / 300 | 3 to 22 | 1.6 | 5.5 |
+| Basic attack only, never moves | 0 / 300 | 3 to 13 | none | none |
+
+### Is a hero in a cleared lane ever stuck?
+
+The tool removes each cleared-lane hero's action and checks whether the party loses any damage or HP. It also tries every other action for that hero with the rest of the plan unchanged.
+
+- Before the last turn, a careful player has 0.7 cleared-lane hero turns per fight, and all of them had something useful to do. It was always support, not an attack.
+- When playing only for damage, Warden had nothing useful in 32 of 111 cases. Those players put him in the cleared lane to free up the stronger attackers.
+- On the last turn it is common. A careful fight has about 1.5 cleared-lane hero turns then. The remaining creatures are about to fall, so shields and heals no longer matter.
+
+This only counts usefulness on the current turn, and saving a single HP counts as useful. It does not measure whether support feels interesting.
+
+If players find the last turn dull, first try letting any action taken in a cleared lane rest one turn less, once skirmishes run back to back and rest carries over. In a single fight, a fifth creature in the waiting row keeps lanes full for longer.

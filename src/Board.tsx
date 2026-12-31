@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import {
   heroes,
   hpMax,
-  places,
   isAttack,
   kitFor,
   description,
@@ -16,6 +15,8 @@ import {
   undo,
   reset,
   attack,
+  reaches,
+  sides,
   type Battle,
   type Choice,
   type Part,
@@ -23,11 +24,15 @@ import {
 import { useFormationDrag } from './useFormationDrag'
 import { ActionStrip } from './ActionStrip'
 import { Icon } from './Icon'
+import { Creatures } from './Creatures'
+import { laneName, laneTitle, laneCenter, foeText } from './lanes'
+import { kinds } from './foes'
 
 type Props = {
   b: Battle
   stage: number
   scene: string
+  title?: string
   change: (b: Battle) => void
   commit: () => void
   menu: () => void
@@ -35,18 +40,21 @@ type Props = {
   skip?: () => void
 }
 function match(p: Part) {
-  return p.hidden
-    ? 'Hidden'
-    : p.weak
-      ? p.weak + ' ×2'
-      : p.resist
-        ? p.resist + ' ×0'
-        : 'All ×1'
+  return p.empty
+    ? 'No target'
+    : p.hidden
+      ? 'Hidden'
+      : p.weak
+        ? p.weak + ' 2x'
+        : p.resist
+          ? p.resist + ' 0x'
+          : 'All 1x'
 }
 export function Board({
   b,
   scene,
   stage,
+  title = 'Longbarrow',
   change,
   commit,
   menu,
@@ -74,6 +82,9 @@ export function Board({
   const showDamage = !waiting && isAttack(face)
   const invalid = p.errors.findIndex((x, i) => x && b.plan.choices[i])
   const count = heroes.filter((_, i) => b.hp[i] && !b.plan.choices[i]).length
+  const skirmish = !!b.foes
+  // Overkill on one creature never carries to another, so show real damage.
+  const dealt = skirmish ? p.dealt : p.total
   const lethal = p.hp.findIndex((v, i) => !v && b.hp[i])
   const held = p.locked.indexOf(true)
   function clear(msg = '') {
@@ -85,22 +96,47 @@ export function Board({
     change(s)
     clear(msg)
   }
+  // Everything that hits the hero in this lane, written as a short sum.
+  function inspectLane(lane: number) {
+    const h = order[lane],
+      id = b.front![lane]
+    if (id === null)
+      return tell('Cleared lane · ' + heroes[h] + ' takes no hit here.')
+    const hit = p.hits[lane],
+      falls = !p.foes[id].hp
+    tell(
+      !p.left || (falls && !hit)
+        ? foeText(p.foes[id])
+        : (falls ? 'Spores' : laneName(b, lane)) +
+            ' → ' +
+            heroes[h] +
+            ' · ' +
+            hit +
+            ' hit' +
+            (p.shield[h] ? ' − ' + p.shield[h] + ' shield' : '') +
+            (p.hp[h] ? '' : ' · falls') +
+            ' · ' +
+            kinds[b.foes![id].kind].rule,
+    )
+  }
   function inspect(index: number) {
     expand(false)
+    if (skirmish) return inspectLane(index)
     const h = order[index],
       r = b.parts[index],
       name = heroes[h]
-    const subject = r.from == null ? places[index] : places[r.from] + ' sweep'
+    const subject =
+      r.from == null ? laneName(b, index) : laneName(b, r.from) + ' sweep'
     tell(
       !b.hp[h]
         ? 'Empty · incoming blows miss here.'
         : !p.left
           ? 'The giant falls first. All incoming hits cancel.'
           : !r.hit
-            ? places[index] +
+            ? laneName(b, index) +
               (r.hidden
                 ? ' is hidden. Support still works.'
-                : ' is safe · ' + match(r) + ' · other hits ×1.')
+                : ' is safe · ' + match(r) + ' · other hits 1x.')
             : subject +
               ' → ' +
               name +
@@ -116,6 +152,13 @@ export function Board({
                     ? ' · stun blocked'
                     : ''),
     )
+  }
+  function laneThreat(lane: number) {
+    const id = b.front![lane]
+    if (id === null) return 'No hit'
+    if (!p.left) return 'Canceled'
+    if (p.foes[id].hp) return 'Hits ' + p.hits[lane]
+    return p.hits[lane] ? 'Bursts ' + p.hits[lane] : 'Falls'
   }
   function act(slot: number, extra: Partial<Choice> = {}) {
     const f = kit[active][slot]
@@ -138,8 +181,12 @@ export function Board({
     if (waiting && pending !== null) {
       if (waiting.aim === 'side') {
         const side = p.pos[h] - at
-        if (Math.abs(side) !== 1 || b.parts[p.pos[h]].hidden)
-          return tell('Tap a visible neighbor to strike both.')
+        if (!reaches(b.parts, at, waiting, side) || Math.abs(side) !== 1)
+          return tell(
+            skirmish
+              ? 'Tap a highlighted lane to strike both.'
+              : 'Tap a visible neighbor to strike both.',
+          )
         return act(pending, { side })
       }
       if (!ok.includes(h)) return tell('Choose a highlighted hero.')
@@ -163,7 +210,7 @@ export function Board({
     select(from)
     const s = swap(b, from, h),
       q = preview(s),
-      d = q.total - p.total
+      d = skirmish ? q.dealt - p.dealt : q.total - p.total
     const stuck = q.locked.indexOf(true)
     apply(
       s,
@@ -184,10 +231,15 @@ export function Board({
       )
     if (isAttack(f) && b.parts[at].hidden)
       return tell('Hidden · swap places or use a support action.')
+    if (f.aim === 'here' && b.parts[at].empty)
+      return tell('Nothing in front · swap, support or strike two lanes.')
     if (['self', 'here', 'all'].includes(f.aim)) return act(n)
     if (f.aim === 'side') {
-      if (![at - 1, at + 1].some((j) => b.parts[j] && !b.parts[j].hidden))
-        return tell('No visible neighbor. Choose a different action.')
+      if (!sides(b.parts, at, f).length)
+        return tell(
+          (skirmish ? 'No creature beside you.' : 'No visible neighbor.') +
+            ' Choose a different action.',
+        )
     } else if (!targets(f, active, b, at).length)
       return tell('No eligible ally. Try a different action.')
     expand(false)
@@ -199,8 +251,14 @@ export function Board({
       return [
         '',
         'Healing, shields and boosts',
-        'Strikes · ' + p.total + ' damage',
-        p.left ? 'Longbarrow strikes back' : 'Giant falls · all hits canceled',
+        'Strikes · ' + dealt + ' damage',
+        skirmish
+          ? p.left
+            ? 'The creatures strike back'
+            : 'Hollow cleared · all hits canceled'
+          : p.left
+            ? 'Longbarrow strikes back'
+            : 'Giant falls · all hits canceled',
       ][phase]
     if (open) return heroes[active] + ' · tap to choose, hold for details'
     if (waiting)
@@ -208,7 +266,9 @@ export function Board({
         waiting.name +
         ' · ' +
         (waiting.aim === 'side'
-          ? 'tap the second place'
+          ? skirmish
+            ? 'tap the second lane'
+            : 'tap the second place'
           : waiting.aim === 'near' || waiting.aim === 'pair'
             ? 'tap a neighboring hero'
             : waiting.aim === 'ally'
@@ -217,19 +277,38 @@ export function Board({
       )
     if (b.locked[active])
       return heroes[active] + ' is locked now · choose an action'
-    if (!p.left) return 'Giant falls first · all incoming hits canceled'
+    if (!p.left)
+      return skirmish
+        ? 'All creatures fall · incoming hits canceled'
+        : 'Giant falls first · all incoming hits canceled'
     if (lethal >= 0) return heroes[lethal] + ' will fall · heal, shield or move'
+    if (count && b.entered?.length)
+      return (
+        b.entered.map((id) => kinds[b.foes![id].kind].name).join(' and ') +
+        (b.entered.length > 1 ? ' step in' : ' steps in') +
+        ' and can hit this turn'
+      )
+    if (count && skirmish && b.turn === 1)
+      return 'You hit the lane in front · tap a creature for its rule'
     if (count) return 'Tap a square to choose · drag a hero to move'
     if (held >= 0)
-      return p.total + ' damage · ' + heroes[held] + ' locked next turn'
-    return p.total + ' damage · everyone survives'
+      return dealt + ' damage · ' + heroes[held] + ' locked next turn'
+    return dealt + ' damage · everyone survives'
   }
   const old = b.history.at(-1)
+  const alive = b.foes?.filter((f) => f.hp).length ?? 1
+  const foes = alive + (alive === 1 ? ' creature' : ' creatures')
   return (
     <div
       className={
-        'board stage' + stage + ' step' + phase + (open ? ' choosing' : '')
+        'board stage' +
+        stage +
+        ' step' +
+        phase +
+        (open ? ' choosing' : '') +
+        (skirmish ? ' skirmish' : '')
       }
+      style={{ '--lanes': order.length } as CSSProperties}
       onKeyDown={(e) => {
         if (e.key === 'Escape') clear()
       }}
@@ -248,31 +327,29 @@ export function Board({
           className="heading"
           onClick={() =>
             tell(
-              'Fight ' +
-                (stage + 1) +
-                ' of 3 · ' +
-                b.posture +
-                ' · turn ' +
-                b.turn,
+              skirmish
+                ? foes + ' to clear · turn ' + b.turn
+                : 'Fight ' +
+                    (stage + 1) +
+                    ' of 3 · ' +
+                    b.posture +
+                    ' · turn ' +
+                    b.turn,
             )
           }
         >
-          <strong>Longbarrow</strong>
+          <strong>{title}</strong>
           <small>
-            {stage + 1} / 3 · {b.posture} · Turn {b.turn}
+            {skirmish ? foes : stage + 1 + ' / 3 · ' + b.posture} · Turn{' '}
+            {b.turn}
           </small>
         </button>
         <button
           className="giantHp"
-          aria-label={`Longbarrow health, ${b.giant} of ${b.max} HP, ${p.left} after attacks`}
+          aria-label={`${skirmish ? 'Total' : 'Longbarrow'} health, ${b.giant} of ${b.max} HP, ${p.left} after attacks`}
           onClick={() =>
             tell(
-              b.giant +
-                ' HP now · ' +
-                p.total +
-                ' damage · ' +
-                p.left +
-                ' left',
+              b.giant + ' HP now · ' + dealt + ' damage · ' + p.left + ' left',
             )
           }
         >
@@ -288,62 +365,66 @@ export function Board({
           </span>
         </button>
       </header>
-      <button
-        className="vista"
-        aria-label="Inspect posture"
-        onClick={() =>
-          tell(
-            {
-              Charge: 'Charge · heavy blows toward the head',
-              Sweep: 'Sweep · the Tail hits the Ridge and Tail',
-              Stumble: 'Stumble · openings and lighter blows',
-              Curl: 'Curl · seek cracks in the stone plates',
-            }[b.posture],
-          )
-        }
-      >
-        <div
-          className={'plate ' + b.posture}
-          key={b.posture}
-          style={{ backgroundImage: 'url(' + scene + ')' }}
-        />
-        <div className="pollen">
-          {Array.from({ length: 13 }, (_, i) => (
-            <i
-              key={i}
-              style={{
-                left: ((i * 31 + 8) % 100) + '%',
-                animationDelay: -i * 1.43 + 's',
-              }}
-            />
-          ))}
-        </div>
-        {phase === 2 &&
-          order.map(
-            (h, j) =>
-              p.damage[h] > 0 && (
-                <span
-                  className={'impact ' + p.faces[h]!.effect}
-                  key={h}
-                  style={{
-                    left: j * 20 + 10 + '%',
-                    animationDelay: j * 0.035 + 's',
-                  }}
-                >
-                  <Icon id={p.faces[h]!.effect} />
-                </span>
-              ),
+      {skirmish ? (
+        <Creatures b={b} p={p} phase={phase} active={active} tell={tell} />
+      ) : (
+        <button
+          className="vista"
+          aria-label="Inspect posture"
+          onClick={() =>
+            tell(
+              {
+                Charge: 'Charge · heavy blows toward the head',
+                Sweep: 'Sweep · the Tail hits the Ridge and Tail',
+                Stumble: 'Stumble · openings and lighter blows',
+                Curl: 'Curl · seek cracks in the stone plates',
+              }[b.posture],
+            )
+          }
+        >
+          <div
+            className={'plate ' + b.posture}
+            key={b.posture}
+            style={{ backgroundImage: 'url(' + scene + ')' }}
+          />
+          <div className="pollen">
+            {Array.from({ length: 13 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: ((i * 31 + 8) % 100) + '%',
+                  animationDelay: -i * 1.43 + 's',
+                }}
+              />
+            ))}
+          </div>
+          {phase === 2 &&
+            order.map(
+              (h, j) =>
+                p.damage[h] > 0 && (
+                  <span
+                    className={'impact ' + p.faces[h]!.effect}
+                    key={h}
+                    style={{
+                      left: laneCenter(order.length, j) + 'px',
+                      animationDelay: j * 0.035 + 's',
+                    }}
+                  >
+                    <Icon id={p.faces[h]!.effect} />
+                  </span>
+                ),
+            )}
+          {phase > 0 && (
+            <b key={phase}>
+              {
+                ['', 'Prepare', '−' + p.total, p.left ? b.posture : 'Felled'][
+                  phase
+                ]
+              }
+            </b>
           )}
-        {phase > 0 && (
-          <b key={phase}>
-            {
-              ['', 'Prepare', '−' + p.total, p.left ? b.posture : 'Felled'][
-                phase
-              ]
-            }
-          </b>
-        )}
-      </button>
+        </button>
+      )}
       <div className="row parts">
         {b.parts.map((r, j) => {
           const h = order[j]
@@ -357,28 +438,30 @@ export function Board({
                 waiting?.aim === 'side' ? tapHero(h) : inspect(j)
               }
             >
-              <strong>{places[j]}</strong>
+              <strong>{laneTitle(b, j)}</strong>
               <span>{match(r)}</span>
               <b
                 className={
-                  p.left && b.hp[h] && r.hit
+                  p.left && b.hp[h] && p.hits[j]
                     ? r.stun
                       ? 'stun'
                       : 'hit'
                     : 'safe'
                 }
               >
-                {!p.left
-                  ? 'Canceled'
-                  : !b.hp[h]
-                    ? 'Miss'
-                    : !r.hit
-                      ? 'Safe'
-                      : r.stun
-                        ? r.hit + ' + stun'
-                        : r.from != null
-                          ? 'Sweep ' + r.hit
-                          : 'Hits ' + r.hit}
+                {skirmish
+                  ? laneThreat(j)
+                  : !p.left
+                    ? 'Canceled'
+                    : !b.hp[h]
+                      ? 'Miss'
+                      : !r.hit
+                        ? 'Safe'
+                        : r.stun
+                          ? r.hit + ' + stun'
+                          : r.from != null
+                            ? 'Sweep ' + r.hit
+                            : 'Hits ' + r.hit}
               </b>
             </button>
           )
@@ -397,17 +480,15 @@ export function Board({
           data-effect={compared.effect}
         >
           {order.map((h, j) => {
-            const second = b.parts[j + (c?.side ?? 0)]
-            const no =
-              b.parts[j].hidden ||
-              (compared.aim === 'side' && (!second || second.hidden))
+            const no = !reaches(b.parts, j, compared, c?.side)
             const receiving =
               c?.target === h ||
               compared.aim === 'all' ||
               (active === h && ['pair', 'self'].includes(compared.aim))
             const eligible =
               waiting?.aim === 'side'
-                ? Math.abs(j - at) === 1 && !b.parts[j].hidden
+                ? Math.abs(j - at) === 1 &&
+                  reaches(b.parts, at, waiting, j - at)
                 : ok.includes(h)
             return (
               <span
@@ -435,7 +516,7 @@ export function Board({
                       !no && <Icon id={compared.effect} />
                     )}
                     {no
-                      ? '—'
+                      ? '·'
                       : attack(b.parts, j, compared, p.boost[active], c?.side)}
                   </>
                 ) : receiving && b.hp[h] && !p.errors[active] ? (
@@ -470,7 +551,7 @@ export function Board({
           const eligible =
             waiting &&
             (waiting.aim === 'side'
-              ? Math.abs(j - at) === 1 && !b.parts[j].hidden
+              ? Math.abs(j - at) === 1 && reaches(b.parts, at, waiting, j - at)
               : ok.includes(h))
           const lock = b.locked[h] ? 'Now' : p.locked[h] ? 'Next' : ''
           const v = phase === 1 || phase === 2 ? p.mended[h] : p.hp[h]
@@ -491,9 +572,9 @@ export function Board({
           return (
             <button
               key={h}
-              aria-label={b.hp[h] ? heroes[h] : 'Empty ' + places[j]}
+              aria-label={b.hp[h] ? heroes[h] : 'Empty ' + laneName(b, j)}
               aria-description={
-                places[j] +
+                laneName(b, j) +
                 ', ' +
                 b.hp[h] +
                 ' to ' +
@@ -605,12 +686,14 @@ export function Board({
       <div className="hint" role="status">
         {drag
           ? drag.over == null || drag.over === drag.from
-            ? 'Drop on a hero or empty place'
+            ? skirmish
+              ? 'Drop on another hero to swap'
+              : 'Drop on a hero or empty place'
             : b.locked[drag.over]
               ? heroes[drag.over] + ' is locked here'
               : heroes[drag.from] +
-                ' to ' +
-                places[p.pos[drag.over]] +
+                (skirmish ? ' faces ' : ' to ') +
+                laneName(b, p.pos[drag.over]) +
                 (b.hp[drag.over] ? ' · swap with ' + heroes[drag.over] : '')
           : phase
             ? hint()

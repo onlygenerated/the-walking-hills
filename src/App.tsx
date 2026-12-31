@@ -6,15 +6,20 @@ import { cover, finale, scenes } from './assets'
 import { key, chapters, start, commit, upgrade, type Run } from './run'
 import { heroes, kits, upgrades, description, type Face } from './faces'
 import { preview, type Battle } from './combat'
+import { party, startSkirmish, skirmishKey, skirmishName } from './skirmish'
+import { Sprite } from './Creatures'
 
 type Page = 'title' | 'game' | 'menu' | 'guide' | 'restart'
-function saved(): Run | null {
+// The journey and the skirmish save side by side. Neither replaces the other.
+type Mode = 'journey' | 'skirmish'
+const slots = { journey: key, skirmish: skirmishKey }
+function saved(mode: Mode): Run | null {
   try {
-    const s = JSON.parse(localStorage.getItem(key) || 'null')
+    const s = JSON.parse(localStorage.getItem(slots[mode]) || 'null')
     if (
       s &&
       ['fight', 'won', 'lost', 'reward'].includes(s.mode) &&
-      s.b.parts.length === 5
+      (mode === 'journey' ? s.b.parts.length === 5 : s.b.foes.length > 0)
     ) {
       preview(s.b)
       return s
@@ -26,7 +31,7 @@ const guides = [
   [
     'Read the hill',
     'The giant rolls its body. Your party chooses.',
-    'Every column is a place. The upper number shows a weapon opening. Pierce ×2 doubles a spear. Crush ×0 stops a hammer. Other attacks deal normal damage.',
+    'Every column is a place. The upper number shows a weapon opening. Pierce 2x doubles a spear. Crush 0x stops a hammer. Other attacks deal normal damage.',
     'The red line predicts the hit below it. Tap a place for details. A hidden place is safe for support, but you cannot attack from it.',
   ],
   [
@@ -53,9 +58,16 @@ const guides = [
     'Finish all three fights to reach the shelter. Between fights choose a permanent improvement for this run. Everyone recovers, even fallen heroes.',
     'Each edit saves your plan on this device. Choose Continue journey on the title screen to pick up where you left off.',
   ],
+  [
+    'Skirmishes',
+    'Your place decides what you hit and what hits you.',
+    'Attacks only reach the lane in front, and a creature only hits the hero in front of it. When one falls, the next in line steps in and acts from the next turn. If a hero falls, their lane closes.',
+    'In a cleared lane you take no hit. Shield, heal, boost, strike two lanes or swap. Glow beetles hit harder together. A puffcap that falls bursts on the hero in front.',
+  ],
 ]
-function Guide({ leave }: { leave: () => void }) {
-  const [i, set] = useState(0)
+function Guide({ leave, first }: { leave: () => void; first: number }) {
+  const [i, set] = useState(first)
+  const last = guides.length - 1
   const [title, lead, ...copy] = guides[i]
   return (
     <section className="paper guide">
@@ -64,7 +76,7 @@ function Guide({ leave }: { leave: () => void }) {
         Field notes · {i + 1} / {guides.length}
       </hgroup>
       <h2>{title}</h2>
-      <img src={i > 2 ? finale : cover} alt="Longbarrow" />
+      <img src={i > 2 && i < 5 ? finale : cover} alt="Longbarrow" />
       <h3>{lead}</h3>
       {copy.map((s) => (
         <p key={s}>{s}</p>
@@ -74,8 +86,11 @@ function Guide({ leave }: { leave: () => void }) {
         <button disabled={!i} onClick={() => set(i - 1)}>
           Back
         </button>
-        <button className="go" onClick={() => (i === 4 ? leave() : set(i + 1))}>
-          {i === 4 ? 'Done' : 'Next'}
+        <button
+          className="go"
+          onClick={() => (i === last ? leave() : set(i + 1))}
+        >
+          {i === last ? 'Done' : 'Next'}
           <Icon id="arrow" />
         </button>
       </div>
@@ -139,7 +154,12 @@ function loadNumber(k: string) {
   }
 }
 export function App() {
-  const [stored, store] = useState(saved)
+  const [runs, store] = useState(() => ({
+    journey: saved('journey'),
+    skirmish: saved('skirmish'),
+  }))
+  const [mode, enter] = useState<Mode>('journey')
+  const skirmish = mode === 'skirmish'
   const [page, show] = useState<Page>('title')
   const [back, returnTo] = useState<Page>('title')
   const [speed, fast] = useState(() => loadNumber('.quick'))
@@ -148,8 +168,10 @@ export function App() {
   const [playing, animate] = useState<Run | null>(null)
   const [phase, step] = useState(0)
   const busy = useRef(false)
-  const r = playing || stored
-  const live = stored && ['reward', 'fight'].includes(stored.mode)
+  const r = playing || runs[mode]
+  const { journey } = runs
+  const live = journey && ['reward', 'fight'].includes(journey.mode)
+  const bout = runs.skirmish?.mode === 'fight'
   function write(k: string, value: unknown) {
     try {
       localStorage.setItem(key + k, JSON.stringify(value))
@@ -158,11 +180,19 @@ export function App() {
     }
   }
   function save(x: Run) {
-    store(x)
-    write('', x)
+    const to = x.kind ?? 'journey'
+    store((old) => ({ ...old, [to]: x }))
+    write(slots[to].slice(key.length), x)
   }
-  function begin(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
-    save(start(seed))
+  function begin(
+    seed = crypto.getRandomValues(new Uint32Array(1))[0],
+    to: Mode = mode,
+  ) {
+    save(to === 'skirmish' ? startSkirmish(seed) : start(seed))
+    resume(to)
+  }
+  function resume(to: Mode) {
+    enter(to)
     show('game')
   }
   function home() {
@@ -231,9 +261,57 @@ export function App() {
       cue(phase, p.faces, !p.left)
     }
   }, [playing, phase, audio])
+  const skirmishEnd = ({ b, mode, seed }: Run) => {
+    const win = mode === 'won',
+      turns = b.turn - 1
+    return (
+      <section className="paper end">
+        <hgroup>{win ? 'Skirmish won' : 'The party has fallen'}</hgroup>
+        <h2>{win ? 'The hollow goes dark' : 'Lost in the glow'}</h2>
+        <div className="hollow" aria-hidden="true">
+          {(['beetle', 'puffcap'] as const).map((kind) => (
+            <div key={kind} className={win ? 'down' : ''}>
+              <Sprite kind={kind} />
+            </div>
+          ))}
+        </div>
+        <p>
+          {win
+            ? 'The last light goes out. The path through the ferns is quiet again.'
+            : 'The creatures still had ' +
+              b.giant +
+              ' HP between them. Try sharing the hits.'}
+        </p>
+        <div className="results">
+          <div>
+            Turns
+            <span />
+            <b>{turns}</b>
+          </div>
+          {heroes.map((name, h) =>
+            party.includes(h) ? (
+              <div key={name}>
+                {name}
+                <span />
+                <b>{b.hp[h] ? b.hp[h] + ' HP' : 'Fell'}</b>
+              </div>
+            ) : null,
+          )}
+        </div>
+        <button className="go" onClick={() => begin()}>
+          New skirmish <Icon id="arrow" />
+        </button>
+        <div className="bar">
+          <button onClick={() => begin(seed)}>Same setup</button>
+          <button onClick={home}>Title</button>
+        </div>
+      </section>
+    )
+  }
   const game = () => {
     if (!r) return null
     const { mode, b, stage } = r
+    if (r.kind && mode !== 'fight') return skirmishEnd(r)
     if (mode === 'reward')
       return <Reward r={r} pick={(n) => save(upgrade(r, n))} />
     if (mode === 'won' || mode === 'lost') {
@@ -276,7 +354,8 @@ export function App() {
     }
     return (
       <Board
-        key={stage + '-' + b.turn}
+        key={[r.kind, r.seed, stage, b.turn].join('-')}
+        title={skirmish ? skirmishName : undefined}
         b={b}
         stage={stage}
         scene={scenes[stage]}
@@ -306,22 +385,32 @@ export function App() {
           <h1>
             <span>The</span>Walking Hills
           </h1>
-          <div className="painting">
+          <div className="painting short">
             <img src={cover} alt="A horned hillside walks through the fog" />
           </div>
           <p>
             {live
               ? 'Encounter ' +
-                (stored.stage + 1) +
+                (journey.stage + 1) +
                 ' · ' +
-                chapters[stored.stage]
+                chapters[journey.stage]
               : 'Five travelers. One wandering mountain.'}
           </p>
           <button
             className="go"
-            onClick={() => (live ? show('game') : begin())}
+            onClick={() =>
+              live ? resume('journey') : begin(undefined, 'journey')
+            }
           >
             {live ? 'Continue journey' : 'Begin journey'} <Icon id="arrow" />
+          </button>
+          <button
+            className="second"
+            onClick={() =>
+              bout ? resume('skirmish') : begin(undefined, 'skirmish')
+            }
+          >
+            {bout ? 'Continue skirmish' : 'Skirmish'}
           </button>
           <div className="bar">
             {guideButton}
@@ -333,11 +422,11 @@ export function App() {
         <section className="paper menu">
           <hgroup>
             <Icon id="mask" />
-            {chapters[r.stage]}
+            {skirmish ? skirmishName : chapters[r.stage]}
           </hgroup>
           <h2>Take a breath</h2>
           <p>
-            Journey {r.seed} · Turn {r.b.turn}
+            {skirmish ? 'Skirmish' : 'Journey'} {r.seed} · Turn {r.b.turn}
           </p>
           {guideButton}
           {audioButton}
@@ -355,21 +444,27 @@ export function App() {
             Return to title
           </button>
           <button className="action warning" onClick={() => show('restart')}>
-            Restart journey
+            {skirmish ? 'Restart skirmish' : 'Restart journey'}
           </button>
           <button className="go" onClick={() => show('game')}>
             Resume
           </button>
         </section>
       )}
-      {page === 'guide' && <Guide leave={() => show(back)} />}
+      {page === 'guide' && (
+        <Guide
+          leave={() => show(back)}
+          first={skirmish && back === 'menu' ? guides.length - 1 : 0}
+        />
+      )}
       {page === 'restart' && (
         <section className="paper menu">
-          <hgroup>New journey</hgroup>
-          <h2>Leave this trail?</h2>
+          <hgroup>{skirmish ? 'New skirmish' : 'New journey'}</hgroup>
+          <h2>{skirmish ? 'Start this fight over?' : 'Leave this trail?'}</h2>
           <p>
-            This replaces your current run, including upgrades and your saved
-            turn.
+            {skirmish
+              ? 'This replaces your current skirmish. Your journey is not affected.'
+              : 'This replaces your current run, including upgrades and your saved turn.'}
           </p>
           <button className="action warning" onClick={() => begin()}>
             Start over
