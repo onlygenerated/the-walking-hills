@@ -16,3 +16,5 @@ Engine checkpoint: npm test passes all 12 tests including seeded turns, cooldown
 
 Stage 2 and 3 passed the full seed 101 touch replay in 6, 8 and 8 turns including both camps. The offline game also fits 320, 360, 390 and desktop widths. Final check to run after giving Embers an always-available single attack. Remaining tasks are the final report, game package and three additional art studies.
 Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Additional art directions remain independent of this build.
+
+- [x] Separate follow-up studies completed after packaging the game. Open review/scale/Art-review.html to compare The Weather Office, Lantern Tide and Fault Lines. Verified all views at 360 and 1200 pixels in Chromium. Each includes a full turn, selected Pike, a storefront tile and full-size art. The game retains the field-guide progression.

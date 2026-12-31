@@ -1,0 +1,89 @@
+*{box-sizing:border-box}
+body{background:#dad9cf;color:#232823;margin:0;font:700 14px/20px 'Open Sans'}
+main{width:1184px;padding:23px 28px 28px;background:#e8e7df}
+.series,.spread,header,footer,footer>*,.health,.hp,.row small,.compare>div,.moves b,.choices strong{display:flex;align-items:center}
+.series,.spread,footer{justify-content:space-between}
+.series{border-bottom:1px solid #6d716b;padding-bottom:9px}
+.series b{font:700 29px/34px Utopia,serif;letter-spacing:-1px}
+.series span,h2{font:700 13px/18px 'Open Sans';letter-spacing:1.4px;text-transform:uppercase}
+h2{margin:14px 0 10px}
+svg{width:1em;height:1em;stroke-width:2;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.weather{--paper:#efeee6;--ink:#17191b;--accent:#b12414;--quiet:#343634;--sub:#deddd4;--line:#20251d48;--display:'Open Sans Condensed';--art:url('art/weather.png');--rule:solid;--selected:#f5b6a1}
+.tide{--paper:#101e39;--ink:#fff3ce;--accent:#ffa173;--quiet:#98dedb;--sub:#1d3554;--line:#e9c9888a;--display:'Utopia';--art:url('art/tide.png');--rule:dashed;--selected:#2f5767}
+.fault{--paper:#fff0cb;--ink:#42102d;--accent:#b90c34;--quiet:#05565b;--sub:#fbd4ac;--line:#81223552;--display:'URW Bookman';--art:url('art/fault.png');--rule:solid;--selected:#fff16c}
+article,.cover{box-shadow:0 3px 9px #24281f26,0 0 0 1px #2222;color:var(--ink);background:var(--paper);font:700 15px/19px 'Open Sans Condensed'}
+article{width:360px;height:640px}
+header{height:49px;padding:0 12px;gap:10px}
+header>svg{width:28px;height:28px;stroke-width:1.6;color:var(--accent)}
+.title{flex:1}
+.title b{display:block;font:700 22px/23px var(--display);letter-spacing:-.7px}
+.weather .title b,.weather .row strong,.weather .stamp{text-transform:uppercase;letter-spacing:1px}
+.title small,aside small,.stamp span{display:block;font:bold 11px/14px 'DejaVu Sans Mono';text-transform:uppercase;letter-spacing:.65px}
+.health{gap:6px;font-size:24px}
+.health svg{color:var(--accent);font-size:20px}
+.health small{font-size:14px;padding-top:5px}
+.bar{height:5px;background:linear-gradient(90deg,var(--accent) 42.85%,transparent 42.85%),repeating-linear-gradient(120deg,var(--line) 0 2px,transparent 2px 5px)}
+section{display:flex;height:324px}
+.art{width:100%;height:100%;background:var(--art) center 40%/cover}
+.tide .art{background-position:50% 20%}
+.fault .art{background-position:50% 30%}
+.row{display:grid;grid-template-columns:repeat(5,1fr);text-align:center}
+.row>div+div{border-left:1px var(--rule) var(--line)}
+.row strong{display:block;font:700 16px/20px var(--display);letter-spacing:-.35px}
+.places{height:74px;background:var(--sub);padding:6px 0;border-bottom:1px var(--rule) var(--line)}
+.places span{color:var(--quiet);display:block}
+.places b{display:block;color:var(--accent);margin:2px 6px 0;line-height:20px}
+.places .i0 b{color:var(--paper);background:var(--accent)}
+.places .i1 b,.places .i4 b{color:var(--quiet)}
+.heroes{height:78px;padding:6px 0 3px}
+.heroes strong{font-size:15px}
+.hp,.row small,.compare>div,.moves b,.choices strong,footer>*{justify-content:center;gap:3px}
+.hp{font-size:16px}
+.hp svg{width:12px}
+.meter{margin:4px 7px;height:5px;background:linear-gradient(to right,var(--quiet) var(--end),var(--accent) var(--end) var(--start),var(--line) var(--start))}
+.row small{font-size:13px;line-height:15px}
+.i0 small{color:var(--accent)}
+.row small svg{stroke-width:2.8}
+.moves{height:50px;border-top:1px var(--rule) var(--line);padding:5px 0}
+.moves b{color:var(--quiet);font-size:16px}
+.moves svg{width:14px}
+footer{height:60px;border-top:1px var(--rule) var(--line);padding:7px 9px;gap:4px}
+footer>*{height:45px;width:80px;font-size:16px;gap:6px}
+footer b{flex:1;font:700 18px var(--display);background:var(--accent);color:var(--paper);gap:14px}
+.weather footer b{text-transform:uppercase;letter-spacing:2px}
+.weather footer{background:#232526;color:#fbfaed}
+.weather footer b{background:#c32e16}
+.tide footer b,.tide .places .i0 b,.tide .choices>div{border-radius:20px;outline:1px dashed var(--paper);outline-offset:-4px}
+.tide footer b{background:#ffb86e}
+.tide .meter{height:4px;border-radius:4px}
+.tide .heroes{border-top:1px dashed var(--line)}
+.fault header,.fault footer{background:var(--ink);color:var(--paper)}
+.fault header>svg,.fault .health svg{color:#ffe33a}
+.fault footer b{background:#ffea47;color:var(--ink);clip-path:polygon(0 0,100% 0,100% 75%,94% 100%,0 100%);padding-top:2px}
+.fault .meter{height:6px}
+.fault .heroes strong{font-size:14px;letter-spacing:-.7px}
+.fault .places strong{font-size:15px}
+.fault .bar{background:linear-gradient(90deg,#ee4145 42.85%,#ffce53 42.85%)}
+.chosen section{height:180px}
+.chosen .art{width:180px}
+aside{width:180px;text-align:center;align-self:center;font-size:16px;line-height:22px}
+aside>svg{font-size:27px;color:var(--accent)}
+aside h1{font:700 25px/30px var(--display);margin:0 0 3px}
+hr{border:0;border-top:1px var(--rule) var(--line);margin:10px auto;width:72px}
+.compare{height:32px;background:var(--selected);font-size:19px}
+.compare .i2{background:var(--line)}
+.chosen .heroes .i0,.chosen .moves .i0{background:var(--selected)}
+.choices{height:112px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;background:var(--sub)}
+.choices>div{text-align:center;display:grid;align-content:center;background:var(--paper);font-size:14px}
+.choices strong{font:700 15px/18px var(--display)}
+.choices>div:nth-child(2){background:var(--accent);color:var(--paper)}
+.choices>div:last-child{outline:1px dashed var(--line);outline-offset:-3px;background:none}
+.cover{width:368px;height:172px;display:flex}
+.cover .art{width:172px}
+.stamp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stamp svg{width:36px;height:36px;color:var(--accent);stroke-width:1.5;margin-bottom:6px}
+.stamp span{letter-spacing:4px;padding-left:4px}
+.stamp b{font:700 37px/38px var(--display);letter-spacing:-1.65px}
+.weather .stamp b{letter-spacing:2.5px}
+.fault .stamp b{font-size:35px}
+.tide .stamp{outline:1px dashed var(--line);outline-offset:-8px}
