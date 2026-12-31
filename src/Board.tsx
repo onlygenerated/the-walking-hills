@@ -179,13 +179,13 @@ export function Board({
         f.name + ' returns on turn ' + (b.turn + b.wait[active][n]) + '.',
       )
     if (isAttack(f) && b.parts[at].hidden)
-      return tell('Hidden · swap places or use a support face.')
+      return tell('Hidden · swap places or use a support action.')
     if (['self', 'here', 'all'].includes(f.aim)) return act(n)
     if (f.aim === 'side') {
       if (![at - 1, at + 1].some((j) => b.parts[j] && !b.parts[j].hidden))
-        return tell('No visible neighbor. Choose a different face.')
+        return tell('No visible neighbor. Choose a different action.')
     } else if (!targets(f, active, b, at).length)
-      return tell('No eligible ally. Try a different face.')
+      return tell('No eligible ally. Try a different action.')
     expand(false)
     setPending(n)
     tell('')
@@ -212,7 +212,7 @@ export function Board({
               : 'tap a recipient')
       )
     if (b.locked[active])
-      return heroes[active] + ' is locked now · choose a face'
+      return heroes[active] + ' is locked now · choose an action'
     if (!p.left) return 'Giant falls first · all incoming hits canceled'
     if (lethal >= 0) return heroes[lethal] + ' will fall · heal, shield or move'
     if (count) return 'Tap a square to choose · drag a hero to move'

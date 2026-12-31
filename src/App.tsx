@@ -31,9 +31,9 @@ const guides = [
   ],
   [
     'Plan the crossing',
-    'Pick one face for each standing hero.',
+    'Pick one action for each standing hero.',
     'Tap the square above a hero to see six actions. Drag the hero onto another hero or gap to move. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.',
-    'Tap a face to choose it. Hold any action for details. The sandglass shows rest turns. T5 means ready on turn 5. Tap a planned square to revise. Undo steps back once. Reset restores the opening plan.',
+    'Tap an action to choose it. Hold for details. The sandglass shows rest turns. T5 means ready on turn 5. Tap a planned square to revise. Undo steps back once. Reset restores the opening plan.',
   ],
   [
     'Read the forecast',
@@ -104,7 +104,7 @@ function Reward({ r, pick }: { r: Run; pick: (n: number) => void }) {
         {chapters[r.stage]} · {r.lengths.at(-1)} turns
       </hgroup>
       <h2>Make camp</h2>
-      <p>Everyone recovers. Replace one face for the rest of this journey.</p>
+      <p>Everyone recovers. Replace one action for the rest of this journey.</p>
       <div className="offers">
         {r.offers.map((n) => {
           const { hero, slot, face } = upgrades[n]

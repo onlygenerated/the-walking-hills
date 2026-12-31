@@ -356,6 +356,7 @@ header button {
 }
 .hero:has(.figure) {
   justify-content: flex-start;
+  padding-bottom: 9px;
 }
 .figure {
   width: 44px;
@@ -382,7 +383,7 @@ header button {
   stroke-width: 2.5;
 }
 .meter {
-  margin: 3px auto 2px;
+  margin: 2px auto 1px;
   width: 56px;
   border-radius: 1px;
 }
@@ -415,7 +416,8 @@ header button {
   opacity: 0.68;
 }
 .effects {
-  height: 21px;
+  flex: 1;
+  min-height: 0;
   gap: 3px;
 }
 .effects span {
@@ -723,6 +725,10 @@ footer button {
 main {
   transform-origin: 0 0;
   transform: scale(var(--zoom));
+}
+/* Hide the battle header while the menu or field notes cover a saved turn. */
+main > [inert] {
+  visibility: hidden;
 }
 body::before {
   content: '';

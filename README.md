@@ -1,6 +1,6 @@
 # The Walking Hills
 
-A single-player, portrait tactics game. Five travelers face Longbarrow, a living hillside. Fight three times, choosing a replacement face after each of the first two encounters. The illustrations progress from a faded botanical plate to a bright jungle mural. One run ends in victory or a party wipe.
+A single-player, portrait tactics game. Five travelers face Longbarrow, a living hillside. Fight three times, choosing a replacement action after each of the first two encounters. The illustrations progress from a faded botanical plate to a bright jungle mural. One run ends in victory or a party wipe.
 
 ## Play
 
@@ -37,5 +37,5 @@ npm run offline
 
 - The test suite covers preview, commit, kit legality, roll constraints, knockouts, stuns, cooldowns, upgrades and replay. See [the playtest report](PLAYTEST.md) for balance results.
 - The touch suite uses the built dist, starts a local server on port 4278 and writes screenshots to reports. Install Chromium with `npx playwright install chromium` if necessary or set CHROME_PATH. Run portable after build. The portable exporter needs ImageMagick's convert command with WebP support. The offline check uses the generated file and Chromium.
-- src/combat.ts contains the pure plan operations, preview and resolution. src/run.ts owns the seed, postures, fight progression and offers. src/faces.ts contains 30 faces and 15 upgrades. src/App.tsx and src/Board.tsx handle persistence, transitions and planning. src/ActionStrip.tsx handles action squares, the six choices and hold details. src/sound.ts creates an original ambient score and sound effects with Web Audio.
+- src/combat.ts contains the pure plan operations, preview and resolution. src/run.ts owns the seed, postures, fight progression and offers. src/faces.ts contains 30 actions and 15 upgrades. src/App.tsx and src/Board.tsx handle persistence, transitions and planning. src/ActionStrip.tsx handles action squares, the six choices and hold details. src/sound.ts creates an original ambient score and sound effects with Web Audio.
 - Original concept art and the twelve posture illustrations were made with image generation for this project. The application imports only the field-guide assets. The portable file includes the React, scheduler and font license notices.

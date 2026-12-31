@@ -2,7 +2,7 @@
 
 ## What was tested
 
-The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked starting a fresh journey, returning to the title, continuing a save, locks, swaps, undo, reset, six faces, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run used taps and drags for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
+The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked starting a fresh journey, returning to the title, continuing a save, locks, swaps, undo, reset, six actions, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run used taps and drags for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
 
 The portable file was also exercised in offline Chromium, with size checks at 320 × 568, 360 × 640, 390 × 844 and 1280 × 800. Physical phones, iOS Safari and human listening tests remain unverified. At widths below 360 the entire board scales down, including touch targets.
 
@@ -15,6 +15,10 @@ The [second-fight test formation](docs/formation.png) puts a heal, a shield and 
 ### Lane visibility
 
 In the [planned turn](docs/formation.png), four faint dividers connect the parts, squares and heroes. Opening [Cinder’s picker](docs/center-lane.png) keeps the center lane and all six choices bright. The touch test checks that Cinder lines up with Saddle and that Pike lines up with Jaw after the swap. It also checks that the shade clears before a second strike or a boost needs a target.
+
+### Lock spacing and action wording
+
+In this [turn five layout](docs/locked.png), Stitch is locked now and Warden will be locked next turn. The labels have six pixels of clearance above the active lane’s bottom rule at 360 × 640, including when [Stitch receives a heal](docs/lock-effect.png). The check also covers the [field notes](docs/guide-action.png) and [camp upgrade](docs/camp1.png) text.
 
 ### Action colors
 
@@ -46,5 +50,5 @@ Five balanced examples, in order of play, were 101 (6/8/8), 102 (7/7/9), 103 (6/
 
 - **The safe gap remains exploitable.** Caller fell at least once in all 50 sacrifice runs. They still won but averaged about three more total turns. Empty places deliberately absorb no damage, as specified. A human test should compare decision effort as well as turns. Try more rolls that reward keeping all five active before changing the empty-place rule.
 - **Strong moves recur.** Quake, Wildfire and Lunge were the three most selected moves in balanced play. Wide hits were too rewarding with doubled boosts, so boosts now empower only the primary hit. Another tuning pass should compare these moves against saving them and test less predictable upgrade choices. Winning 39 runs without moving suggests formation changes could matter more.
-- **Difficulty is provisional.** The optimizer is strong, but weak basic-only strategies rarely clear the opening. Check first-time comprehension, fear of spending resting faces and the number of taps per turn with human players before adding more difficulty. The 15–25 minute goal has not been timed with people.
+- **Difficulty is provisional.** The optimizer is strong, but weak basic-only strategies rarely clear the opening. Check first-time comprehension, reluctance to use actions with long cooldowns and the number of taps per turn with human players before adding more difficulty. The 15–25 minute goal has not been timed with people.
 - The illustrated poses transition with particles, attack marks, numerical feedback and sound. They are distinct plates, not fully rigged creature animations. All generated artwork should receive a final continuity review before commercial release.
