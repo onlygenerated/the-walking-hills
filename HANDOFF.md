@@ -13,8 +13,8 @@ Use main for stable play, develop for integration, and codex and claude for prev
 - Skipped publish runs (pull request checks, failed checks) no longer share the publish queue, so they cannot cancel a waiting publish.
 - GitHub reads this workflow from main, so the fix does nothing until pages.yml reaches main.
 
-## For the final art
-Request 001 in art-requests/ covers both creatures on one sheet, and request 003 covers the background. Placeholder drawings are in src/Creatures.tsx. Replace `Sprite` (100 x 72 box, also used at 40 x 30 in the waiting row) and the `backdrop` drawing (360 x 220, the top 76 pixels sit under the header). Everything else in the scene is text and health bars.
+## Glowcap Hollow art
+Request 001 uses look C in `src/art/hollow-creatures.png` in both rows and on the end screen. Request 003 still covers the `backdrop` in `src/Creatures.tsx` (360 × 220, top 76 pixels under the header).
 
 ## Checks
 - 32 rule tests and the production build pass. The original 16 tests are unchanged.
