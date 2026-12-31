@@ -245,6 +245,35 @@ header button {
   grid-template-columns: repeat(5, 72px);
   text-align: center;
 }
+/* Four hairlines continue across the rows without changing any hit boxes. */
+.row,
+.action-label {
+  position: relative;
+}
+.board:not(.choosing) :is(.row, .action-label)::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 20%;
+  background: linear-gradient(to right, #64552a2b 1px, transparent 1px) 0 0 /
+    25% 100% repeat-x;
+  pointer-events: none;
+}
+/* Keep the picker and the selected lane above the wash, below hold details. */
+.choosing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #142e292e;
+  pointer-events: none;
+}
+.choosing :is(.facing, .hero.focus, .choices, .action-label) {
+  position: relative;
+  z-index: 5;
+}
+.choosing .action-label {
+  background: var(--paper);
+}
 .row button,
 .choices button {
   flex-direction: column;
@@ -451,10 +480,11 @@ footer button {
   font: 700 15px/25px var(--book);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
 }
-.action-label::before,
-.action-label::after {
+.choosing .action-label::before,
+.choosing .action-label::after {
   content: '';
   flex: 1;
   height: 1px;

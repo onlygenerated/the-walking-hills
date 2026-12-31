@@ -12,6 +12,10 @@ The portable file was also exercised in offline Chromium, with size checks at 32
 
 The [second-fight test formation](docs/formation.png) puts a heal, a shield and a boost on Pike, with Cinder locked. Compare [Pike’s six options](docs/formation-expanded.png), [details with boost](docs/formation-detail.png) and [a formation swap](docs/formation-swapped.png). This is a constructed state for layout testing. The regression check cancels the picker with all five actions filled and verifies that the saved turn is unchanged before swapping the first two heroes. The standalone game also passed a cancellation while targeting a shield with a complete plan and a preview of a strike that reactivates a boost.
 
+### Lane visibility
+
+In the [planned turn](docs/formation.png), four faint dividers connect the parts, squares and heroes. Opening [Cinder’s picker](docs/center-lane.png) keeps the center lane and all six choices bright. The touch test checks that Cinder lines up with Saddle and that Pike lines up with Jaw after the swap. It also checks that the shade clears before a second strike or a boost needs a target.
+
 ### Action colors
 
 The touch test compares the effect type and ink color on the preview and the planned move or highlighted recipient. [Attacks](docs/planned.png) use gold, [shields](docs/shield.png) blue, [boosts](docs/boost.png) purple and [healing](docs/heal.png) green. With all upgrades equipped, the six choices are each 52 pixels high at 360 × 640, including borders.

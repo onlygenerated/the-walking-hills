@@ -249,12 +249,14 @@ await run(async (p, tap, snap) => {
   await tap('Lunge')
   await open('Warden')
   await tap('Quake')
+  assert.equal(await p.locator('.board.choosing').count(), 0)
   await checkActionColor('Crush', true)
   assert.equal(await damage.count(), 0)
   await tap('Cinder')
   assert.equal(await damage.count(), 5)
   await open('Caller')
   await tap('Call')
+  assert.equal(await p.locator('.board.choosing').count(), 0)
   await checkActionColor('Boost', true)
   await tap('Warden')
   await checkActionColor('Boost')
@@ -314,6 +316,13 @@ await run(async (p, tap, snap) => {
   assert.equal(await forecast(), '24')
   await photo('formation')
   const beforeCancel = await get()
+  await open('Cinder')
+  await photo('center-lane')
+  assert.equal(
+    await p.locator('.choosing .parts .facing strong').innerText(),
+    'Saddle',
+  )
+  await tap('Cancel')
   await open('Pike')
   await photo('formation-expanded')
   await hold(
@@ -328,6 +337,17 @@ await run(async (p, tap, snap) => {
   await photo('formation-swapped')
   assert.equal((await formation())[0], 'Warden')
   assert.equal(await forecast(), '30')
+  await open('Pike')
+  assert.equal(
+    await p.locator('.choosing .parts .facing strong').innerText(),
+    'Jaw',
+  )
+  assert.equal(
+    await p.locator('.hero.focus').getAttribute('aria-label'),
+    'Pike',
+  )
+  await tap('Cancel')
+  assert(await aligned())
   const gap = start(104)
   gap.b.hp[1] = 0
   gap.b.locked[2] = true

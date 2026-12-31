@@ -30,3 +30,5 @@ Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Add
 - [x] Matched action colors and symbols across buttons, targeting, preview, planned moves and camp descriptions. Verified rendered colors, 44 pixel action heights with all upgrades, offline sizes, 16 rules tests and a full 6/8/8 touch replay.
 
 - [x] Replaced the named action grid with five aligned squares and a shared six-icon picker. Hold a planned or available action for details, including actions still resting. Incoming effects are independent marks below the hero. Cancel preserves a fully planned turn, and drops only work in the formation. Verified with 16 rule tests, a seed 101 touch victory in 6/8/8 turns, four offline viewport sizes, mouse and keyboard checks, and a previous-version save.
+
+- [x] Added faint vertical rules between lanes. Opening the six choices dims the board around the picker and the hero’s current lane. Targeting restores the full board. Verified center and edge lanes, swapping, all three fights in 6/8/8 turns, four offline viewport sizes and all 16 rule tests.
