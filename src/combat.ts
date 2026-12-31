@@ -101,11 +101,7 @@ export function attack(
     parts[place]
       ? multiplier(parts[place], face.effect) * (face.power + boost)
       : 0
-  const splash =
-    face.aim === 'side' && side && parts[at + side]
-      ? multiplier(parts[at + side], face.effect) * face.power
-      : 0
-  return value(at) + splash
+  return value(at) + (face.aim === 'side' && side ? value(at + side) : 0)
 }
 export function preview(b: Battle) {
   const kit = kitFor(b.taken),

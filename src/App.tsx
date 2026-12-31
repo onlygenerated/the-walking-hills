@@ -45,7 +45,7 @@ const guides = [
     'Keep them together',
     'Choose a recipient when prompted.',
     'Heals and boosts follow their recipient. Warden must stay beside the ally he protects. Hold fast shields both. An invalid choice must be revised before Commit.',
-    'Healing caps at maximum HP. Then shields and boosts land. Boosts add power before doubling and empower the primary place of a wide attack. The party strikes before the giant.',
+    'Healing caps at maximum HP. Then shields and boosts land. Boosts add attack power to every part hit before each part’s bonus is applied. The party strikes before the giant.',
   ],
   [
     'Three encounters',

@@ -125,10 +125,14 @@ it('partial plans preview idle and cannot commit. Bad swaps can be undone', () =
   expect(preview(x).errors[0]).toContain('hidden')
   expect(preview(undo(x)).valid).toBe(true)
 })
-it('boost empowers the primary hit once on a two-place strike', () => {
+it('boost applies before each part’s multiplier in either direction', () => {
   const b = choose(example(), 2, { slot: 4, side: -1 })
-  expect(preview(b).damage[2]).toBe(13)
-  expect(preview(choose(b, 2, { slot: 4, side: 1 })).damage[2]).toBe(13)
+  expect(preview(b).damage[2]).toBe(15) // (3 + 2) × 2 + (3 + 2) × 1
+  expect(resolve(b).giant).toBe(13) // 42 − 8 − 6 − 15
+  b.parts[3].weak = 'Burn'
+  expect(preview(choose(b, 2, { slot: 4, side: 1 })).damage[2]).toBe(20)
+  b.parts[1] = { hit: 0, resist: 'Burn' }
+  expect(preview(b).damage[2]).toBe(10)
   b.parts[3].hidden = true
   expect(preview(choose(b, 2, { slot: 4, side: 1 })).valid).toBe(false)
 })

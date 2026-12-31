@@ -54,13 +54,7 @@ function explanation(f: Face) {
       ' before incoming hits.'
     )
   if (f.effect === 'Boost')
-    return (
-      'Add ' +
-      f.power +
-      ' to the primary strike of ' +
-      aimText(f) +
-      ' before weakness is applied.'
-    )
+    return `Give another hero +${f.power} attack power (before bonuses are applied).`
   return (
     'Block up to ' +
     f.power +
