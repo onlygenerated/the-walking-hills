@@ -2,7 +2,7 @@ import { touchDrag } from './drag.mjs'
 import { run } from './browser.mjs'
 import { plan } from './planner.mjs'
 import { commit, start, key } from '../src/run.ts'
-import { heroes, kitFor } from '../src/faces.ts'
+import { heroes, kitFor, upgrades } from '../src/faces.ts'
 import { preview } from '../src/combat.ts'
 import assert from 'node:assert/strict'
 
@@ -45,6 +45,30 @@ await run(async (p, tap, snap) => {
     await p.waitForTimeout(520)
     await snap(name)
     await check(name)
+  }
+  const colors = new Map()
+  async function checkActionColor(effect, targeting = false) {
+    const nodes = [
+      '.choices [aria-pressed="true"]',
+      '.compare',
+      targeting ? '.hero.target' : '.moves .focus',
+    ]
+    const paint = await p.evaluate(
+      (selectors) =>
+        selectors.map((s) => {
+          const el = document.querySelector(s)
+          return [el.dataset.effect, getComputedStyle(el).backgroundColor]
+        }),
+      nodes,
+    )
+    const fill = paint[0][1]
+    assert.notEqual(fill, 'rgba(0, 0, 0, 0)')
+    for (const pair of paint) assert.deepEqual(pair, [effect, fill])
+    const category = ['Pierce', 'Burn', 'Crush'].includes(effect)
+      ? 'attack'
+      : effect
+    if (colors.has(category)) assert.equal(colors.get(category), fill)
+    colors.set(category, fill)
   }
   await photo('title')
   await tap('Sound off')
@@ -162,6 +186,7 @@ await run(async (p, tap, snap) => {
   const damage = p.locator('.compare.damage span')
   assert.equal(await damage.count(), 5)
   assert.equal(await damage.first().innerText(), '12')
+  await checkActionColor('Pierce')
   await photo('planned')
   await tap('Warden')
   await unplanned('Warden')
@@ -179,6 +204,8 @@ await run(async (p, tap, snap) => {
   await tap('Pike')
   await unplanned('Pike')
   await tap('Brace')
+  await checkActionColor('Shield')
+  await photo('shield')
   assert.equal(await damage.count(), 0)
   assert.equal(await p.locator('.compare.support').count(), 1)
   await tap('Reset')
@@ -186,22 +213,42 @@ await run(async (p, tap, snap) => {
   await tap('Lunge')
   await tap('Warden')
   await tap('Quake')
+  await checkActionColor('Crush', true)
   assert.equal(await damage.count(), 0)
   await tap('Cinder')
   assert.equal(await damage.count(), 5)
   await tap('Caller')
   await tap('Call')
+  await checkActionColor('Boost', true)
   await tap('Warden')
+  await checkActionColor('Boost')
+  await photo('boost')
   await tap('Cinder')
   await tap('Flare')
+  await checkActionColor('Burn')
   await tap('Stitch')
   await tap('Dew')
+  await checkActionColor('Heal')
+  assert.equal(new Set(colors.values()).size, 4)
+  await photo('heal')
   await check('manual choices')
   await tap('Commit')
   await p.waitForSelector('.skip')
   await tap('Skip resolution')
   await tap('Pike')
   await photo('cooldowns')
+  // Show every upgrade at once to check the longest labels in each kit.
+  const upgraded = start(101)
+  upgraded.b.taken = upgrades.map((_, i) => i)
+  await seed(upgraded)
+  for (const hero of heroes) {
+    await tap(hero)
+    await check('upgrades for ' + hero)
+    const heights = await p
+      .locator('.choices button')
+      .evaluateAll((nodes) => nodes.map((node) => node.clientHeight))
+    assert.deepEqual(heights, Array(6).fill(44))
+  }
   const gap = start(104)
   gap.b.hp[1] = 0
   gap.b.locked[2] = true
@@ -285,6 +332,8 @@ await run(async (p, tap, snap) => {
       preview(ready.b).left,
     )
     await check('ready')
+    const selected = await p.locator('.compare').getAttribute('data-effect')
+    await checkActionColor(selected)
     assert(await aligned())
     await tap('Commit')
     await p.locator('.skip').waitFor({ state: 'detached' })

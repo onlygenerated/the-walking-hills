@@ -38,7 +38,7 @@ const guides = [
   [
     'Read the forecast',
     'The striped part is planned damage.',
-    'The bar shows the giant’s HP after your attacks, out of its maximum. Tap it for current HP. Choose an attack to compare damage in gold. Green shows targets or support.',
+    'The bar shows the giant’s HP after your attacks, out of its maximum. Tap it for current HP. Gold marks attacks, blue shields, purple boosts and green healing. Match each button to its preview.',
     'Shields protect this turn only. NEXT means a blow will lock the hero next turn. Block all damage to prevent it. A lethal strike cancels every incoming hit.',
   ],
   [
@@ -86,7 +86,7 @@ function FaceLabel({ f }: { f: Face }) {
   return (
     <div className="label">
       <strong>{f.name}</strong>
-      <span>{description(f)}</span>
+      <span data-effect={f.effect}>{description(f)}</span>
       <small>
         {f.rest
           ? 'Rest ' + f.rest + ' turn' + (f.rest === 1 ? '' : 's')

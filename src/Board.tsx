@@ -371,7 +371,13 @@ export function Board({
       {!compared ? (
         <div className="action-label">{heroes[active]}’s actions</div>
       ) : (
-        <div className={'row compare ' + (showDamage ? 'damage' : 'support')}>
+        <div
+          className={
+            'row compare ' +
+            (showDamage ? 'damage' : waiting ? 'targeting' : 'support')
+          }
+          data-effect={compared.effect}
+        >
           {order.map((h, j) => {
             const second = b.parts[j + (c?.side ?? 0)]
             const no =
@@ -439,6 +445,8 @@ export function Board({
           return (
             <button
               key={n}
+              data-effect={f.effect}
+              aria-pressed={pending === n || (!waiting && c?.slot === n)}
               aria-label={f.name}
               aria-description={
                 description(f) +
@@ -446,13 +454,10 @@ export function Board({
                 (cooldown ? 'Back in ' + cooldown : rest(f.rest))
               }
               aria-disabled={off}
-              className={
-                pending === n || (!waiting && c?.slot === n) ? 'chosen' : ''
-              }
               onClick={() => chooseFace(f, n)}
             >
               <strong>
-                {c?.slot === n && <Icon id="check" />}
+                {!waiting && c?.slot === n && <Icon id="check" />}
                 {f.name}
                 {f.rest > 0 && (
                   <small>
@@ -462,11 +467,18 @@ export function Board({
                 )}
               </strong>
               <span>
-                {cooldown
-                  ? 'Back T' + (b.turn + cooldown)
-                  : off
-                    ? 'Hidden'
-                    : description(f)}
+                <Icon id={f.effect} />
+                {cooldown ? (
+                  'Back T' + (b.turn + cooldown)
+                ) : off ? (
+                  'Hidden'
+                ) : f.guard ? (
+                  <>
+                    {f.effect} {f.power} + <Icon id="Shield" /> {f.guard}
+                  </>
+                ) : (
+                  description(f)
+                )}
               </span>
             </button>
           )
@@ -480,6 +492,7 @@ export function Board({
             <button
               key={h}
               data-hero={h}
+              data-effect={f?.effect}
               className={
                 (choice && p.errors[h] ? 'bad ' : '') +
                 (active === h ? 'focus' : '')
@@ -509,6 +522,7 @@ export function Board({
               ) : f && choice ? (
                 <>
                   <span>
+                    {!isAttack(f) && <Icon id={f.effect} />}
                     {f.effect} {f.power}
                     {f.aim === 'side' ? recipient(f, choice) : ''}
                   </span>
@@ -579,6 +593,9 @@ export function Board({
                     : 'dropping '
                   : '') +
                 (!v ? 'fallen' : '')
+              }
+              data-effect={
+                eligible || active === h ? compared?.effect : undefined
               }
               aria-pressed={active === h}
               {...bind(h, !!b.hp[h] && !waiting && !phase && !b.locked[h])}

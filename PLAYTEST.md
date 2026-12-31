@@ -10,6 +10,10 @@ The portable file was also exercised in offline Chromium, with size checks at 32
 
 [Before choosing](docs/unplanned.png) the action heading names the hero. [After choosing Lunge](docs/planned.png) the same space compares damage. The touch check covers switching heroes, undo, reset, a shield, and a two-place attack that needs a second target. A fresh journey opens with all five choices empty.
 
+### Action colors
+
+The touch test compares the rendered background colors on the selected button, preview strip and planned move. It also checks a highlighted recipient while targeting. [Attacks](docs/planned.png) use gold, [shields](docs/shield.png) blue, [boosts](docs/boost.png) purple and [healing](docs/heal.png) green. The test equips all upgrades together to check that each action stays 44 pixels high at 360 × 640.
+
 ### Drag controls and fixed layout
 
 - The layout check verifies the order of the giant’s parts, damage comparison, six action buttons, planned moves and heroes. It compares the selected hero’s column with the highlighted body part, damage and move after a drag and before every turn is committed.

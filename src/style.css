@@ -452,13 +452,47 @@ footer button {
   text-align: center;
   font: 700 15px/22px var(--book);
 }
-.compare.support {
-  background: #c7edd2;
-  color: var(--ink);
+/* Effect colors stay constant across the three illustrated encounters. */
+[data-effect='Pierce'],
+[data-effect='Crush'],
+[data-effect='Burn'] {
+  --action-fill: #ffdb85;
+  --action-ink: #513209;
 }
-.compare.damage {
-  background: #ffd063;
-  color: #322716;
+[data-effect='Shield'] {
+  --action-fill: #b9def4;
+  --action-ink: #123f60;
+}
+[data-effect='Boost'] {
+  --action-fill: #e2c9f6;
+  --action-ink: #502867;
+}
+[data-effect='Heal'] {
+  --action-fill: #b8e6c2;
+  --action-ink: #104b34;
+}
+.compare,
+.choices button,
+.moves [data-effect]:not(.bad),
+.label [data-effect] {
+  background: var(--action-fill);
+  color: var(--action-ink);
+}
+.moves [data-effect] b,
+.choices small {
+  color: inherit;
+}
+.moves [data-effect] > span,
+.choices button > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.choices button > span svg,
+.moves svg,
+.compare svg {
+  stroke-width: 2.5;
 }
 .compare span {
   gap: 3px;
@@ -473,26 +507,29 @@ footer button {
 }
 .compare .facing {
   box-shadow:
-    inset 2px 0 #b57723,
-    inset -2px 0 #b57723,
-    inset 0 -2px #b57723;
+    inset 2px 0 currentColor,
+    inset -2px 0 currentColor,
+    inset 0 -2px currentColor;
 }
 .compare .dim {
-  background: #d3c3a2;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    #38271919 4px 7px
+  );
 }
-.focus,
-.moves .focus,
-.target {
-  background: #ffe099;
+.hero.focus,
+.moves .focus:not([data-effect]) {
+  background: var(--paper);
   color: var(--ink);
-  box-shadow: inset 0 0 0 2px #b57723;
 }
-.moves .focus b {
-  color: inherit;
+.hero.focus,
+.moves .focus {
+  box-shadow: inset 0 0 0 2px var(--action-ink, var(--ink));
 }
-.target {
-  background: #c7edd2;
-  box-shadow: inset 0 0 0 2px var(--accent);
+.hero.target {
+  background: var(--action-fill);
+  box-shadow: inset 0 0 0 2px var(--action-ink);
 }
 .choices {
   height: 100px;
@@ -500,10 +537,10 @@ footer button {
   padding: 4px 6px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 4px;
 }
 .choices button {
-  background: var(--paper);
   border-radius: 8px;
   font-size: 14px;
   line-height: 16px;
@@ -516,17 +553,18 @@ footer button {
 }
 .choices small {
   font: 600 13px var(--body);
-  color: var(--dim);
 }
-.choices .chosen {
-  background: #ffcf6b;
-  box-shadow: inset 0 0 0 2px #b47220;
+.choices [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--action-ink);
 }
 .choices [aria-disabled='true'] {
-  outline: 1px dashed #847657;
+  outline: 1px dashed currentColor;
   outline-offset: -2px;
-  color: #635d4b;
-  background: transparent;
+  background: color-mix(in srgb, var(--action-fill) 35%, var(--paper));
+}
+.label [data-effect] {
+  border-radius: 5px;
+  padding: 2px;
 }
 .skip {
   position: absolute;

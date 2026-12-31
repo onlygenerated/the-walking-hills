@@ -26,3 +26,5 @@ Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Add
 - [x] Removed basic attack previews from unplanned heroes. Gold shows planned damage and green shows targets or support. Verified switch, undo, reset, dual targets, 16 rule tests, offline viewports and seed 101 touch replay in 6/8/8 turns.
 
 - [x] Removed Practice and moved the example turn into the rule tests. Fresh journeys start on turn one. Verified that the previous build’s saved plan resumes, the 16 tests pass, and the touch replay wins in 6/8/8 turns. Optional future idea from playtesting is a first-play sequence highlighting the next step during the first round.
+
+- [x] Matched action colors and symbols across buttons, targeting, preview, planned moves and camp descriptions. Verified rendered colors, 44 pixel action heights with all upgrades, offline sizes, 16 rules tests and a full 6/8/8 touch replay.
