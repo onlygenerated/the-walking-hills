@@ -10,7 +10,8 @@ import {
 import { heroes, kitFor, upgrades, weapons } from './faces.ts'
 export const chapters = ['The Crossing', 'The Turning Hill', 'The Last Ascent']
 export const health = [149, 157, 167]
-export const key = 'walking-hills.field-guide.1'
+export const key = 'walking-hills.field-guide.1' +
+  (typeof location === 'undefined' ? '' : location.pathname.match(/\/(dev|claude|codex)\//)?.[1] ?? '')
 export type Run = {
   seed: number
   stage: number

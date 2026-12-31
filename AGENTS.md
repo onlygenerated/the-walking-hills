@@ -1,0 +1,3 @@
+# Shared workflow
+Read HANDOFF.md, ROADMAP.md and DECISIONS.md. Fetch origin and check status before editing. Coordinate overlapping files in GitHub Issues. Start from develop and use codex or claude for independent previews. Merge develop into your branch before pushing, preserving other work. Open a PR into develop. Promote tested work to main after owner approval. Never force-push shared branches.
+Run npm ci on a fresh checkout, npm test and npm run build. For controls, run npm run touch and inspect the 360 × 640 screenshots. Update HANDOFF.md with changes, checks and unresolved issues. Keep private data out of this public repo.

@@ -1,5 +1,6 @@
 # The Walking Hills
 
+[Shared handoff](HANDOFF.md) · [Roadmap](ROADMAP.md) · [Design decisions](DECISIONS.md)
 A single-player, portrait tactics game. Five travelers face Longbarrow, a living hillside. Fight three times, choosing a replacement action after each of the first two encounters. The illustrations progress from a faded botanical plate to a bright jungle mural. One run ends in victory or a party wipe.
 
 ## Play
