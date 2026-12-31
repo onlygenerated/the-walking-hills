@@ -147,7 +147,11 @@ export function Board({
     }
     if (!b.hp[h]) return tell('Empty · drag a hero here to move.')
     select(h)
-    clear()
+    clear(
+      b.locked[h]
+        ? ''
+        : `${heroes[h]} · ${b.hp[h]}/${hpMax[h]} HP now · ${p.hp[h]} after turn`,
+    )
   }
   const { team, drag, bind } = useFormationDrag(tapHero, moveHero)
   function moveHero(from: number, h: number) {
@@ -255,7 +259,7 @@ export function Board({
         >
           <strong>Longbarrow</strong>
           <small>
-            {stage + 1} / 3 · {b.posture} · T{b.turn}
+            {stage + 1} / 3 · {b.posture} · Turn {b.turn}
           </small>
         </button>
         <button
@@ -531,13 +535,25 @@ export function Board({
                   </div>
                   <strong>{heroes[h]}</strong>
                   <div className="life">
-                    {b.hp[h]}/{hpMax[h]}
-                    <Icon id="arrow" />
-                    <b>{v}</b>
+                    <b>{v} HP</b>
+                    {v !== b.hp[h] && (
+                      <span className={v > b.hp[h] ? 'gain' : 'loss'}>
+                        {v > b.hp[h] ? '+' : '−'}
+                        {Math.abs(v - b.hp[h])}
+                      </span>
+                    )}
                   </div>
-                  <div className="meter">
-                    <i style={{ width: (b.hp[h] / hpMax[h]) * 100 + '%' }} />
-                    <b style={{ width: (v / hpMax[h]) * 100 + '%' }} />
+                  <div className={v > b.hp[h] ? 'meter healing' : 'meter'}>
+                    <i
+                      style={{
+                        width: (Math.max(v, b.hp[h]) / hpMax[h]) * 100 + '%',
+                      }}
+                    />
+                    <b
+                      style={{
+                        width: (Math.min(v, b.hp[h]) / hpMax[h]) * 100 + '%',
+                      }}
+                    />
                   </div>
                   <div className="effects">
                     {p.heals[h] > 0 && (
@@ -624,7 +640,12 @@ export function Board({
             Cancel
           </button>
         ) : (
-          <button key="commit" className="go" disabled={!p.valid} onClick={commit}>
+          <button
+            key="commit"
+            className="go"
+            disabled={!p.valid}
+            onClick={commit}
+          >
             {p.valid ? 'Commit' : invalid >= 0 ? 'Revise' : count + ' left'}{' '}
             <Icon id="arrow" />
           </button>
