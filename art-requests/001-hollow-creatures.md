@@ -1,6 +1,6 @@
 # 001 · Glowcap Hollow creatures
 
-Status: draft
+Status: picked C
 
 ## Subject
 The two creatures of the Glowcap Hollow fight, painted together on one sheet. Each is one creature, whole body, with no ground, plants, spores in the air or shadow behind it.
@@ -38,6 +38,7 @@ Keep the `<svg>` in `Sprite` with its `sprite` class and `viewBox="0 0 100 72"`,
 - **Waiting row, 40 × 30:** the cell shows at 40 × 29, centered. It is the same crop, scaled down, not a second picture.
 
 ## Look
+Phil chose C. Give creatures character through silhouette, markings and posture. Avoid cute faces and strict realism.
 Match the existing art. Open these before drawing.
 
 - `docs/skirmish.png`: the screen with the current placeholder drawings
