@@ -7,12 +7,18 @@ import {
   resolve,
   multiplier,
 } from './combat.ts'
+import { random } from './random.ts'
 import { heroes, kitFor, upgrades, weapons } from './faces.ts'
 export const chapters = ['The Crossing', 'The Turning Hill', 'The Last Ascent']
 export const health = [149, 157, 167]
-export const key = 'walking-hills.field-guide.1' +
-  (typeof location === 'undefined' ? '' : location.pathname.match(/\/(dev|claude|codex)\//)?.[1] ?? '')
+export const key =
+  'walking-hills.field-guide.1' +
+  (typeof location === 'undefined'
+    ? ''
+    : (location.pathname.match(/\/(dev|claude|codex)\//)?.[1] ?? ''))
 export type Run = {
+  // Missing on journeys, whose saves predate skirmishes.
+  kind?: 'skirmish'
   seed: number
   stage: number
   b: Battle
@@ -22,15 +28,6 @@ export type Run = {
 }
 
 // The seed, encounter and turn address each draw independently of UI events.
-function random(seed: number) {
-  let x = seed | 0
-  return () => {
-    x = (x + 0x6d2b79f5) | 0
-    let y = Math.imul(x ^ (x >>> 15), x | 1)
-    y ^= y + Math.imul(y ^ (y >>> 7), y | 61)
-    return ((y ^ (y >>> 14)) >>> 0) / 4294967296
-  }
-}
 const postures: Posture[] = ['Stumble', 'Charge', 'Sweep', 'Curl']
 export function roll(seed: number, stage: number, b: Battle): Roll {
   const r = random(seed + Math.imul(973733, stage) + Math.imul(b.turn, 51137))
@@ -173,8 +170,12 @@ export function commit(run: Run): Run {
   if (run.mode !== 'fight') throw Error('No turn to commit')
   const b = resolve(run.b)
   const next = { ...run, b }
-  if (b.giant && b.hp.some(Boolean))
-    return { ...next, b: { ...b, ...roll(run.seed, run.stage, b) } }
+  const over = !b.giant || !b.hp.some(Boolean)
+  if (run.kind === 'skirmish')
+    return over
+      ? { ...next, lengths: [run.b.turn], mode: b.giant ? 'lost' : 'won' }
+      : next
+  if (!over) return { ...next, b: { ...b, ...roll(run.seed, run.stage, b) } }
   const lengths = [...run.lengths, run.b.turn]
   const mode = b.giant ? 'lost' : run.stage === 2 ? 'won' : 'reward'
   return {

@@ -1,5 +1,5 @@
 import { touchDrag } from './drag.mjs'
-import { run } from './browser.mjs'
+import { run, fits } from './browser.mjs'
 import { plan } from './planner.mjs'
 import { commit, start, key } from '../src/run.ts'
 import { heroes, kitFor, upgrades } from '../src/faces.ts'
@@ -20,26 +20,7 @@ await run(async (p, tap, snap) => {
     await tap('Continue journey')
   }
   const check = async (label) => {
-    const overflow = await p.evaluate(() =>
-      Array.from(
-        document.querySelectorAll(
-          'main, section,button, .board, .hint, .grid, .label, .results',
-        ),
-      )
-        .filter(
-          (el) =>
-            el.clientWidth &&
-            (el.scrollWidth > el.clientWidth + 1 ||
-              el.scrollHeight > el.clientHeight + 1),
-        )
-        .map((el) => [
-          el.className,
-          el.textContent.slice(0, 30),
-          el.scrollWidth - el.clientWidth,
-          el.scrollHeight - el.clientHeight,
-        ]),
-    )
-    if (overflow.length) throw Error(label + ': ' + JSON.stringify(overflow))
+    await fits(p, label)
   }
   const photo = async (name) => {
     await p.waitForTimeout(520)
@@ -95,11 +76,11 @@ await run(async (p, tap, snap) => {
   await tap('Sound off')
   await tap('Sound on')
   await tap('Field notes')
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     await check('guide' + i)
-    await tap(i === 4 ? 'Done' : 'Next')
+    await tap(i === 5 ? 'Done' : 'Next')
   }
-  assert.equal(await p.locator('.cover button').count(), 3)
+  assert.equal(await p.locator('.cover button').count(), 4)
   await tap('Begin journey')
   const first = await get()
   assert.deepEqual(first, JSON.parse(JSON.stringify(start(first.seed))))

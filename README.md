@@ -16,6 +16,14 @@ Open the downloaded **Walking-Hills.html** in a current browser. It contains its
 7. Revise until all living heroes have valid choices. Reset restores the opening formation and plan. Commit resolves healing, protection and boosts, then attacks, then retaliation if the giant survived. Tap to skip playback. Nothing rerolls on refresh. Continue journey restores the last saved state.
 8. The menu offers field notes, sound, quick playback and restart. Sound is optional and off by default. Replay seed repeats the starting conditions. A new run replaces the previous one.
 
+## Skirmish
+
+Choose **Skirmish** on the title screen to send Pike, Warden and Cinder into Glowcap Hollow against two glow beetles and two puffcaps. It saves separately from the journey. The controls are the same, with three rules on top.
+
+- You only hit the lane in front, and a creature only hits the hero in front of it. The fourth creature waits behind the front row and steps into the first lane that opens. It acts from the next turn.
+- A cleared lane is safe and has nothing to attack. Shield, heal, boost, strike two lanes or swap. If a hero falls, their lane closes.
+- Tap a creature for its rule. Glow beetles hit harder together. A puffcap bursts on the hero in front when it falls.
+
 ## Source and verification
 
 Use Node 24 and npm. In the project directory run these commands.
@@ -31,6 +39,7 @@ The development URL appears in the terminal. No account, API key or backend is n
 npm test
 npm run build
 npm run balance -- 50
+npm run balance -- 300 skirmish
 npm run touch
 npm run portable
 npm run offline
@@ -38,5 +47,7 @@ npm run offline
 
 - The test suite covers preview, commit, kit legality, roll constraints, knockouts, stuns, cooldowns, upgrades and replay. See [the playtest report](PLAYTEST.md) for balance results.
 - The touch suite uses the built dist, starts a local server on port 4278 and writes screenshots to reports. Install Chromium with `npx playwright install chromium` if necessary or set CHROME_PATH. Run portable after build. The portable exporter needs ImageMagick's convert command with WebP support. The offline check uses the generated file and Chromium.
+- npm run touch plays the journey and the skirmish. Set PORT to run tools/touch.mjs and tools/touch-skirmish.mjs side by side.
+- src/foes.ts holds the creature rules, src/skirmish.ts the first skirmish, and src/Creatures.tsx its placeholder art.
 - src/combat.ts contains the pure plan operations, preview and resolution. src/run.ts owns the seed, postures, fight progression and offers. src/faces.ts contains 30 actions and 15 upgrades. src/App.tsx and src/Board.tsx handle persistence, transitions and planning. src/ActionStrip.tsx handles action squares, the six choices and hold details. src/sound.ts creates an original ambient score and sound effects with Web Audio.
 - Original concept art and the twelve posture illustrations were made with image generation for this project. The application imports only the field-guide assets. The portable file includes the React, scheduler and font license notices.

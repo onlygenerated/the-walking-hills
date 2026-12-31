@@ -1142,3 +1142,213 @@ body {
     display: none;
   }
 }
+/* Skirmishes. Lanes share one center line and one width in every row. */
+.board {
+  --lanes: 5;
+  --lane: min(120px, calc(360px / var(--lanes)));
+}
+.board .row {
+  grid-template-columns: repeat(var(--lanes), var(--lane));
+  justify-content: center;
+}
+.board:not(.choosing) :is(.row, .action-label)::after {
+  inset: 0 auto 0 calc(180px - var(--lanes) * var(--lane) / 2 + var(--lane));
+  width: calc((var(--lanes) - 1) * var(--lane));
+  background-size: var(--lane) 100%;
+}
+.skirmish {
+  --glaze: #12323a;
+  --accent: #1d6157;
+}
+.skirmish .heading strong {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+/* A centered label would sit on the divider with two lanes. */
+.skirmish:not(.choosing) .action-label::after {
+  display: none;
+}
+.hollow {
+  background: linear-gradient(#16343d, #2a5a56 60%, #476a4c);
+}
+.hollow .backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: #1d4a45;
+}
+.backdrop path + path {
+  fill: #2f5a40;
+}
+.backdrop .trunk {
+  fill: #0f2c33;
+}
+.backdrop circle {
+  fill: #f7e79a;
+  opacity: 0.55;
+}
+.foe,
+.waiting {
+  position: absolute;
+  translate: -50% 0;
+  touch-action: manipulation;
+}
+.foe {
+  bottom: 4px;
+  width: 112px;
+  height: 104px;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.foe .sprite {
+  width: 104px;
+  height: 74px;
+}
+.foe.faced .sprite {
+  filter: drop-shadow(0 0 5px #fff3bd);
+}
+.foe.falls .sprite {
+  opacity: 0.45;
+  transform: rotate(-7deg) scale(0.88);
+}
+.foe.entered {
+  animation: approach 0.45s ease-out;
+}
+@keyframes approach {
+  from {
+    opacity: 0.3;
+    transform: translateY(-46px) scale(0.6);
+  }
+}
+.foeBar {
+  height: 22px;
+  width: 98px;
+}
+.foeBar .hpText {
+  font-size: 14px;
+  line-height: 22px;
+}
+.foeBar .hpText b {
+  font-size: 17px;
+}
+.waiting {
+  top: 62px;
+  width: 117px;
+  height: 48px;
+  gap: 4px;
+  color: #fff5dd;
+  background: #0f2c33d9;
+  border-radius: 9px;
+  transition: left 0.18s ease-out;
+}
+.waiting .sprite {
+  width: 40px;
+  height: 30px;
+}
+.waiting.enters {
+  box-shadow: inset 0 0 0 2px #f7cd82;
+}
+.waiting span {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 15px;
+}
+.waiting em {
+  font-style: normal;
+  color: var(--mark);
+}
+.waiting small {
+  font-size: 14px;
+}
+.struck {
+  position: absolute;
+  top: 26px;
+  font-style: normal;
+  font-size: 22px;
+  color: #ffdd92;
+  background: #172e26df;
+  border-radius: 20px;
+  padding: 2px 12px;
+  animation: lift 0.6s ease-out both;
+}
+.sprite {
+  stroke-width: 3;
+  stroke: #14241f;
+}
+.sprite .glow {
+  fill: #f8e58a;
+  stroke: none;
+  opacity: 0.28;
+}
+.sprite .shell {
+  fill: #2f7f86;
+}
+.sprite .head {
+  fill: #205a63;
+}
+.sprite .spot {
+  fill: #ffe98f;
+  stroke: none;
+}
+.sprite .leg,
+.sprite .seam,
+.sprite .mouth {
+  fill: none;
+}
+.sprite .eye {
+  fill: #14241f;
+  stroke: none;
+}
+.beetle .eye {
+  fill: #fff6cf;
+}
+.sprite .stem {
+  fill: #f0dfbd;
+}
+.sprite .cap {
+  fill: #c8593c;
+}
+.sprite .pore {
+  fill: #f6cf9c;
+  stroke: none;
+}
+.cover .painting.short {
+  height: 278px;
+}
+.cover .second {
+  margin: 8px 34px 0;
+  border: 1.5px solid var(--accent);
+  border-radius: 26px;
+  height: 44px;
+  font: 700 18px var(--book);
+  color: var(--accent);
+}
+.cover .second + .bar {
+  min-height: 52px;
+}
+.end .hollow {
+  height: 148px;
+  margin-inline: -18px;
+  width: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+  padding-bottom: 12px;
+}
+.end .hollow .sprite {
+  width: 104px;
+  height: 74px;
+  position: relative;
+}
+.end .hollow .down {
+  opacity: 0.4;
+  transform: rotate(-12deg);
+}

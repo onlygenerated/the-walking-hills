@@ -1,6 +1,6 @@
 // Deterministic one-turn search for balance testing. No future rolls are read.
 import { kitFor, isAttack } from '../src/faces.ts'
-import { preview, attack, targets } from '../src/combat.ts'
+import { preview, attack, targets, reaches } from '../src/combat.ts'
 function* orders(b, strategy) {
   const order = b.plan.order
   yield order
@@ -18,20 +18,17 @@ function* orders(b, strategy) {
       yield row
     }
 }
-function options(b, kit, h) {
+export function options(b, kit, h) {
   if (!b.hp[h]) return [null]
   const pos = b.plan.order.indexOf(h),
-    here = b.parts[pos],
     result = []
   kit[h].forEach((f, slot) => {
     if (b.wait[h][slot]) return
     if (isAttack(f)) {
-      if (here.hidden) return
       if (f.aim === 'side') {
         for (const side of [-1, 1])
-          if (b.parts[pos + side] && !b.parts[pos + side].hidden)
-            result.push({ slot, side })
-      } else result.push({ slot })
+          if (reaches(b.parts, pos, f, side)) result.push({ slot, side })
+      } else if (reaches(b.parts, pos, f)) result.push({ slot })
     } else if (['self', 'all'].includes(f.aim)) result.push({ slot })
     else
       for (const target of targets(f, h, b, pos)) result.push({ slot, target })

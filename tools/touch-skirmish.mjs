@@ -1,0 +1,192 @@
+// Plays the skirmish by touch at 360 x 640 and compares each turn to the rules.
+import assert from 'node:assert/strict'
+import { run, fits } from './browser.mjs'
+import { touchDrag } from './drag.mjs'
+import { habits } from './skirmish.mjs'
+import { startSkirmish, skirmishKey } from '../src/skirmish.ts'
+import { commit, start, key } from '../src/run.ts'
+import { preview } from '../src/combat.ts'
+import { heroes, kits } from '../src/faces.ts'
+
+await run(async (p, tap, snap) => {
+  const read = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k)
+  const get = () => read(skirmishKey)
+  const photo = async (name) => {
+    await p.waitForTimeout(520)
+    await snap('skirmish-' + name)
+    await fits(p, name)
+  }
+  const hint = () => p.locator('.hint').innerText()
+  const load = async (state) => {
+    await p.evaluate(
+      ([k, s]) => localStorage.setItem(k, JSON.stringify(s)),
+      [skirmishKey, state],
+    )
+    await p.reload()
+    await tap('Continue skirmish')
+  }
+  const clean = (x) => JSON.parse(JSON.stringify(x))
+  const lanesLineUp = () =>
+    p.evaluate(() => {
+      const middle = (el) => {
+        const r = el.getBoundingClientRect()
+        return Math.round(r.left + r.width / 2)
+      }
+      const row = (s) => [...document.querySelectorAll(s)].map(middle)
+      const team = row('.hero')
+      const creatures = row('.foe')
+      return (
+        [row('.parts button'), row('.moves button')].every(
+          (r) => r.join() === team.join(),
+        ) && creatures.every((x) => team.includes(x))
+      )
+    })
+  const drag = await touchDrag(p)
+
+  // A journey in progress survives a skirmish next to it.
+  const journey = start(101)
+  await p.evaluate(
+    ([k, s]) => {
+      localStorage.setItem(k, JSON.stringify(s))
+      localStorage.setItem(k + '.quick', '1')
+    },
+    [key, journey],
+  )
+  await p.reload()
+  await photo('title')
+  assert.equal(await p.locator('.cover button').count(), 4)
+  await tap('Skirmish')
+  assert.equal((await get()).kind, 'skirmish')
+  assert.equal(await p.locator('.moves .add').count(), 3)
+  assert.equal(await p.locator('.foe').count(), 3)
+  assert.equal(await p.locator('.waiting').count(), 1)
+  assert(await lanesLineUp())
+  assert.match(await hint(), /lane in front/)
+  assert.equal(
+    await p.locator('.heading strong').evaluate((el) => el.clientHeight),
+    22,
+  )
+  await p.locator('.foe').first().tap()
+  assert.match(await hint(), /hits \d/)
+  await p.locator('.waiting').tap()
+  assert.match(await hint(), /^Waiting/)
+  await tap('Menu')
+  await photo('menu')
+  await tap('Field notes')
+  await photo('guide')
+  await tap('Done')
+  await tap('Restart skirmish')
+  await photo('restart')
+  await tap('Start over')
+  assert.deepEqual(await read(key), clean(journey))
+
+  async function playOut(first, habit, name) {
+    await load(first)
+    while (true) {
+      const state = await get(),
+        b = state.b
+      if (state.mode !== 'fight') break
+      await photo(name + b.turn)
+      assert(await lanesLineUp())
+      const want = habits[habit](b)
+      // Sort the row with real drags.
+      const row = [...b.plan.order]
+      for (const [lane, h] of want.order.entries()) {
+        const from = row.indexOf(h)
+        if (from === lane) continue
+        await drag(from, lane)
+        ;[row[from], row[lane]] = [row[lane], row[from]]
+      }
+      for (const h of want.order) {
+        const c = want.choices[h]
+        await tap(heroes[h] + ' action')
+        assert.equal(await p.locator('.choices button').count(), 6)
+        await fits(p, 'choices')
+        await tap(kits[h][c.slot].name)
+        if (c.target != null) await tap(heroes[c.target])
+        if (c.side)
+          await p
+            .locator('.hero')
+            .nth(want.order.indexOf(h) + c.side)
+            .tap()
+      }
+      const ready = await get()
+      assert.deepEqual(ready.b.plan, clean(want))
+      const f = preview(ready.b)
+      // Everything on screen agrees with the forecast before committing.
+      assert.equal(+(await p.locator('.giantHp b').innerText()), f.left)
+      const threats = await p.locator('.parts b').allInnerTexts()
+      threats.forEach((t, lane) =>
+        assert.equal(+(t.match(/\d+/)?.[0] ?? 0), f.hits[lane], t),
+      )
+      for (const h of want.order)
+        assert.equal(
+          parseInt(
+            await p.locator(`.hero[data-hero="${h}"] .life b`).innerText(),
+          ),
+          f.hp[h],
+        )
+      await photo(name + b.turn + '-ready')
+      await tap('Commit')
+      await p.locator('.skip').waitFor({ state: 'detached' })
+      assert.deepEqual(await get(), clean(commit(ready)))
+    }
+    await p.locator('.end').waitFor()
+    await photo(name + '-end')
+    return (await get()).mode
+  }
+  assert.equal(await playOut(startSkirmish(101), 'careful', 'careful'), 'won')
+  // A losing fight passes through three, two and one open lanes.
+  const hard = startSkirmish(103)
+  hard.b.hp = [2, 5, 7, 0, 0]
+  assert.equal(await playOut(hard, 'basic', 'hard'), 'lost')
+  await tap('Same setup')
+  assert.equal((await get()).seed, 103)
+
+  // One creature left, so two lanes are clear.
+  const gap = startSkirmish(101)
+  gap.b.foes.forEach((f, id) => (f.hp = id === 1 ? 12 : 0))
+  gap.b.front = [null, 1, null]
+  gap.b.queue = []
+  gap.b.giant = 12
+  gap.b.turn = 4
+  const one = gap.b.foes[1]
+  gap.b.parts = [
+    { hit: 0, empty: true },
+    { weak: one.weak, hit: one.hit },
+    { hit: 0, empty: true },
+  ]
+  await load(gap)
+  await photo('gap')
+  await tap('Pike action')
+  await photo('gap-pike')
+  assert.equal(await p.locator('[aria-disabled="true"]').count(), 3)
+  // Playwright waits on aria-disabled, but a player can still tap it.
+  await p.locator('.choices [aria-label="Jab"]').tap({ force: true })
+  assert.match(await hint(), /Nothing in front/)
+  await tap('Brace')
+  await tap('Cinder action')
+  await tap('Wildfire')
+  await photo('gap-target')
+  await tap('Warden')
+  await photo('gap-wide')
+  assert.deepEqual((await get()).b.plan.choices[2], { slot: 4, side: -1 })
+  await drag(0, 1)
+  assert.deepEqual((await get()).b.plan.order, [1, 0, 2])
+  await tap('Undo')
+  assert.deepEqual((await get()).b.plan.order, [0, 1, 2])
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await photo('view-' + width)
+  }
+  await tap('Menu')
+  await tap('Return to title')
+  assert.deepEqual(await read(key), clean(journey))
+  await tap('Continue journey')
+  assert.equal(await p.locator('.moves button').count(), 5)
+  console.log('Skirmish passed by touch at 360 x 640.')
+})

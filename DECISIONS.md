@@ -1,6 +1,12 @@
 # Design decisions
 - Drag alone moves a hero. Keep Undo for possible future mechanics.
-- Keep five aligned lanes and fixed portraits. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.
+- Your place decides both what you can hit and what hits you. A direct attack only reaches the lane in front, in skirmishes and in the giant fight. Only a two-lane attack also reaches the lane beside it.
+- A skirmish has one lane per living hero. A creature only hits the hero in front of it. Fallen creatures are replaced from the waiting row, left lane first, and the newcomer acts from the next turn. A fallen hero closes their lane and its creature joins the back of the waiting row. In the giant fight a fallen hero still leaves a gap.
+- A cleared lane is safe and has no target. The hero there can support, use a two-lane attack or swap.
+- Every enemy shows its health, weakness and hit, waiting ones included. A win cancels all remaining hits and bursts, the same as felling the giant.
+- Glow beetles hit for 1, plus 3 for each other glow beetle still in front. Puffcaps hit for 3. One that falls hits the hero in front for 4 instead, and shields block it.
+- Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
+- Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.
 - Display each received effect separately. Hide comparisons until an attack is planned. Apply boosts before each part’s multiplier.
 - Start at turn one. Avoid dropping beginners into an unexplained practice turn.
 - Preserve the field guide to jungle mural progression and readable adult silhouettes. See review/ for alternate studies.

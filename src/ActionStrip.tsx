@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { heroes, places, isAttack, description, type Face } from './faces'
+import { heroes, isAttack, description, type Face } from './faces'
 import {
   choose,
   preview,
+  sides,
   type Battle,
   type Choice,
   type Forecast,
 } from './combat'
 import { Icon } from './Icon'
+import { laneName } from './lanes'
 
 type Detail = { hero: number; slot: number }
 type StripProps = {
@@ -20,10 +22,12 @@ type StripProps = {
   pickFace: (face: Face, slot: number) => void
 }
 
-function aimText(f: Face) {
+function aimText(f: Face, skirmish = false) {
   return {
-    here: 'the part in front of you',
-    side: 'this part and one visible neighbor',
+    here: skirmish ? 'the creature in front' : 'the part in front of you',
+    side: skirmish
+      ? 'this lane and one beside it'
+      : 'this part and one visible neighbor',
     self: 'yourself',
     any: 'any hero, including yourself',
     near: 'one neighboring ally',
@@ -33,7 +37,7 @@ function aimText(f: Face) {
   }[f.aim]
 }
 
-function explanation(f: Face) {
+function explanation(f: Face, skirmish: boolean) {
   if (isAttack(f))
     return (
       'Deal ' +
@@ -41,7 +45,7 @@ function explanation(f: Face) {
       ' ' +
       f.effect +
       ' to ' +
-      aimText(f) +
+      aimText(f, skirmish) +
       '.' +
       (f.guard ? ' Also gain ' + f.guard + ' shield.' : '')
     )
@@ -154,7 +158,7 @@ function FaceInfo({
   const j = p.pos[hero],
     cool = b.wait[hero][slot],
     choice = b.plan.choices[hero]
-  const here = places[j]
+  const here = laneName(b, j)
   const chosen = choice?.slot === slot
   function forecast() {
     if (cool) return 'Resting until turn ' + (b.turn + cool) + '.'
@@ -172,11 +176,13 @@ function FaceInfo({
             '.'
         : ''
     if (b.parts[j].hidden) return here + ' is hidden. Move to attack.'
+    if (b.parts[j].empty && f.aim === 'here')
+      return 'Nothing in front. Move to attack.'
     // Preview the candidate in the full plan, including any boosts that
     // become valid when replacing a support action with a strike.
     function damage(side?: number) {
       const next = chosen ? p : preview(choose(b, hero, { slot, side }))
-      const target = side ? here + ' + ' + places[j + side] : here
+      const target = side ? here + ' + ' + laneName(b, j + side) : here
       return (
         target +
         ' · ' +
@@ -186,10 +192,11 @@ function FaceInfo({
       )
     }
     if (f.aim === 'side' && !chosen) {
-      const sides = [-1, 1].filter(
-        (n) => b.parts[j + n] && !b.parts[j + n].hidden,
+      const open = sides(b.parts, j, f)
+      return (
+        open.map(damage).join('  /  ') ||
+        (b.foes ? 'No creature beside you.' : 'No visible neighbor.')
       )
-      return sides.map(damage).join('  /  ') || 'No visible neighbor.'
     }
     return damage(chosen ? choice?.side : undefined)
   }
@@ -227,7 +234,7 @@ function FaceInfo({
             <h2>{f.name}</h2>
           </div>
         </div>
-        <p>{explanation(f)}</p>
+        <p>{explanation(f, !!b.foes)}</p>
         {summary && <b>{summary}</b>}
         <div className="recovery">
           <Icon id="rest" />
@@ -296,7 +303,7 @@ export function ActionStrip({
                 aria-label={
                   b.hp[h]
                     ? heroes[h] + ' action'
-                    : 'Empty action at ' + places[j]
+                    : 'Empty action at ' + laneName(b, j)
                 }
                 aria-description={
                   f && c
@@ -316,7 +323,7 @@ export function ActionStrip({
                 tap={() => pickHero(h)}
               >
                 {!b.hp[h] ? (
-                  '—'
+                  '·'
                 ) : f && c ? (
                   <>
                     <span className="symbol">
@@ -353,7 +360,14 @@ export function ActionStrip({
         >
           {kit[active].map((f, n) => {
             const cooldown = b.wait[active][n]
-            const hidden = isAttack(f) && b.parts[p.pos[active]].hidden
+            const here = b.parts[p.pos[active]]
+            const hidden = isAttack(f) && here.hidden
+            // A cleared lane leaves direct attacks with no target.
+            const empty =
+              isAttack(f) &&
+              here.empty &&
+              !(f.aim === 'side' && sides(b.parts, p.pos[active], f).length)
+            const blocked = hidden ? 'Hidden' : empty ? 'No foe' : ''
             const selected = b.plan.choices[active]?.slot === n
             return (
               <HoldButton
@@ -365,16 +379,14 @@ export function ActionStrip({
                 aria-description={
                   description(f) +
                   ' · ' +
-                  aimText(f) +
+                  aimText(f, !!b.foes) +
                   ' · ' +
                   (cooldown
                     ? 'Back in ' + cooldown
-                    : hidden
-                      ? 'Hidden'
-                      : 'Rest ' + f.rest) +
+                    : blocked || 'Rest ' + f.rest) +
                   ' · Hold for details'
                 }
-                aria-disabled={!!cooldown || hidden}
+                aria-disabled={!!cooldown || !!blocked}
                 inspect={() => inspect(active, n)}
                 tap={() => pickFace(f, n)}
               >
@@ -392,8 +404,8 @@ export function ActionStrip({
                     <>
                       <Icon id="rest" />T{b.turn + cooldown}
                     </>
-                  ) : hidden ? (
-                    'Hidden'
+                  ) : blocked ? (
+                    blocked
                   ) : (
                     <>
                       {f.guard ? (
