@@ -10,7 +10,7 @@ Use main for stable play, develop for integration, and codex and claude for prev
 - Creature rules and numbers live in src/foes.ts and src/skirmish.ts.
 
 ## For the final art
-Placeholder drawings are in src/Creatures.tsx. Replace `Sprite` (100 x 72 box, also used at 40 x 30 in the waiting row) and the `backdrop` drawing (360 x 220, the top 76 pixels sit under the header). Everything else in the scene is text and health bars.
+Requests 001 to 003 in art-requests/ cover the two creatures and the background. Placeholder drawings are in src/Creatures.tsx. Replace `Sprite` (100 x 72 box, also used at 40 x 30 in the waiting row) and the `backdrop` drawing (360 x 220, the top 76 pixels sit under the header). Everything else in the scene is text and health bars.
 
 ## Checks
 - 32 rule tests and the production build pass. The original 16 tests are unchanged.
