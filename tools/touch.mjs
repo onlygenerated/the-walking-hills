@@ -1,3 +1,4 @@
+import { touchDrag } from './drag.mjs'
 import { run } from './browser.mjs'
 import { plan } from './planner.mjs'
 import { commit, start, key } from '../src/run.ts'
@@ -55,18 +56,73 @@ await run(async (p, tap, snap) => {
   }
   await tap('Practice a turn')
   await photo('practice')
+  const drag = await touchDrag(p)
+  const forecast = () => p.locator('.giantHp b').innerText()
+  const formation = () =>
+    p
+      .locator('.hero')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+  const layout = () =>
+    p
+      .locator('.vista,.figure,.moves,.choices,footer')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
+  const baseline = await layout()
+  assert.equal(baseline.at(-1).bottom, 640)
+  assert.equal(await p.locator('.choices button').count(), 6)
   await tap('Pike')
+  await tap('Warden')
   await photo('selected')
+  assert.equal(
+    await p.locator('.hero.focus').getAttribute('aria-label'),
+    'Warden',
+  )
+  assert.deepEqual(await formation(), heroes)
+  assert.equal(await forecast(), '18')
+  assert.deepEqual(await layout(), baseline)
   await tap('Cinder')
   assert.match(await p.locator('.hint').innerText(), /locked/)
-  await tap('Warden')
+  await drag(2, 0)
+  await drag(0, 2)
+  assert.match(await p.locator('.hint').innerText(), /locked/)
+  await drag(0, 1, { cancel: true })
+  await drag(0, 1, { outside: true })
+  assert.deepEqual(await formation(), heroes)
+  assert(await p.getByRole('button', { name: 'Undo' }).isDisabled())
+  await drag(0, 1, {
+    inspect: async () => {
+      await p.locator('.hero.dropping').waitFor()
+      await snap('drag')
+    },
+  })
   await snap('swap')
-  assert.equal(await p.locator('.giantHp b').innerText(), '25')
+  assert.equal(await forecast(), '25')
+  assert.deepEqual(await formation(), [
+    'Warden',
+    'Pike',
+    'Cinder',
+    'Stitch',
+    'Caller',
+  ])
   await tap('Undo')
-  assert.equal(await p.locator('.giantHp b').innerText(), '18')
+  assert.equal(await forecast(), '18')
   await tap('Pike')
-  await tap('Stitch')
+  await tap('Jab')
+  assert.deepEqual(await layout(), baseline)
+  await tap('Cover')
+  await tap('Cancel')
+  await drag(0, 3)
+  await snap('dragged3')
+  assert.deepEqual(await formation(), [
+    'Stitch',
+    'Warden',
+    'Cinder',
+    'Pike',
+    'Caller',
+  ])
   await tap('Reset')
+  await snap('reset3')
+  assert.deepEqual(await layout(), baseline)
+  assert.equal(await forecast(), '18')
   await tap('Commit')
   await p.waitForSelector('.results')
   await photo('review')
@@ -101,7 +157,11 @@ await run(async (p, tap, snap) => {
   await tap('Skip resolution')
   await tap('Pike')
   await photo('cooldowns')
-  await tap('Close')
+  const gap = start(104)
+  gap.b.hp[1] = 0
+  await seed(gap)
+  await drag(0, 1)
+  assert.deepEqual((await get()).b.plan.order, [1, 0, 2, 3, 4])
   // Exercise a lethal partial plan, a full sweep and the defeat UI.
   const defeat = start(703)
   defeat.stage = 2
@@ -151,9 +211,7 @@ await run(async (p, tap, snap) => {
     const movers = b.plan.order.filter((h, i) => h !== suggest.order[i])
     if (movers.length) {
       const h = movers.find((h) => b.hp[h])
-      await tap(heroes[h])
-      const dest = suggest.order[b.plan.order.indexOf(h)]
-      await p.locator('.hero').nth(b.plan.order.indexOf(dest)).tap()
+      await drag(b.plan.order.indexOf(h), suggest.order.indexOf(h))
     }
     for (const [i, c] of suggest.choices.entries())
       if (c) {

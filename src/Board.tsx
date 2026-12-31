@@ -20,6 +20,7 @@ import {
   type Choice,
   type Part,
 } from './combat'
+import { useFormationDrag } from './useFormationDrag'
 import { Icon } from './Icon'
 
 type Props = {
@@ -62,27 +63,29 @@ export function Board({
   phase = 0,
   skip,
 }: Props) {
-  const [who, select] = useState<number | null>(null)
+  const [active, select] = useState(
+    () =>
+      b.plan.order.find((h) => b.hp[h] && !b.plan.choices[h]) ??
+      b.plan.order.find((h) => b.hp[h]) ??
+      0,
+  )
   const [pending, setPending] = useState<number | null>(null)
   const [note, tell] = useState('')
   const p = preview(b),
     order = b.plan.order,
     kit = kitFor(b.taken)
-  const picked = who !== null,
-    active = picked ? who : 0,
-    at = p.pos[active]
+  const at = p.pos[active]
   const face = p.faces[active],
     c = b.plan.choices[active]
   const waiting = pending !== null ? kit[active][pending] : null
   const ok = waiting ? targets(waiting, active, b, at) : []
   const compared = face ?? kit[active][0]
-  const known = picked && !waiting && isAttack(compared)
+  const known = !waiting && isAttack(compared)
   const invalid = p.errors.findIndex((x, i) => x && b.plan.choices[i])
   const count = heroes.filter((_, i) => b.hp[i] && !b.plan.choices[i]).length
   const lethal = p.hp.findIndex((v, i) => !v && b.hp[i])
   const held = p.locked.indexOf(true)
   function clear(msg = '') {
-    select(null)
     setPending(null)
     tell(msg)
   }
@@ -147,22 +150,19 @@ export function Board({
       if (!ok.includes(h)) return tell('Choose a highlighted hero.')
       return act(pending, { target: h })
     }
-    if (!picked) {
-      if (!b.hp[h]) return tell('Empty · select a mobile hero to move here.')
-      select(h)
-      tell('')
-      return
-    }
-    if (h === active) {
-      clear()
-      return
-    }
-    if (b.locked[active] || b.locked[h])
+    if (!b.hp[h]) return tell('Empty · drag a hero here to move.')
+    select(h)
+    clear()
+  }
+  const { team, drag, bind } = useFormationDrag(tapHero, moveHero)
+  function moveHero(from: number, h: number) {
+    if (waiting || !b.hp[from] || phase) return
+    if (b.locked[from] || b.locked[h])
       return tell(
-        heroes[b.locked[active] ? active : h] +
-          ' is locked here until next turn.',
+        heroes[b.locked[from] ? from : h] + ' is locked here until next turn.',
       )
-    const s = swap(b, active, h),
+    select(from)
+    const s = swap(b, from, h),
       q = preview(s),
       d = q.total - p.total
     const stuck = q.locked.indexOf(true)
@@ -170,9 +170,9 @@ export function Board({
       s,
       (d > 0 ? '+' + d : d < 0 ? String(d) : 'Same') +
         ' damage · ' +
-        heroes[active] +
+        heroes[from] +
         ' at ' +
-        q.hp[active] +
+        q.hp[from] +
         ' HP' +
         (stuck >= 0 ? ' · ' + heroes[stuck] + ' locks' : ''),
     )
@@ -214,28 +214,19 @@ export function Board({
               ? 'tap an ally to boost'
               : 'tap a recipient')
       )
-    if (picked) {
-      if (b.locked[active])
-        return heroes[active] + ' is locked now · choose a face'
-      if (known && !face)
-        return compared.name + ' damage above · tap a hero to swap'
-      if (known) return heroes[active] + '’s damage above · tap a hero to swap'
-      return heroes[active] + ' · tap another hero to swap or pick a face'
-    }
+    if (b.locked[active])
+      return heroes[active] + ' is locked now · choose a face'
     if (!p.left) return 'Giant falls first · all incoming hits canceled'
     if (lethal >= 0) return heroes[lethal] + ' will fall · heal, shield or move'
-    if (count) return count + ' to plan · tap a hero, then a face or a swap'
+    if (count || (practice && !b.history.length))
+      return heroes[active] + ' · tap an action or drag a hero to move'
     if (held >= 0)
       return p.total + ' damage · ' + heroes[held] + ' locked next turn'
     return p.total + ' damage · everyone survives'
   }
   const old = b.history.at(-1)
   return (
-    <div
-      className={
-        'board stage' + stage + (picked ? ' selected' : '') + ' step' + phase
-      }
-    >
+    <div className={'board stage' + stage + ' step' + phase}>
       <header>
         <button className="square" aria-label="Menu" onClick={menu}>
           <Icon id="menu" />
@@ -261,27 +252,30 @@ export function Board({
         </button>
         <button
           className="giantHp"
+          aria-label={`Longbarrow health, ${b.giant} of ${b.max} HP, ${p.left} after attacks`}
           onClick={() =>
             tell(
-              p.total +
-                ' planned damage · ' +
-                b.giant +
-                ' of ' +
-                b.max +
-                ' HP remaining',
+              b.giant +
+                ' HP now · ' +
+                p.total +
+                ' damage · ' +
+                p.left +
+                ' left',
             )
           }
         >
-          {b.giant}
-          <Icon id="arrow" />
-          <b>{p.left}</b>
-          <small>HP</small>
+          <span className="bossBar">
+            <i style={{ width: (b.giant / b.max) * 100 + '%' }} />
+            <span
+              className="remaining"
+              style={{ width: (p.left / b.max) * 100 + '%' }}
+            />
+            <span className="hpText">
+              <b>{p.left}</b> / {b.max} HP
+            </span>
+          </span>
         </button>
       </header>
-      <div className="bossBar">
-        <i style={{ width: (b.giant / b.max) * 100 + '%' }} />
-        <b style={{ width: (p.left / b.max) * 100 + '%' }} />
-      </div>
       <button
         className="vista"
         aria-label="Inspect posture"
@@ -376,37 +370,52 @@ export function Board({
           )
         })}
       </div>
-      {picked && (
-        <div className="row compare">
-          {order.map((h, j) => {
-            const second = b.parts[j + (c?.side ?? 0)]
-            const no =
-              b.parts[j].hidden ||
-              (compared.aim === 'side' && (!second || second.hidden))
-            return (
-              <span key={j} className={b.locked[h] || no ? 'dim' : ''}>
-                {b.locked[h] ? (
-                  <Icon id="lock" />
-                ) : known && !no ? (
-                  <Icon id={compared.effect} />
-                ) : null}
-                {known
-                  ? no
+      <div className="row compare">
+        {order.map((h, j) => {
+          const second = b.parts[j + (c?.side ?? 0)]
+          const no =
+            b.parts[j].hidden ||
+            (compared.aim === 'side' && (!second || second.hidden))
+          const receiving =
+            c?.target === h ||
+            compared.aim === 'all' ||
+            (active === h && ['pair', 'self'].includes(compared.aim))
+          const eligible =
+            waiting?.aim === 'side'
+              ? Math.abs(j - at) === 1 && !b.parts[j].hidden
+              : ok.includes(h)
+          return (
+            <span key={j} className={known && (b.locked[h] || no) ? 'dim' : ''}>
+              {waiting ? (
+                eligible ? (
+                  'Tap'
+                ) : (
+                  '·'
+                )
+              ) : known ? (
+                <>
+                  {b.locked[h] ? (
+                    <Icon id="lock" />
+                  ) : (
+                    !no && <Icon id={compared.effect} />
+                  )}
+                  {no
                     ? '—'
-                    : attack(b.parts, j, compared, p.boost[active], c?.side)
-                  : waiting
-                    ? '·'
-                    : h === active
-                      ? 'Here'
-                      : b.locked[h]
-                        ? 'Held'
-                        : 'Swap'}
-              </span>
-            )
-          })}
-        </div>
-      )}
-      <div className="row team">
+                    : attack(b.parts, j, compared, p.boost[active], c?.side)}
+                </>
+              ) : receiving && b.hp[h] && !p.errors[active] ? (
+                <>
+                  <Icon id={compared.effect} />
+                  {compared.power}
+                </>
+              ) : (
+                '·'
+              )}
+            </span>
+          )
+        })}
+      </div>
+      <div className="row team" ref={team}>
         {order.map((h, j) => {
           const eligible =
             waiting &&
@@ -445,16 +454,29 @@ export function Board({
               className={
                 'hero ' +
                 (eligible ? 'target ' : '') +
-                (who === h ? 'focus ' : '') +
+                (active === h ? 'focus ' : '') +
+                (drag?.from === h ? 'lifting ' : '') +
+                (drag?.over === h && drag.from !== h
+                  ? b.locked[h]
+                    ? 'blocked '
+                    : 'dropping '
+                  : '') +
                 (!v ? 'fallen' : '')
               }
-              onClick={() => tapHero(h)}
+              aria-pressed={active === h}
+              {...bind(h, !!b.hp[h] && !waiting && !phase && !b.locked[h])}
             >
               {b.hp[h] ? (
                 <>
                   <div
                     className="figure"
-                    style={{ backgroundPositionX: h * 25 + '%' }}
+                    style={{
+                      backgroundPositionX: h * 25 + '%',
+                      transform:
+                        drag?.from === h
+                          ? `translate(${drag.dx}px, ${drag.dy - 12}px)`
+                          : undefined,
+                    }}
                   >
                     {!!delta && <em key={phase}>{delta}</em>}
                   </div>
@@ -504,9 +526,10 @@ export function Board({
           return (
             <button
               key={h}
+              data-hero={h}
               className={
                 (choice && p.errors[h] ? 'bad ' : '') +
-                (who === h ? 'focus' : '')
+                (active === h ? 'focus' : '')
               }
               onClick={() => {
                 if (waiting) return tapHero(h)
@@ -557,55 +580,62 @@ export function Board({
         })}
       </div>
       <div className="hint" role="status">
-        {phase
-          ? hint()
-          : note ||
-            (!waiting && invalid >= 0
-              ? heroes[invalid] + ' · ' + p.errors[invalid]
-              : hint())}
+        {drag
+          ? drag.over == null || drag.over === drag.from
+            ? 'Drop on a hero or empty place'
+            : b.locked[drag.over]
+              ? heroes[drag.over] + ' is locked here'
+              : heroes[drag.from] +
+                ' to ' +
+                places[p.pos[drag.over]] +
+                (b.hp[drag.over] ? ' · swap with ' + heroes[drag.over] : '')
+          : phase
+            ? hint()
+            : note ||
+              (!waiting && invalid >= 0
+                ? heroes[invalid] + ' · ' + p.errors[invalid]
+                : hint())}
       </div>
-      {picked && (
-        <div className="choices">
-          {kit[active].map((f, n) => {
-            const cooldown = b.wait[active][n],
-              off = cooldown > 0 || (isAttack(f) && b.parts[at].hidden)
-            return (
-              <button
-                key={n}
-                aria-label={f.name}
-                aria-description={
-                  description(f) +
-                  ' · ' +
-                  (cooldown ? 'Back in ' + cooldown : rest(f.rest))
-                }
-                aria-disabled={off}
-                className={
-                  pending === n || (!waiting && c?.slot === n) ? 'chosen' : ''
-                }
-                onClick={() => chooseFace(f, n)}
-              >
-                <strong>
-                  {c?.slot === n && <Icon id="check" />}
-                  {f.name}
-                  {f.rest > 0 && (
-                    <small>
-                      <Icon id="rest" />
-                      {cooldown || f.rest}
-                    </small>
-                  )}
-                </strong>
-                <span>
-                  {cooldown
-                    ? 'Back T' + (b.turn + cooldown)
-                    : off
-                      ? 'Hidden'
-                      : description(f)}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <div className="choices" inert={!!phase}>
+        {kit[active].map((f, n) => {
+          const cooldown = b.wait[active][n],
+            off = cooldown > 0 || (isAttack(f) && b.parts[at].hidden)
+          return (
+            <button
+              key={n}
+              aria-label={f.name}
+              aria-description={
+                description(f) +
+                ' · ' +
+                (cooldown ? 'Back in ' + cooldown : rest(f.rest))
+              }
+              aria-disabled={off}
+              className={
+                pending === n || (!waiting && c?.slot === n) ? 'chosen' : ''
+              }
+              onClick={() => chooseFace(f, n)}
+            >
+              <strong>
+                {c?.slot === n && <Icon id="check" />}
+                {f.name}
+                {f.rest > 0 && (
+                  <small>
+                    <Icon id="rest" />
+                    {cooldown || f.rest}
+                  </small>
+                )}
+              </strong>
+              <span>
+                {cooldown
+                  ? 'Back T' + (b.turn + cooldown)
+                  : off
+                    ? 'Hidden'
+                    : description(f)}
+              </span>
+            </button>
+          )
+        })}
+      </div>
       <footer>
         <button
           disabled={!old}
@@ -621,10 +651,10 @@ export function Board({
           <Icon id="reset" />
           Reset
         </button>
-        {picked ? (
+        {waiting ? (
           <button className="go" onClick={() => clear()}>
             <Icon id="close" />
-            Close
+            Cancel
           </button>
         ) : (
           <button className="go" disabled={!p.valid} onClick={commit}>

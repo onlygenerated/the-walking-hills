@@ -1,3 +1,4 @@
+import { touchDrag } from './drag.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -25,7 +26,8 @@ try {
   await tap('Practice a turn')
   await tap('Pike')
   await tap('Warden')
-  assert.equal(await p.locator('.giantHp b').innerText(), '25')
+  const drag = await touchDrag(p)
+  assert.equal(await p.locator('.giantHp b').innerText(), '18')
   for (const [width, height] of [
     [320, 568],
     [360, 640],
@@ -34,7 +36,11 @@ try {
   ]) {
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(600)
+    await drag(0, 1)
+    assert.equal(await p.locator('.giantHp b').innerText(), '25')
     await snap('offline-' + width)
+    await tap('Undo')
+    assert.equal(await p.locator('.giantHp b').innerText(), '18')
     const rect = await p.locator('main').boundingBox()
     console.log(width, rect)
     assert(rect.width <= width + 0.1 && rect.height <= height + 0.1)

@@ -32,13 +32,13 @@ const guides = [
   [
     'Plan the crossing',
     'Pick one face for each standing hero.',
-    'Tap a hero, then a different hero to swap. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.',
+    'Tap a hero to see their actions. Drag a hero onto another hero or an empty place to move. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.',
     'Tap a face to choose it. A sandglass counts full turns of rest after use. Pick a hero again to revise. Undo steps back once. Reset restores the opening plan.',
   ],
   [
     'Read the forecast',
-    'The arrow leads to your future HP.',
-    'When an attacker is selected, the gold row compares their strike at each place. Two-place attacks keep the chosen direction. Tap the action below a hero to inspect it.',
+    'The striped part is planned damage.',
+    'The bar shows the giant’s HP after your attacks, out of its maximum. Tap it for current HP. The gold row compares the selected attack at each place.',
     'Shields protect this turn only. NEXT means a blow will lock the hero next turn. Block all damage to prevent it. A lethal strike cancels every incoming hit.',
   ],
   [
@@ -51,7 +51,7 @@ const guides = [
     'Three encounters',
     'One journey through a living landscape.',
     'Finish all three fights to reach the shelter. Between fights choose a permanent improvement for this run. Everyone recovers, even fallen heroes.',
-    'The run is saved after each edit on this device. The practice turn is separate. Try swapping Pike with Warden to see who pays for the opening.',
+    'The run is saved after each edit on this device. The practice turn is separate. Try dragging Pike onto Warden to see who pays for the opening.',
   ],
 ]
 function Guide({ leave }: { leave: () => void }) {

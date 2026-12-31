@@ -2,9 +2,15 @@
 
 ## What was tested
 
-The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked practice, locks, swaps, undo, reset, six faces, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run tapped the UI for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
+The production build passed TypeScript and 16 automated rule tests. A Playwright run used touch input at 360 × 640. It checked practice, locks, swaps, undo, reset, six faces, healing, adjacent attacks, cooldowns, refreshing an edited plan, the menu, forced defeat, a crowded five-hit forecast, both upgrade screens, victory and replay. The full seed 101 run used taps and drags for every plan, comparing saved state and forecast to the engine after each commit. It finished in **6 / 8 / 8 turns**. The planner provided the decisions. This is a browser regression check, not a human difficulty study.
 
 The portable file was also exercised in offline Chromium, with size checks at 320 × 568, 360 × 640, 390 × 844 and 1280 × 800. Physical phones, iOS Safari and human listening tests remain unverified. At widths below 360 the entire board scales down, including touch targets.
+
+### Drag controls and fixed layout
+
+- In practice, tapping Pike and Warden kept the party in place and left the giant at 18 projected HP. Dragging Pike onto Warden changed the forecast to 25. Undo restored 18. A fast drag from Pike to Stitch followed by Reset restored both order and choices.
+- Tested canceled drags, drops outside the party, locked heroes in both directions, moving into an empty place, targeting support abilities and canceling a pending target. The giant, heroes, chosen actions and six action buttons kept their positions when selecting another hero or changing a strike.
+- The standalone bundle passed touch drag and undo at all four viewport sizes above. A desktop mouse check covered tap selection, drag, a locked hero, undo, the health breakdown and healing. These offline checks served the HTML through a local Playwright route because the managed Chromium browser blocks direct file URLs.
 
 ## Balance
 
