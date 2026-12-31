@@ -1,6 +1,6 @@
 # 003 · Glowcap Hollow background
 
-Status: todo
+Status: draft
 
 ## Subject
 A forest hollow at dusk with tall trunks at the left and right edges, ferns, a few small lights in the air and open, level ground across the bottom third. No creatures, people or giant.
