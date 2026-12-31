@@ -1,0 +1,23 @@
+header span{font-size:16px;text-transform:uppercase;letter-spacing:1.25px;border-left:1px solid #f5c97966;padding-left:10px}
+header em{background:linear-gradient(to right,#d66340 var(--left),transparent var(--left)),repeating-linear-gradient(-55deg,#99523e 0px 3px,#5a3e32 3px 6px)}
+.scene{height:120px;background:url('art/postures.png') no-repeat 50% 0% / 360px auto}
+.Sweep .scene{background-position:50% 50%}
+.Curl .scene{background-position:50% 100%}
+.ridge .place{height:99px;padding-top:0}
+.ridge .state{height:23px;font:bold 13px/23px var(--label);letter-spacing:.45px;display:flex;gap:2px;align-items:center;justify-content:center;color:#4e5748;text-transform:uppercase;background:#dfd4b6;box-shadow:inset 1px 0 #191d1926}
+.state svg{height:14px;width:14px}
+.ridge .Exposed .state{background:#ffcb54;color:#392d1f;position:relative}
+.ridge .Exposed .state:before{content:"";position:absolute;left:calc(50% - 6px);top:-6px;border:6px solid transparent;border-bottom-color:#ffcb54;border-top:0}
+.ridge .Hidden .state{background:#383f3c;color:#fff2cf}
+.ridge .Guarded .state{background:#2d5159;color:#fff6dc;letter-spacing:0}
+.ridge .Hidden .place{background:repeating-linear-gradient(135deg,#d9cdb2 0 4px,#e2d7bf 4px 8px)}
+.ridge .place strong{padding-top:6px}
+.ridge .place .weapon{font-size:16px;line-height:20px}
+.ridge .Hidden .weapon{color:#514936}
+.ridge .Guarded .weapon{color:#953823}
+.ridge .threat.quiet{color:#60664f}
+.ridge .lock.Blocked{background:#22595a}
+.gain{background:linear-gradient(to right,var(--teal) var(--before),#67923e var(--before) var(--after),#d1bea0 var(--after))}
+.ridge .summary{height:119px;padding:10px 12px 6px}
+.ridge .summary strong{margin:6px 0 5px}
+.ridge .summary>div:not(.eyebrow){line-height:21px;font-size:13px}
