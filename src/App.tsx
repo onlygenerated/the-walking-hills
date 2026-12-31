@@ -33,7 +33,7 @@ const guides = [
     'Plan the crossing',
     'Pick one face for each standing hero.',
     'Tap a hero to see their actions. Drag a hero onto another hero or an empty place to move. A lock marked NOW holds that hero in place. They can still act. A fallen hero leaves an empty place.',
-    'Tap a face to choose it. A sandglass counts full turns of rest after use. Pick a hero again to revise. Undo steps back once. Reset restores the opening plan.',
+    'Pick a face in the middle. The move appears above your hero. A sandglass counts full turns of rest after use. Pick a hero again to revise. Undo steps back once. Reset restores the opening plan.',
   ],
   [
     'Read the forecast',

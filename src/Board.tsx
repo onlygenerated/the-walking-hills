@@ -338,7 +338,9 @@ export function Board({
           return (
             <button
               key={j}
-              className={r.hidden ? 'hidden' : ''}
+              className={
+                (r.hidden ? 'hidden ' : '') + (active === h ? 'facing' : '')
+              }
               onClick={() =>
                 waiting?.aim === 'side' ? tapHero(h) : inspect(j)
               }
@@ -385,10 +387,20 @@ export function Board({
               ? Math.abs(j - at) === 1 && !b.parts[j].hidden
               : ok.includes(h)
           return (
-            <span key={j} className={known && (b.locked[h] || no) ? 'dim' : ''}>
+            <span
+              key={j}
+              className={
+                (known && (b.locked[h] || no) ? 'dim ' : '') +
+                (active === h ? 'facing' : '')
+              }
+            >
               {waiting ? (
                 eligible ? (
-                  'Tap'
+                  waiting.aim === 'side' ? (
+                    'Strike'
+                  ) : (
+                    heroes[h]
+                  )
                 ) : (
                   '·'
                 )
@@ -412,6 +424,111 @@ export function Board({
                 '·'
               )}
             </span>
+          )
+        })}
+      </div>
+      <div
+        className="choices"
+        role="group"
+        aria-label={heroes[active] + ' actions'}
+        inert={!!phase}
+      >
+        {kit[active].map((f, n) => {
+          const cooldown = b.wait[active][n],
+            off = cooldown > 0 || (isAttack(f) && b.parts[at].hidden)
+          return (
+            <button
+              key={n}
+              aria-label={f.name}
+              aria-description={
+                description(f) +
+                ' · ' +
+                (cooldown ? 'Back in ' + cooldown : rest(f.rest))
+              }
+              aria-disabled={off}
+              className={
+                pending === n || (!waiting && c?.slot === n) ? 'chosen' : ''
+              }
+              onClick={() => chooseFace(f, n)}
+            >
+              <strong>
+                {c?.slot === n && <Icon id="check" />}
+                {f.name}
+                {f.rest > 0 && (
+                  <small>
+                    <Icon id="rest" />
+                    {cooldown || f.rest}
+                  </small>
+                )}
+              </strong>
+              <span>
+                {cooldown
+                  ? 'Back T' + (b.turn + cooldown)
+                  : off
+                    ? 'Hidden'
+                    : description(f)}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="row moves">
+        {order.map((h) => {
+          const f = p.faces[h],
+            choice = b.plan.choices[h]
+          return (
+            <button
+              key={h}
+              data-hero={h}
+              className={
+                (choice && p.errors[h] ? 'bad ' : '') +
+                (active === h ? 'focus' : '')
+              }
+              onClick={() => {
+                if (waiting) return tapHero(h)
+                if (!b.hp[h]) return tapHero(h)
+                select(h)
+                setPending(null)
+                tell(
+                  p.errors[h] && choice
+                    ? p.errors[h]
+                    : f && choice
+                      ? f.name +
+                        ' · ' +
+                        description(f) +
+                        ' ' +
+                        recipient(f, choice) +
+                        ' · ' +
+                        rest(f.rest)
+                      : '',
+                )
+              }}
+            >
+              {!b.hp[h] ? (
+                '—'
+              ) : f && choice ? (
+                <>
+                  <span>
+                    {f.effect} {f.power}
+                    {f.aim === 'side' ? recipient(f, choice) : ''}
+                  </span>
+                  <b>
+                    {p.errors[h] ? (
+                      'Revise'
+                    ) : isAttack(f) ? (
+                      <>
+                        <Icon id={f.effect} />
+                        {p.damage[h]} dmg
+                      </>
+                    ) : (
+                      recipient(f, choice)
+                    )}
+                  </b>
+                </>
+              ) : (
+                <span className="add">+ Pick</span>
+              )}
+            </button>
           )
         })}
       </div>
@@ -519,66 +636,6 @@ export function Board({
           )
         })}
       </div>
-      <div className="row moves">
-        {order.map((h) => {
-          const f = p.faces[h],
-            choice = b.plan.choices[h]
-          return (
-            <button
-              key={h}
-              data-hero={h}
-              className={
-                (choice && p.errors[h] ? 'bad ' : '') +
-                (active === h ? 'focus' : '')
-              }
-              onClick={() => {
-                if (waiting) return tapHero(h)
-                if (!b.hp[h]) return tapHero(h)
-                select(h)
-                setPending(null)
-                tell(
-                  p.errors[h] && choice
-                    ? p.errors[h]
-                    : f && choice
-                      ? f.name +
-                        ' · ' +
-                        description(f) +
-                        ' ' +
-                        recipient(f, choice) +
-                        ' · ' +
-                        rest(f.rest)
-                      : '',
-                )
-              }}
-            >
-              {!b.hp[h] ? (
-                '—'
-              ) : f && choice ? (
-                <>
-                  <span>
-                    {f.effect} {f.power}
-                    {f.aim === 'side' ? recipient(f, choice) : ''}
-                  </span>
-                  <b>
-                    {p.errors[h] ? (
-                      'Revise'
-                    ) : isAttack(f) ? (
-                      <>
-                        <Icon id={f.effect} />
-                        {p.damage[h]} dmg
-                      </>
-                    ) : (
-                      recipient(f, choice)
-                    )}
-                  </b>
-                </>
-              ) : (
-                <span className="add">+ Pick</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
       <div className="hint" role="status">
         {drag
           ? drag.over == null || drag.over === drag.from
@@ -595,46 +652,6 @@ export function Board({
               (!waiting && invalid >= 0
                 ? heroes[invalid] + ' · ' + p.errors[invalid]
                 : hint())}
-      </div>
-      <div className="choices" inert={!!phase}>
-        {kit[active].map((f, n) => {
-          const cooldown = b.wait[active][n],
-            off = cooldown > 0 || (isAttack(f) && b.parts[at].hidden)
-          return (
-            <button
-              key={n}
-              aria-label={f.name}
-              aria-description={
-                description(f) +
-                ' · ' +
-                (cooldown ? 'Back in ' + cooldown : rest(f.rest))
-              }
-              aria-disabled={off}
-              className={
-                pending === n || (!waiting && c?.slot === n) ? 'chosen' : ''
-              }
-              onClick={() => chooseFace(f, n)}
-            >
-              <strong>
-                {c?.slot === n && <Icon id="check" />}
-                {f.name}
-                {f.rest > 0 && (
-                  <small>
-                    <Icon id="rest" />
-                    {cooldown || f.rest}
-                  </small>
-                )}
-              </strong>
-              <span>
-                {cooldown
-                  ? 'Back T' + (b.turn + cooldown)
-                  : off
-                    ? 'Hidden'
-                    : description(f)}
-              </span>
-            </button>
-          )
-        })}
       </div>
       <footer>
         <button

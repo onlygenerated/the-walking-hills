@@ -20,3 +20,5 @@ Game verified and packaged. See README.md, PLAYTEST.md and docs for results. Add
 - [x] Separate follow-up studies completed after packaging the game. Open review/scale/Art-review.html to compare The Weather Office, Lantern Tide and Fault Lines. Verified all views at 360 and 1200 pixels in Chromium. Each includes a full turn, selected Pike, a storefront tile and full-size art. The game retains the field-guide progression.
 
 - [x] Playtest revision. Heroes move only by drag. A steady board keeps small portraits and six actions visible. The notched bar shows forecast HP and stripes for planned damage. Production build and 16 tests passed. Seed 101 completed via touch in 6, 8 and 8 turns. Standalone offline and mouse checks passed. See PLAYTEST.md.
+
+- [x] Moved the action buttons between the party and the giant, with planned moves above each hero. Highlighted the matching body part. Checked alignment on the full 6/8/8 touch replay. All 16 rule tests, offline viewport checks and desktop mouse checks passed.

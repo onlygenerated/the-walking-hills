@@ -67,6 +67,23 @@ await run(async (p, tap, snap) => {
       .locator('.vista,.figure,.moves,.choices,footer')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
   const baseline = await layout()
+  const lanes = await p.evaluate(() =>
+    ['.parts', '.compare', '.choices', '.moves', '.team'].map((selector) => {
+      const rect = document.querySelector(selector).getBoundingClientRect()
+      return [rect.top, rect.bottom]
+    }),
+  )
+  for (let i = 1; i < lanes.length; i++)
+    assert.equal(lanes[i - 1][1], lanes[i][0])
+  const aligned = () =>
+    p.evaluate(() => {
+      const left = (selector) =>
+        document.querySelector(selector).getBoundingClientRect().left
+      return ['.parts .facing', '.compare .facing', '.moves .focus'].every(
+        (selector) => left(selector) === left('.hero.focus'),
+      )
+    })
+  assert(await aligned())
   assert.equal(baseline.at(-1).bottom, 640)
   assert.equal(await p.locator('.choices button').count(), 6)
   await tap('Pike')
@@ -95,6 +112,7 @@ await run(async (p, tap, snap) => {
     },
   })
   await snap('swap')
+  assert(await aligned())
   assert.equal(await forecast(), '25')
   assert.deepEqual(await formation(), [
     'Warden',
@@ -233,6 +251,7 @@ await run(async (p, tap, snap) => {
       preview(ready.b).left,
     )
     await check('ready')
+    assert(await aligned())
     await tap('Commit')
     await p.locator('.skip').waitFor({ state: 'detached' })
     assert.deepEqual(await get(), JSON.parse(JSON.stringify(expected)))

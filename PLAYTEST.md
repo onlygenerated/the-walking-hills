@@ -8,6 +8,7 @@ The portable file was also exercised in offline Chromium, with size checks at 32
 
 ### Drag controls and fixed layout
 
+- The layout check verifies the order of the giant’s parts, damage comparison, six action buttons, planned moves and heroes. It compares the selected hero’s column with the highlighted body part, damage and move after a drag and before every turn is committed.
 - In practice, tapping Pike and Warden kept the party in place and left the giant at 18 projected HP. Dragging Pike onto Warden changed the forecast to 25. Undo restored 18. A fast drag from Pike to Stitch followed by Reset restored both order and choices.
 - Tested canceled drags, drops outside the party, locked heroes in both directions, moving into an empty place, targeting support abilities and canceling a pending target. The giant, heroes, chosen actions and six action buttons kept their positions when selecting another hero or changing a strike.
 - The standalone bundle passed touch drag and undo at all four viewport sizes above. A desktop mouse check covered tap selection, drag, a locked hero, undo, the health breakdown and healing. These offline checks served the HTML through a local Playwright route because the managed Chromium browser blocks direct file URLs.

@@ -453,6 +453,18 @@ footer button {
   border-right: 1px solid #60452b50;
   font-size: 17px;
 }
+.parts .facing {
+  box-shadow:
+    inset 2px 0 #b57723,
+    inset -2px 0 #b57723,
+    inset 0 2px #b57723;
+}
+.compare .facing {
+  box-shadow:
+    inset 2px 0 #b57723,
+    inset -2px 0 #b57723,
+    inset 0 -2px #b57723;
+}
 .compare .dim {
   background: #d3c3a2;
 }
