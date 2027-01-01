@@ -3,8 +3,8 @@ The three-fight journey and two skirmishes, Hollow's Edge and Glowcap Hollow, ar
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
-## Who does the screens
-Codex now owns screens and wording, and Claude Code owns rules, balance and tests. See "Who does what" in AGENTS.md. Screen requests share the art queue; 004 asks for skirmish creatures that read without sentences. Docs only, so no checks were run.
+## Creature cards
+Request 004 uses Draft A. Tap a creature or its lane for stats. The eye shows spare damage against nerve, gold chevrons mean flight and a down arrow marks an arrival. Keep the boar forecast from PR #10 when reconciling the shared screen and touch checks.
 
 ## Latest change, on claude
 - Creatures take a stance each round and can be scared off by spare damage. DECISIONS.md has the rules, src/foes.ts the numbers.

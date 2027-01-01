@@ -6,6 +6,7 @@ import { habits } from './skirmish.mjs'
 import { startSkirmish, fightKey, fights } from '../src/skirmish.ts'
 import { commit, start, key } from '../src/run.ts'
 import { preview } from '../src/combat.ts'
+import { kinds } from '../src/foes.ts'
 import { heroes, kits } from '../src/faces.ts'
 
 await run(async (p, tap, snap) => {
@@ -67,10 +68,30 @@ await run(async (p, tap, snap) => {
     await p.locator('.heading strong').evaluate((el) => el.clientHeight),
     22,
   )
-  await p.locator('.foe').first().tap()
-  assert.match(await hint(), /runs at \d/)
-  await p.locator('.waiting').tap()
-  assert.match(await hint(), /^Waiting/)
+  const initial = (await get()).b
+  assert.equal(await p.locator('.nerve').count(), 0)
+  async function inspectCreature(button, id, waiting) {
+    const foe = initial.foes[id]
+    const { name, nerve } = kinds[foe.kind]
+    assert.match(
+      await button.getAttribute('aria-description'),
+      new RegExp('runs at ' + nerve),
+    )
+    await button.tap()
+    const card = p.locator('.creatureCard')
+    const values = await card.locator('b').allTextContents()
+    assert.deepEqual(values, [
+      foe.tough ? foe.tough + ' 1x' : foe.weak + ' 2x',
+      String(foe.hit),
+      ...(foe.burst ? [String(foe.burst)] : []),
+      String(nerve),
+    ])
+    assert.ok((await card.innerText()).includes(name))
+    assert.equal((await hint()).startsWith('Waiting'), waiting)
+    await photo(waiting ? 'waiting-card' : 'front-card')
+  }
+  await inspectCreature(p.locator('.foe').first(), initial.front[0], false)
+  await inspectCreature(p.locator('.waiting'), initial.queue[0], true)
   await tap('Menu')
   await photo('menu')
   await tap('Field notes')
@@ -136,8 +157,24 @@ await run(async (p, tap, snap) => {
         )
       // Anyone who will run says so before the player commits.
       const runs = f.foes.filter((x, id) => x.fled && !b.foes[id].fled).length
-      if (f.left)
-        assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
+      assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
+      const expected = new Map()
+      for (const { id, spare, nerve } of f.scares) {
+        if (!expected.has(id) || spare > expected.get(id).spare)
+          expected.set(id, { spare, nerve })
+      }
+      assert.deepEqual(
+        (await p.locator('.nerve').allTextContents()).sort(),
+        [...expected.values()]
+          .map(({ spare, nerve }) => spare + '/' + nerve)
+          .sort(),
+      )
+      assert.equal(
+        await p.locator('.waiting.enters .enterMark').count(),
+        b.queue.filter((id) => f.left && f.next?.field.front.includes(id))
+          .length,
+      )
+
       scared += runs
       await photo(name + b.turn + '-ready')
       await tap('Commit')
