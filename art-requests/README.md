@@ -1,6 +1,6 @@
-# Art requests
+# Art and screen requests
 
-One file per request. Claude Code writes them and Codex makes the art: a cheap draft first, then one final once Phil has picked a look. See [AGENTS.md](../AGENTS.md#art-requests) for the short version.
+One file per request. Claude Code writes them and Codex does them: a cheap draft first, then one final once Phil has picked a look. Art and screen requests share one queue, so "do the next art request" covers both. See [AGENTS.md](../AGENTS.md#art-and-screen-requests) for the short version.
 
 - **Name:** `NNN-short-name.md`, such as `001-title-banner.md`. Take the next free number. Numbers are never reused or changed.
 - **Order:** the lowest number goes first.
@@ -12,9 +12,9 @@ One file per request. Claude Code writes them and Codex makes the art: a cheap d
 | Status | Meaning | What "do the next art request" does |
 | --- | --- | --- |
 | `todo` | Not started. | Makes the draft sheet, then stops. |
-| `draft` | A draft sheet is waiting for Phil's choice. | Says a draft is waiting, names the request and the sheet, and stops. |
+| `draft` | A draft is waiting for Phil's choice. | Says a draft is waiting, names the request and the sheet, and stops. |
 | `picked B` | Phil chose look B, and the final is not delivered. | Makes the final from look B. |
-| `done` | The art is delivered. | Moves to the next number. |
+| `done` | The art or screen is delivered. | Moves to the next number. |
 
 A waiting draft holds the queue, so no later request starts until Phil has chosen. Phil can still ask for a request by number.
 
@@ -24,9 +24,19 @@ To list what is not finished:
 grep '^Status: \(todo\|draft\|picked\)' art-requests/[0-9]*.md
 ```
 
+## Screen requests
+
+A screen request covers how the game looks and reads: layout, labels, icons, wording. Start it from [SCREEN-TEMPLATE.md](SCREEN-TEMPLATE.md). It has `Type: screen` under its status and follows the same numbers and statuses, with these differences.
+
+1. **Draft.** Build a quick working version on `codex` and take a screenshot of it at 360 × 640. Do not generate an image. Save the screenshot as `art-requests/drafts/NNN-short-name.png`, label it A (B for a second option, only if it is worth building), set `Status: draft`, commit and push to `codex`, and show it to Phil. A draft needs no tests or HANDOFF.md update.
+2. **Phil picks.** Stop there until Phil approves. Then set `Status: picked A` (or the letter Phil named).
+3. **Finish.** Complete the screen, update the tests that read it, run `npm test`, `npm run build` and `npm run touch`, then set `Status: done` and open a PR into `develop`.
+
+Codex may change screen code and the tests that read the screen. Fight rules, creature behavior and balance stay with Claude Code. If a screen needs a value the code does not have, say so and do not change the rules.
+
 ## Spending less
 
-Making images uses far more of Codex's allowance than other work, so make as few and as small as the job allows.
+These rules are for art requests. Making images uses far more of Codex's allowance than other work, so make as few and as small as the job allows.
 
 1. **Draft first.** Make one small, low-quality sheet with 3 or 4 looks side by side, labelled A, B, C and D. It is one image, never a separate image per look. Save it as `art-requests/drafts/NNN-short-name.png`, set `Status: draft`, commit and push to `codex`, and show it to Phil.
 2. **Phil picks.** Stop after the draft. Do not start the final until Phil names a look. When Phil does, change the status to `picked` and the letter.
@@ -37,4 +47,4 @@ Making images uses far more of Codex's allowance than other work, so make as few
 
 The image tool may not follow a size or quality request exactly. Check the size of each file it returns, and do not make a new image only to get a smaller draft.
 
-Start each request from [TEMPLATE.md](TEMPLATE.md).
+Start each art request from [TEMPLATE.md](TEMPLATE.md).
