@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { audio as enableSound, tapSound, cue } from './sound'
 import { Board } from './Board'
 import { Icon } from './Icon'
-import { cover, finale, scenes } from './assets'
+import { cover, finale, hollowStyle, scenes } from './assets'
 import { key, chapters, start, commit, upgrade, type Run } from './run'
 import { heroes, kits, upgrades, description, type Face } from './faces'
 import { preview, type Battle } from './combat'
@@ -291,7 +291,7 @@ export function App() {
               ? 'The hollow goes dark'
               : 'Lost in the glow'}
         </h2>
-        <div className="hollow" aria-hidden="true">
+        <div className="hollow" style={hollowStyle} aria-hidden="true">
           {(['beetle', 'puffcap'] as const).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>
               <Sprite kind={kind} />

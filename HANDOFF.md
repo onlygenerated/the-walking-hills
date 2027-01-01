@@ -7,14 +7,15 @@ Use main for stable play, develop for integration, and codex and claude for prev
 - Creatures take a stance each round and can be scared off by spare damage. DECISIONS.md has the rules, src/foes.ts the numbers.
 - Two skirmishes are on the title screen. Hollow's Edge is the new first fight and leads on to Glowcap Hollow. Each has its own save. Rosters are in src/skirmish.ts.
 - Skirmishes saved by older builds are not loaded, because those creatures have no stance. Journey saves are unchanged.
-- This branch includes the creature art from PR 6. Every stance uses the same two pictures and a text label.
+- This branch includes the creature art from PR 6 and the background from PR 8. Every stance uses the same two pictures and a text label.
 
 ## Preview publishing
 - Skipped publish runs (pull request checks, failed checks) no longer share the publish queue, so they cannot cancel a waiting publish.
 - GitHub reads this workflow from main, so the fix does nothing until pages.yml reaches main.
 
 ## Glowcap Hollow art
-Request 001 uses look C in `src/art/hollow-creatures.png` in both rows and on the end screen. Request 003 still covers the `backdrop` in `src/Creatures.tsx` (360 × 220, top 76 pixels under the header).
+- Request 001 uses look C in `src/art/hollow-creatures.png` in both rows and on the end screen.
+- Request 003 uses the mossy arch behind both skirmishes and their end screens. Checked at 360 × 640 with the creatures and stance labels on top. Revisit variations after playtesting.
 
 ## Checks
 - 39 rule tests and the production build pass.
