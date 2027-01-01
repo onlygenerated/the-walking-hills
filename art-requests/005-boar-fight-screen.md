@@ -1,6 +1,6 @@
 # 005 · Screen: the moss boar
 
-Status: draft
+Status: picked A
 Type: screen
 [Draft A at 360 × 640](drafts/005-boar-fight-screen.png)
 
