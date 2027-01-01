@@ -1,0 +1,43 @@
+// Mossback Wallow and the moss boar.
+import assert from 'node:assert/strict'
+import { startSkirmish } from '../../src/skirmish.ts'
+import { lanes } from '../../src/combat.ts'
+import { pose } from '../../src/foes.ts'
+
+export async function boar({
+  p,
+  photo,
+  load,
+  playOut,
+  enter,
+}) {
+  // The boar fills two lanes. Tapping it or its lane opens its card, which has
+  // no nerve to show.
+  enter('wallow')
+  for (const stance of ['swing', 'charge', 'dazed']) {
+    const s = startSkirmish(101, 'wallow')
+    const id = s.b.foes.findIndex((f) => f.kind === 'boar')
+    s.b.foes[id] = pose({ ...s.b.foes[id], aim: 0 }, stance)
+    s.b.parts = lanes(s.b)
+    await load(s)
+    const boar = s.b.foes[id]
+    for (const button of [
+      p.locator('.foe.wide'),
+      p.locator('.parts button').nth(s.b.front.indexOf(id) + 1),
+    ]) {
+      await button.tap()
+      const card = p.locator('.creatureCard')
+      assert.deepEqual(await card.locator('b').allTextContents(), [
+        boar.weak + ' 2x',
+        String(boar.hit),
+      ])
+      assert.ok((await card.innerText()).includes('Moss boar'))
+      await photo('boar-card-' + stance)
+    }
+  }
+  for (const seed of [101, 103])
+    assert.equal(
+      await playOut(startSkirmish(seed, 'wallow'), 'careful', 'boar' + seed),
+      'won',
+    )
+}

@@ -1,0 +1,46 @@
+.cover .painting.short {
+  height: 222px;
+}
+.cover .pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 34px 0;
+}
+.cover .second {
+  flex: 1;
+  flex-direction: column;
+  border: 1.5px solid var(--accent);
+  border-radius: 26px;
+  height: 48px;
+  font: 700 16px/17px var(--book);
+  color: var(--accent);
+}
+.cover .second:nth-child(3) {
+  flex-basis: 100%;
+}
+.cover .second small {
+  font: 600 13px/14px var(--body);
+}
+.cover .pair + .bar {
+  min-height: 52px;
+}
+.end .hollow {
+  height: 148px;
+  margin-inline: -18px;
+  width: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+  padding-bottom: 12px;
+}
+.end .hollow .sprite {
+  width: 104px;
+  height: 74px;
+  position: relative;
+}
+.end .hollow .down {
+  opacity: 0.4;
+  transform: rotate(-12deg);
+}

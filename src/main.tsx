@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import '@fontsource/alegreya/latin-700.css'
 import '@fontsource/barlow-condensed/latin-600.css'
-import './style.css'
+import './styles/index.css'
 import { App } from './App'
 function fit() {
   const s = Math.min(

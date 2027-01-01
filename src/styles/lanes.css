@@ -1,0 +1,93 @@
+.vista {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 220px;
+  background: var(--head);
+  overflow: hidden;
+}
+.vista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, 72px);
+  text-align: center;
+}
+/* Four hairlines continue across the rows without changing any hit boxes. */
+.row,
+.action-label {
+  position: relative;
+}
+.board:not(.choosing) :is(.row, .action-label)::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 20%;
+  background: linear-gradient(to right, #64552a2b 1px, transparent 1px) 0 0 /
+    25% 100% repeat-x;
+  pointer-events: none;
+}
+/* Keep the picker and the selected lane above the wash, below hold details. */
+.choosing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #142e292e;
+  pointer-events: none;
+}
+.choosing :is(.facing, .hero.focus, .choices, .action-label) {
+  position: relative;
+  z-index: 5;
+}
+.choosing .action-label {
+  background: var(--paper);
+}
+.row button,
+.choices button {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.parts {
+  height: 71px;
+}
+.parts .facing {
+  background: #e1ebd8;
+  box-shadow: inset 0 3px var(--accent);
+}
+.parts strong,
+.hero strong {
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: -0.35px;
+}
+.parts span {
+  color: var(--bonus);
+  line-height: 19px;
+}
+.parts b {
+  font-size: 15px;
+  line-height: 20px;
+  min-width: 59px;
+  margin-top: 3px;
+  color: var(--strike);
+}
+.parts .safe {
+  color: var(--safe);
+}
+.parts .stun {
+  background: var(--rust);
+  border-radius: 11px;
+  color: #fff7dc;
+}
+.hidden {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    #70685220 5px 9px
+  );
+}

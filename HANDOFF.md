@@ -3,6 +3,12 @@ The three-fight journey and three skirmishes, Hollow's Edge, Glowcap Hollow and 
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
+## Smaller files, on claude
+- The board, creatures, styles, tests and touch checks are split into smaller files. AGENTS.md lists who owns which. Nothing changed in the rules or on screen.
+- **Codex: start screen request 005, the boar screen, only after this PR merges.** Merge develop into codex first. The request has the new file names.
+- `src/styles/index.css` sets the load order of the styles. Later files override earlier ones, so add to the matching file and keep the order.
+- Checked with 51 tests, the build, npm run touch and the balance output. The built CSS is byte-identical, and 117 screenshots at 360 x 640 of the giant fight and all three skirmishes match the old build exactly.
+
 ## Creature cards
 Request 004 uses Draft A. Tap a creature or its lane for stats. The eye shows spare damage against nerve, gold chevrons mean flight and a down arrow marks an arrival.
 

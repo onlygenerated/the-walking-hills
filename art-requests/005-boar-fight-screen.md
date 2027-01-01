@@ -37,14 +37,16 @@ Do not show or hint at what the boar will do next round, except that a blocked c
 | Hit per lane | `p.hits[lane]` |
 
 ## What draws it today
-- `src/Creatures.tsx`: the placeholder boar in `Sprite` and the wider `.foe.wide` button.
-- `src/Creatures.tsx`: `CreatureCard` is what opens on tap. It leaves out nerve for the boar.
-- `src/lanes.ts`: `foeText` writes the screen reader text, which does say that blocking dazes it.
-- `src/Board.tsx`: `laneThreat` writes "Blocked · dazed".
+- `src/screen/Sprite.tsx`: the placeholder boar. `src/screen/Creatures.tsx`: the wider `.foe.wide` button.
+- `src/screen/CreatureCard.tsx` is what opens on tap. It leaves out nerve for the boar.
+- `src/screen/words.ts`: `foeText` writes the screen reader text, which does say that blocking dazes it.
+- `src/screen/words.ts`: `laneThreat` writes "Blocked · dazed".
 - `src/App.tsx`: the third skirmish button, the way on from Glowcap Hollow and the boar's end screen.
-- `src/style.css`: `.foe.wide`, and a shorter title painting to make room for the third button.
+- `src/styles/skirmish.css`: `.foe.wide`. `src/styles/skirmish-pages.css`: a shorter title painting to make room for the third button.
 
 The field notes do not mention the boar yet.
+
+Shared files it may touch: `src/App.tsx`, `src/Board.tsx` and `tools/touch/boar.mjs`. See [File owners](../AGENTS.md#file-owners).
 
 ## Limits
 - Everything fits a 360 × 640 phone with no overflow.
