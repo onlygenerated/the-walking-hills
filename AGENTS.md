@@ -24,3 +24,6 @@ Art and screen requests share one numbered queue in `art-requests/`, one file ea
 If there is none, say so. If a request is unclear or cannot be met, ask, and leave its status as it is.
 
 **Marking it done:** in the same commit as the final art or screen, set `Status: done`. Open a PR into `develop` and name the request number.
+
+## Tropes to avoid
+Before naming, writing, drawing or designing anything new, read the [game tropes list](https://github.com/onlygenerated/game-experiments/blob/main/docs/game-tropes.md) ([plain text](https://raw.githubusercontent.com/onlygenerated/game-experiments/main/docs/game-tropes.md)). It is the canonical copy, so don't copy it here. If something new matches it, pick something else or say in the PR why this game needs it. Don't rename anything already in the game because of it; Phil decides that.
