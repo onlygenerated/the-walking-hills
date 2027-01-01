@@ -5,19 +5,16 @@ Use main for stable play, develop for integration, and codex and claude for prev
 
 ## Smaller files, on claude
 - The board, creatures, styles, tests and touch checks are split into smaller files. AGENTS.md lists who owns which. Nothing changed in the rules or on screen.
-- **Codex: start screen request 005, the boar screen, only after this PR merges.** Merge develop into codex first. The request has the new file names.
 - `src/styles/index.css` sets the load order of the styles. Later files override earlier ones, so add to the matching file and keep the order.
 - Checked with 51 tests, the build, npm run touch and the balance output. The built CSS is byte-identical, and 117 screenshots at 360 x 640 of the giant fight and all three skirmishes match the old build exactly.
 
 ## Creature cards
 Request 004 uses Draft A. Tap a creature or its lane for stats. The eye shows spare damage against nerve, gold chevrons mean flight and a down arrow marks an arrival.
 
-## The moss boar, on claude
+## The moss boar
 - Mossback Wallow is a third skirmish against a boar that fills two lanes, a beetle and a waiting puffcap. DECISIONS.md has the rules, src/foes.ts the stances and src/skirmish.ts the HP.
 - Phil asked for no warning before a charge, so the pawing stance and the 16 damage break are gone. Blocking the charge is the one way to daze the boar.
-- Screen request 005 asks Codex for the boar's screen. The boar is a drawn placeholder and no art request exists for it.
-- The boar uses the creature cards from request 004. Its card has no nerve entry. npm run touch opens it from the boar and from its lane in all three stances.
-- The card does not say that blocking a whole charge dazes the boar. Only screen reader text does, and the lane card after the block. Request 005 asks for it.
+- Phil approved request 005, Draft A. One bar spans both lanes. Orange marks the current charge target. A full block turns it green and shows the daze. Tap the boar or either lane for the card. Painted boar art is still outstanding.
 - Checked with 51 rule tests, the build and npm run touch at 360 x 640, which plays the boar fight twice. The balance output for the two earlier skirmishes is unchanged.
 - Careful play takes 4 rounds about 6 times in 10 and blocks a charge in 37% of fights. Nobody has played it on a phone.
 

@@ -1,8 +1,23 @@
-import { kinds, type Foe } from '../foes'
+import { aimedLane, kinds, stances } from '../foes'
 import { stanceName, weakText } from './words'
 import { Mark } from './Nerve'
 
-export function CreatureCard({ foe, waiting }: { foe: Foe; waiting: boolean }) {
+import type { Battle, Forecast } from '../combat'
+
+export function CreatureCard({
+  b,
+  p,
+  id,
+}: {
+  b: Battle
+  p: Forecast
+  id: number
+}) {
+  const foe = b.foes![id]
+  const waiting = b.queue?.includes(id)
+  const charging = foe.stance === 'charge'
+  const target = charging ? aimedLane(foe, b.front!, id) : -1
+  const blocked = p.settled[id] === 'dazed'
   const kind = kinds[foe.kind]
   return (
     <span className="creatureCard">
@@ -18,12 +33,26 @@ export function CreatureCard({ foe, waiting }: { foe: Foe; waiting: boolean }) {
         </b>
       </span>
       <span>
-        <small>Hit</small>
+        <small>
+          {charging
+            ? 'Lane ' + (target + 1)
+            : foe.stance === 'swing'
+              ? 'Each lane'
+              : 'Hit'}
+        </small>
         <b>
           <Mark name="hit" />
           {foe.hit}
         </b>
       </span>
+      {foe.kind === 'boar' && (
+        <span className="boarRule">
+          <small>
+            {blocked ? 'Blocked' : 'Block all ' + stances.charge.hit}
+          </small>
+          {blocked ? 'Dazed next' : 'Daze boar'}
+        </span>
+      )}
       {!!foe.burst && (
         <span>
           <small>Burst</small>

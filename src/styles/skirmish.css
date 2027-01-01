@@ -215,3 +215,16 @@
 .sprite {
   overflow: hidden;
 }
+
+.foe.wide { width: 226px; }
+.foe.wide .foeBar { width: 100%; }
+.parts button.chargeTarget {
+  background: #ffdfb9;
+  box-shadow: inset 0 4px #b7431b;
+}
+.parts .chargeTarget strong { color: #962e12; }
+.parts button.chargeBlocked {
+  background: #d5e9da;
+  box-shadow: inset 0 4px #216458;
+}
+.creatureCard > .boarRule { flex: 1.6; }

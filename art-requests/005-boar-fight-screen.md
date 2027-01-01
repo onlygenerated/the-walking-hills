@@ -1,7 +1,8 @@
 # 005 · Screen: the moss boar
 
-Status: todo
+Status: done
 Type: screen
+[Draft A at 360 × 640](drafts/005-boar-fight-screen.png)
 
 ## Problem
 Mossback Wallow, the third skirmish, has a boar that fills two lanes. Its screen is the plainest that lets Phil test it: a drawn placeholder, "Blocked · dazed" on the lane card and the creature card from 004 on tap. Phil has not asked for any particular look.
@@ -56,7 +57,7 @@ Shared files it may touch: `src/App.tsx`, `src/Board.tsx` and `tools/touch/boar.
 - Rules and numbers do not change. The boar's painted art is a separate request that is not written yet.
 
 ## Done when
-- [ ] Phil approved a screenshot of a working version.
-- [ ] A player can read each fact above at 360 × 640.
-- [ ] `npm test`, `npm run build` and `npm run touch` pass.
-- [ ] `Status:` in this file is `done`.
+- [x] Phil approved a screenshot of a working version.
+- [x] A player can read each fact above at 360 × 640.
+- [x] `npm test`, `npm run build` and `npm run touch` pass.
+- [x] `Status:` in this file is `done`.

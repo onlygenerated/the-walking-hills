@@ -1,3 +1,4 @@
+import { stances } from './foes'
 import { useState, type CSSProperties } from 'react'
 import { heroes, isAttack, kitFor, type Face } from './faces'
 import {
@@ -237,15 +238,18 @@ export function Board({
         ) : phase ? (
           hint()
         ) : typeof note === 'number' && b.foes?.[note] ? (
-          <CreatureCard
-            foe={b.foes[note]}
-            waiting={!!b.queue?.includes(note)}
-          />
+          <CreatureCard b={b} p={p} id={note} />
         ) : (
           note ||
           (!open && !waiting && invalid >= 0
             ? heroes[invalid] + ' · ' + p.errors[invalid]
-            : hint())
+            : b.turn === 1 &&
+                b.foes?.some((f) => f.kind === 'boar') &&
+                !open &&
+                !waiting &&
+                !b.history.length
+              ? `Block all ${stances.charge.hit} charge damage to daze the boar`
+              : hint())
         )}
       </div>
       <footer>
