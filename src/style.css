@@ -1170,25 +1170,7 @@ body {
   display: none;
 }
 .hollow {
-  background: linear-gradient(#16343d, #2a5a56 60%, #476a4c);
-}
-.hollow .backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  stroke: none;
-  fill: #1d4a45;
-}
-.backdrop path + path {
-  fill: #2f5a40;
-}
-.backdrop .trunk {
-  fill: #0f2c33;
-}
-.backdrop circle {
-  fill: #f7e79a;
-  opacity: 0.55;
+  background: #16343d center / cover;
 }
 .foe,
 .waiting {

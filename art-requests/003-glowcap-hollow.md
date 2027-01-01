@@ -1,6 +1,6 @@
 # 003 · Glowcap Hollow background
 
-Status: picked B
+Status: done
 
 ## Subject
 A forest hollow at dusk with tall trunks at the left and right edges, ferns, a few small lights in the air and open, level ground across the bottom third. No creatures, people or giant.
@@ -27,9 +27,9 @@ Match the existing art. Open these before drawing.
 Dark teal and moss green, close to the current placeholder. The creatures from request 001 must stand out against it.
 
 ## Done when
-- [ ] The file is at the path above, at the final size and format above.
-- [ ] It follows the look Phil picked from the draft sheet.
-- [ ] It sits well beside the references and still reads at its size on a phone.
-- [ ] No text, signature or border is painted into it.
-- [ ] `npm test`, `npm run build` and `npm run touch:skirmish` pass, and you have looked at it in the game at 360 × 640.
-- [ ] `Status:` in this file is `done`.
+- [x] The file is at the path above, at the final size and format above.
+- [x] It follows the look Phil picked from the draft sheet.
+- [x] It sits well beside the references and still reads at its size on a phone.
+- [x] No text, signature or border is painted into it.
+- [x] `npm test`, `npm run build` and `npm run touch:skirmish` pass, and you have looked at it in the game at 360 × 640.
+- [x] `Status:` in this file is `done`.
