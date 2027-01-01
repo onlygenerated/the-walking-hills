@@ -25,7 +25,7 @@ import { useFormationDrag } from './useFormationDrag'
 import { ActionStrip } from './ActionStrip'
 import { Icon } from './Icon'
 import { Creatures } from './Creatures'
-import { laneName, laneTitle, laneCenter, foeText } from './lanes'
+import { laneName, laneTitle, laneCenter, foeText, weakText } from './lanes'
 import { kinds } from './foes'
 
 type Props = {
@@ -40,15 +40,7 @@ type Props = {
   skip?: () => void
 }
 function match(p: Part) {
-  return p.empty
-    ? 'No target'
-    : p.hidden
-      ? 'Hidden'
-      : p.weak
-        ? p.weak + ' 2x'
-        : p.resist
-          ? p.resist + ' 0x'
-          : 'All 1x'
+  return p.empty ? 'No target' : p.hidden ? 'Hidden' : weakText(p)
 }
 export function Board({
   b,
@@ -87,6 +79,10 @@ export function Board({
   const dealt = skirmish ? p.dealt : p.total
   const lethal = p.hp.findIndex((v, i) => !v && b.hp[i])
   const held = p.locked.indexOf(true)
+  const runners = p.foes.filter((f, id) => f.fled && !b.foes?.[id].fled)
+  const ran =
+    runners.map((f) => kinds[f.kind].name).join(' and ') +
+    (runners.length > 1 ? ' run away' : runners.length ? ' runs away' : '')
   function clear(msg = '') {
     expand(false)
     setPending(null)
@@ -104,8 +100,10 @@ export function Board({
       return tell('Cleared lane · ' + heroes[h] + ' takes no hit here.')
     const hit = p.hits[lane],
       falls = !p.foes[id].hp
+    if (p.foes[id].fled)
+      return tell(laneName(b, lane) + ' runs away · no hit, no burst')
     tell(
-      !p.left || (falls && !hit)
+      !p.left || !hit
         ? foeText(p.foes[id])
         : (falls ? 'Spores' : laneName(b, lane)) +
             ' → ' +
@@ -114,9 +112,7 @@ export function Board({
             hit +
             ' hit' +
             (p.shield[h] ? ' − ' + p.shield[h] + ' shield' : '') +
-            (p.hp[h] ? '' : ' · falls') +
-            ' · ' +
-            kinds[b.foes![id].kind].rule,
+            (p.hp[h] ? '' : ' · falls'),
     )
   }
   function inspect(index: number) {
@@ -157,8 +153,11 @@ export function Board({
     const id = b.front![lane]
     if (id === null) return 'No hit'
     if (!p.left) return 'Canceled'
-    if (p.foes[id].hp) return 'Hits ' + p.hits[lane]
-    return p.hits[lane] ? 'Bursts ' + p.hits[lane] : 'Falls'
+    const { hp, fled, burst } = p.foes[id],
+      hit = p.hits[lane]
+    if (fled) return 'Runs away'
+    if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
+    return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
   }
   function act(slot: number, extra: Partial<Choice> = {}) {
     const f = kit[active][slot]
@@ -279,7 +278,8 @@ export function Board({
       return heroes[active] + ' is locked now · choose an action'
     if (!p.left)
       return skirmish
-        ? 'All creatures fall · incoming hits canceled'
+        ? (ran ? 'None left to fight' : 'All creatures fall') +
+            ' · incoming hits canceled'
         : 'Giant falls first · all incoming hits canceled'
     if (lethal >= 0) return heroes[lethal] + ' will fall · heal, shield or move'
     if (count && b.entered?.length)
@@ -289,11 +289,11 @@ export function Board({
         ' and can hit this turn'
       )
     if (count && skirmish && b.turn === 1)
-      return 'You hit the lane in front · tap a creature for its rule'
+      return 'You hit the lane in front · tap a creature for its stance'
     if (count) return 'Tap a square to choose · drag a hero to move'
     if (held >= 0)
       return dealt + ' damage · ' + heroes[held] + ' locked next turn'
-    return dealt + ' damage · everyone survives'
+    return dealt + ' damage · ' + (ran || 'everyone survives')
   }
   const old = b.history.at(-1)
   const alive = b.foes?.filter((f) => f.hp).length ?? 1

@@ -1,6 +1,6 @@
 # 001 · Glowcap Hollow creatures
 
-Status: todo
+Status: done
 
 ## Subject
 The two creatures of the Glowcap Hollow fight, painted together on one sheet. Each is one creature, whole body, with no ground, plants, spores in the air or shadow behind it.
@@ -38,6 +38,7 @@ Keep the `<svg>` in `Sprite` with its `sprite` class and `viewBox="0 0 100 72"`,
 - **Waiting row, 40 × 30:** the cell shows at 40 × 29, centered. It is the same crop, scaled down, not a second picture.
 
 ## Look
+Phil chose C. Give creatures character through silhouette, markings and posture. Avoid cute faces and strict realism.
 Match the existing art. Open these before drawing.
 
 - `docs/skirmish.png`: the screen with the current placeholder drawings
@@ -47,12 +48,12 @@ Match the existing art. Open these before drawing.
 Paint the two creatures in the same style and light. Two beetles appear in the same fight with different weaknesses, but they share one picture, and so do the two puffcaps. The game shows the weakness as text. Both creatures must stand out against a dark teal forest, and so must the beetle's warm yellow lights.
 
 ## Done when
-- [ ] The file is at the path above, at the final size and format above, laid out as above.
-- [ ] It follows the look Phil picked from the draft sheet.
-- [ ] It sits well beside the references and still reads at its size on a phone.
-- [ ] The beetle and the puffcap can be told apart at 40 × 30.
-- [ ] No text, signature or border is painted into it.
-- [ ] `npm test`, `npm run build` and `npm run touch:skirmish` pass, and you have looked at it in the game at 360 × 640, in both rows and on the end screen.
-- [ ] `Status:` in this file is `done`.
+- [x] The file is at the path above, at the final size and format above, laid out as above.
+- [x] It follows the look Phil picked from the draft sheet.
+- [x] It sits well beside the references and still reads at its size on a phone.
+- [x] The beetle and the puffcap can be told apart at 40 × 30.
+- [x] No text, signature or border is painted into it.
+- [x] `npm test`, `npm run build` and `npm run touch:skirmish` pass, and you have looked at it in the game at 360 × 640, in both rows and on the end screen.
+- [x] `Status:` in this file is `done`.
 
 Request 002, the puffcap, is now part of this one. Do not reuse its number.

@@ -10,7 +10,9 @@ import {
 import { kinds, type Foe } from './foes.ts'
 
 export type Part = {
-  weak?: Weapon
+  weak?: Weapon | 'All'
+  // Half damage from every other weapon.
+  tough?: Weapon
   resist?: Weapon
   hidden?: boolean
   // A cleared lane in a skirmish. Nothing to strike and nothing strikes back.
@@ -94,22 +96,38 @@ export function field(b: Battle): Field {
   }
 }
 export function standing(f: Field) {
-  return new Set(f.front.filter((id) => id !== null && f.foes[id].hp > 0))
-}
-// A creature's hit against the others still standing in front.
-export function foeHit(f: Field, id: number) {
-  const { kind, hit } = f.foes[id]
-  const others = [...standing(f)].filter(
-    (n) => n !== id && f.foes[n!].kind === kind,
+  return new Set(
+    f.front.filter((id): id is number => id !== null && f.foes[id].hp > 0),
   )
-  return hit + (kinds[kind].swarm ?? 0) * others.length
 }
-function lanes(f: Field): Part[] {
-  return f.front.map((id) =>
-    id === null
-      ? { hit: 0, empty: true }
-      : { weak: f.foes[id].weak, hit: foeHit(f, id) },
-  )
+export type Scare = { id: number; spare: number; nerve: number; runs: boolean }
+// Each creature that falls tests one other, left lane first: the next one
+// waiting, or the weakest in front when nobody waits. Enough spare damage
+// makes it run for certain.
+function scare(before: Field, after: Field, struck: number[]) {
+  const foes = [...after.foes],
+    scares: Scare[] = []
+  for (const id of standing(before)) {
+    if (after.foes[id].hp) continue
+    const now = { ...after, foes }
+    const next =
+      after.queue.find((n) => foes[n].hp) ??
+      [...standing(now)].sort((a, c) => foes[a].hp - foes[c].hp)[0]
+    if (next === undefined) break
+    const spare = struck[id] - before.foes[id].hp,
+      nerve = kinds[foes[next].kind].nerve ?? Infinity,
+      runs = spare >= nerve
+    scares.push({ id: next, spare, nerve, runs })
+    if (runs) foes[next] = { ...foes[next], hp: 0, fled: true }
+  }
+  return { foes, scares }
+}
+export function lanes(f: Field): Part[] {
+  return f.front.map((id) => {
+    if (id === null) return { hit: 0, empty: true }
+    const { weak, tough, hit } = f.foes[id]
+    return { weak, tough, hit }
+  })
 }
 // Fill open lanes from the left with the first waiting creature that fits.
 function stepIn(f: Field): Field {
@@ -129,7 +147,7 @@ function stepIn(f: Field): Field {
   }
   return { ...f, front, queue }
 }
-// After a turn, drop fallen creatures, close the lanes of fallen heroes, send
+// After a turn, drop creatures that fell or ran, close the lanes of fallen heroes, send
 // their creatures to the back of the line, then refill what is open.
 function settle(f: Field, order: number[], hp: number[]) {
   const keep = order.map((h) => hp[h] > 0)
@@ -143,7 +161,7 @@ function settle(f: Field, order: number[], hp: number[]) {
   const next = stepIn({
     foes: f.foes,
     front,
-    queue: [...f.queue, ...sentBack],
+    queue: [...f.queue.filter((id) => f.foes[id].hp), ...sentBack],
   })
   return {
     order: order.filter((_, i) => keep[i]),
@@ -181,7 +199,9 @@ export function choose(b: Battle, i: number, choice: Choice | null) {
   })
 }
 export function multiplier(p: Part, e: string) {
-  return p.hidden || p.empty || p.resist === e ? 0 : p.weak === e ? 2 : 1
+  if (p.hidden || p.empty || p.resist === e) return 0
+  if (p.weak === e || p.weak === 'All') return 2
+  return p.tough && p.tough !== e ? 0.5 : 1
 }
 export function targets(f: Face, who: number, b: Battle, position: number) {
   return heroes
@@ -205,6 +225,7 @@ export function reaches(parts: Part[], at: number, face: Face, side?: number) {
   const next = side ? parts[at + side] : undefined
   return !!next && !next.hidden && !(here.empty && next.empty)
 }
+// Half damage rounds up, so no strike is ever wasted on a tough creature.
 export function strikes(
   parts: Part[],
   at: number,
@@ -214,7 +235,7 @@ export function strikes(
 ) {
   return parts.map((part, lane) =>
     lane === at || (face.aim === 'side' && side && lane === at + side)
-      ? multiplier(part, face.effect) * (face.power + boost)
+      ? Math.ceil(multiplier(part, face.effect) * (face.power + boost))
       : 0,
   )
 }
@@ -281,23 +302,25 @@ export function preview(b: Battle) {
       },
     )
   })
-  const after: Field = {
+  const hurt: Field = {
     ...before,
     foes: before.foes.map((f, id) => ({
       ...f,
       hp: Math.max(0, f.hp - struck[id]),
     })),
   }
+  const { foes, scares } = scare(before, hurt, struck)
+  const after = { ...hurt, foes }
   const total = damage.reduce((x, y) => x + y, 0),
     left = after.foes.reduce((n, f) => n + f.hp, 0)
   // Survivors hit back. A burst replaces the hit of a creature that falls.
+  // One that runs away does neither.
   const hits = b.parts.map((part, lane) => {
     const id = before.front[lane]
     if (!left || id === null) return 0
     if (!b.foes) return part.hit
-    return after.foes[id].hp
-      ? foeHit(after, id)
-      : (kinds[after.foes[id].kind].burst ?? 0)
+    const { hp, hit, fled, burst = 0 } = foes[id]
+    return hp ? hit : fled ? 0 : burst
   })
   const mended = b.hp.map((v, i) => (v ? Math.min(hpMax[i], v + heals[i]) : 0))
   const hp = mended.map((v, i) => {
@@ -319,10 +342,12 @@ export function preview(b: Battle) {
     loss,
     total,
     left,
-    // Health actually removed. Damage past a creature's last point is wasted.
-    dealt: b.giant - left,
+    // Health actually removed by attacks, without the spare damage or the
+    // health of creatures that ran.
+    dealt: hurt.foes.reduce((n, f, id) => n + before.foes[id].hp - f.hp, 0),
+    scares,
     struck,
-    foes: after.foes,
+    foes,
     hits,
     next: b.foes ? settle(after, order, hp) : null,
     locked,

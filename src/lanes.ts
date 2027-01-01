@@ -1,6 +1,6 @@
-import type { Battle } from './combat.ts'
+import type { Battle, Forecast, Part } from './combat.ts'
 import { places } from './faces.ts'
-import { kinds, type Foe } from './foes.ts'
+import { kinds, stances, type Foe } from './foes.ts'
 
 // Five lanes fill the 360 pixel board. Smaller parties get wider lanes.
 export const laneWidth = (count: number) => Math.min(120, 360 / count)
@@ -13,9 +13,50 @@ export function laneName(b: Battle, lane: number) {
   return id === null ? 'the cleared lane' : kinds[b.foes[id].kind].name
 }
 export function laneTitle(b: Battle, lane: number) {
-  return b.parts[lane].empty ? 'Clear' : laneName(b, lane)
+  const id = b.front?.[lane]
+  if (b.parts[lane].empty) return 'Clear'
+  return b.foes && id != null ? stanceName(b.foes[id]) : laneName(b, lane)
 }
+export function weakText(p: Pick<Part, 'weak' | 'tough' | 'resist'>) {
+  return p.weak
+    ? p.weak + ' 2x'
+    : p.tough
+      ? p.tough + ' 1x · rest 0.5x'
+      : p.resist
+        ? p.resist + ' 0x'
+        : 'All 1x'
+}
+export const hitText = (f: Foe) => (f.hit ? 'hits ' + f.hit : 'no hit')
+export const stanceName = (f: Foe) =>
+  f.stance ? stances[f.stance].name : kinds[f.kind].name
 export function foeText(f: Foe) {
-  const { name, rule } = kinds[f.kind]
-  return name + ' · hits ' + f.hit + ' · ' + rule
+  const { name, nerve } = kinds[f.kind]
+  return [
+    name + (f.stance ? ', ' + stanceName(f).toLowerCase() : ''),
+    weakText(f),
+    hitText(f),
+    f.burst ? 'bursts ' + f.burst + ' if it falls' : '',
+    'runs at ' + nerve + ' spare damage',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+// The one thing worth knowing about a creature's nerve right now.
+export function scareText(b: Battle, p: Forecast, id: number) {
+  const { kind, fled, hp } = p.foes[id]
+  if (fled) return 'Runs away'
+  if (!hp || !p.left) return ''
+  const tests = p.scares.filter((s) => s.id === id)
+  if (tests.length)
+    return (
+      Math.max(...tests.map((s) => s.spare)) +
+      ' of ' +
+      tests[0].nerve +
+      ' to run'
+    )
+  // Nobody has fallen yet. Show who would be tested.
+  const next = b.queue!.length
+    ? b.queue![0] === id
+    : b.front!.some((n) => n !== null && n !== id)
+  return next && !p.scares.length ? 'Runs at ' + kinds[kind].nerve : ''
 }

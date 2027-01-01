@@ -76,11 +76,11 @@ await run(async (p, tap, snap) => {
   await tap('Sound off')
   await tap('Sound on')
   await tap('Field notes')
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     await check('guide' + i)
-    await tap(i === 5 ? 'Done' : 'Next')
+    await tap(i === 6 ? 'Done' : 'Next')
   }
-  assert.equal(await p.locator('.cover button').count(), 4)
+  assert.equal(await p.locator('.cover button').count(), 5)
   await tap('Begin journey')
   const first = await get()
   assert.deepEqual(first, JSON.parse(JSON.stringify(start(first.seed))))

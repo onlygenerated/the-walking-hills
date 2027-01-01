@@ -1,28 +1,29 @@
 # Current handoff
-The three-fight journey and the first skirmish, Glowcap Hollow, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
+The three-fight journey and two skirmishes, Hollow's Edge and Glowcap Hollow, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
 ## Latest change, on claude
-- A fight now sets its own party and enemies. `plan.order` holds the hero in each lane, so its length is the lane count. `foes`, `front` and `queue` hold a skirmish's creatures, who faces which lane and who waits. An enemy can fill several lanes.
-- Longbarrow is treated as one enemy in all five lanes. Its saves keep their old shape, so journeys in progress still load.
-- Skirmish is a second button on the title screen. It saves under its own key and never touches the journey.
-- Creature rules and numbers live in src/foes.ts and src/skirmish.ts.
+- Creatures take a stance each round and can be scared off by spare damage. DECISIONS.md has the rules, src/foes.ts the numbers.
+- Two skirmishes are on the title screen. Hollow's Edge is the new first fight and leads on to Glowcap Hollow. Each has its own save. Rosters are in src/skirmish.ts.
+- Skirmishes saved by older builds are not loaded, because those creatures have no stance. Journey saves are unchanged.
+- This branch includes the creature art from PR 6 and the background from PR 8. Every stance uses the same two pictures and a text label.
 
 ## Preview publishing
 - Skipped publish runs (pull request checks, failed checks) no longer share the publish queue, so they cannot cancel a waiting publish.
 - GitHub reads this workflow from main, so the fix does nothing until pages.yml reaches main.
 
 ## Glowcap Hollow art
-Request 003 uses the mossy arch on the skirmish and end screens. Checked at 360 × 640, including a separate preview with the creature art from request 001. Revisit variations after playtesting.
+- Request 001 uses look C in `src/art/hollow-creatures.png` in both rows and on the end screen.
+- Request 003 uses the mossy arch behind both skirmishes and their end screens. Checked at 360 × 640 with the creatures and stance labels on top. Revisit variations after playtesting.
 
 ## Checks
-- 32 rule tests and the production build pass. The original 16 tests are unchanged.
-- npm run touch passes at 360 x 640 for the journey and the skirmish, with no overflow. It compares each skirmish turn on screen with the rules, and plays a win and a loss.
+- 39 rule tests and the production build pass.
+- npm run touch passes at 360 x 640 for the journey and both skirmishes, with no overflow. It compares every skirmish turn on screen with the rules, including who will run.
 - The journey balance output is identical before and after the change. See PLAYTEST.md for skirmish numbers.
 
 ## Unresolved
-- Nobody has played the skirmish on a real phone yet.
-- Careful play wins every time in four turns. Judge difficulty with people before changing numbers.
-- On the last turn, heroes in cleared lanes often have nothing useful to do. PLAYTEST.md has a suggested fix if it bothers players.
-- The older balance table in PLAYTEST.md predates the change that applies boosts to every part.
+- Nobody has played the stances on a real phone yet. Judge them with people before asking Codex for the four new poses. No art request exists for those.
+- Careful play still wins every time.
+- Basic attacks alone rarely win even the first fight.
+- The older journey balance table in PLAYTEST.md predates the change that applies boosts to every part.

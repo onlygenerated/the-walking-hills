@@ -1,16 +1,17 @@
-// Plays the skirmish by touch at 360 x 640 and compares each turn to the rules.
+// Plays both skirmishes by touch at 360 x 640 and compares each turn to the rules.
 import assert from 'node:assert/strict'
 import { run, fits } from './browser.mjs'
 import { touchDrag } from './drag.mjs'
 import { habits } from './skirmish.mjs'
-import { startSkirmish, skirmishKey } from '../src/skirmish.ts'
+import { startSkirmish, fightKey, fights } from '../src/skirmish.ts'
 import { commit, start, key } from '../src/run.ts'
 import { preview } from '../src/combat.ts'
 import { heroes, kits } from '../src/faces.ts'
 
 await run(async (p, tap, snap) => {
   const read = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k)
-  const get = () => read(skirmishKey)
+  let fight = 'hollow'
+  const get = () => read(fightKey(fight))
   const photo = async (name) => {
     await p.waitForTimeout(520)
     await snap('skirmish-' + name)
@@ -20,10 +21,10 @@ await run(async (p, tap, snap) => {
   const load = async (state) => {
     await p.evaluate(
       ([k, s]) => localStorage.setItem(k, JSON.stringify(s)),
-      [skirmishKey, state],
+      [fightKey(fight), state],
     )
     await p.reload()
-    await tap('Continue skirmish')
+    await tap('Continue ' + fights[fight].name)
   }
   const clean = (x) => JSON.parse(JSON.stringify(x))
   const lanesLineUp = () =>
@@ -54,9 +55,9 @@ await run(async (p, tap, snap) => {
   )
   await p.reload()
   await photo('title')
-  assert.equal(await p.locator('.cover button').count(), 4)
-  await tap('Skirmish')
-  assert.equal((await get()).kind, 'skirmish')
+  assert.equal(await p.locator('.cover button').count(), 5)
+  await tap(fights.hollow.name)
+  assert.equal((await get()).kind, 'hollow')
   assert.equal(await p.locator('.moves .add').count(), 3)
   assert.equal(await p.locator('.foe').count(), 3)
   assert.equal(await p.locator('.waiting').count(), 1)
@@ -67,19 +68,22 @@ await run(async (p, tap, snap) => {
     22,
   )
   await p.locator('.foe').first().tap()
-  assert.match(await hint(), /hits \d/)
+  assert.match(await hint(), /runs at \d/)
   await p.locator('.waiting').tap()
   assert.match(await hint(), /^Waiting/)
   await tap('Menu')
   await photo('menu')
   await tap('Field notes')
   await photo('guide')
+  await tap('Next')
+  await photo('guide-stances')
   await tap('Done')
   await tap('Restart skirmish')
   await photo('restart')
   await tap('Start over')
   assert.deepEqual(await read(key), clean(journey))
 
+  let scared = 0
   async function playOut(first, habit, name) {
     await load(first)
     while (true) {
@@ -117,7 +121,11 @@ await run(async (p, tap, snap) => {
       assert.equal(+(await p.locator('.giantHp b').innerText()), f.left)
       const threats = await p.locator('.parts b').allInnerTexts()
       threats.forEach((t, lane) =>
-        assert.equal(+(t.match(/\d+/)?.[0] ?? 0), f.hits[lane], t),
+        assert.equal(
+          +(t.match(/^(?:Hits|Bursts) (\d+)/)?.[1] ?? 0),
+          f.hits[lane],
+          t,
+        ),
       )
       for (const h of want.order)
         assert.equal(
@@ -126,6 +134,11 @@ await run(async (p, tap, snap) => {
           ),
           f.hp[h],
         )
+      // Anyone who will run says so before the player commits.
+      const runs = f.foes.filter((x, id) => x.fled && !b.foes[id].fled).length
+      if (f.left)
+        assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
+      scared += runs
       await photo(name + b.turn + '-ready')
       await tap('Commit')
       await p.locator('.skip').waitFor({ state: 'detached' })
@@ -136,6 +149,16 @@ await run(async (p, tap, snap) => {
     return (await get()).mode
   }
   assert.equal(await playOut(startSkirmish(101), 'careful', 'careful'), 'won')
+  // The first fight leads on to the second and keeps its own save.
+  fight = 'edge'
+  assert.equal(
+    await playOut(startSkirmish(104, 'edge'), 'careless', 'edge'),
+    'won',
+  )
+  assert(scared > 0)
+  await tap('On to ' + fights.hollow.name)
+  fight = 'hollow'
+  assert.equal((await get()).b.turn, 1)
   // A losing fight passes through three, two and one open lanes.
   const hard = startSkirmish(103)
   hard.b.hp = [2, 5, 7, 0, 0]
@@ -151,6 +174,7 @@ await run(async (p, tap, snap) => {
   gap.b.giant = 12
   gap.b.turn = 4
   const one = gap.b.foes[1]
+  Object.assign(one, { weak: 'Crush', tough: undefined })
   gap.b.parts = [
     { hit: 0, empty: true },
     { weak: one.weak, hit: one.hit },

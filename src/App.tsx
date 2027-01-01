@@ -6,16 +6,24 @@ import { cover, finale, hollowStyle, scenes } from './assets'
 import { key, chapters, start, commit, upgrade, type Run } from './run'
 import { heroes, kits, upgrades, description, type Face } from './faces'
 import { preview, type Battle } from './combat'
-import { party, startSkirmish, skirmishKey, skirmishName } from './skirmish'
+import {
+  party,
+  startSkirmish,
+  fights,
+  fightIds,
+  fightKey,
+  type FightId,
+} from './skirmish'
 import { Sprite } from './Creatures'
 
 type Page = 'title' | 'game' | 'menu' | 'guide' | 'restart'
-// The journey and the skirmish save side by side. Neither replaces the other.
-type Mode = 'journey' | 'skirmish'
-const slots = { journey: key, skirmish: skirmishKey }
+// The journey and each skirmish save side by side. None replaces another.
+type Mode = 'journey' | FightId
+const modes: Mode[] = ['journey', ...fightIds]
+const slot = (mode: Mode) => (mode === 'journey' ? key : fightKey(mode))
 function saved(mode: Mode): Run | null {
   try {
-    const s = JSON.parse(localStorage.getItem(slots[mode]) || 'null')
+    const s = JSON.parse(localStorage.getItem(slot(mode)) || 'null')
     if (
       s &&
       ['fight', 'won', 'lost', 'reward'].includes(s.mode) &&
@@ -62,7 +70,13 @@ const guides = [
     'Skirmishes',
     'Your place decides what you hit and what hits you.',
     'Attacks only reach the lane in front, and a creature only hits the hero in front of it. When one falls, the next in line steps in and acts from the next turn. If a hero falls, their lane closes.',
-    'In a cleared lane you take no hit. Shield, heal, boost, strike two lanes or swap. Glow beetles hit harder together. A puffcap that falls bursts on the hero in front.',
+    'In a cleared lane you take no hit. Shield, heal, boost, strike two lanes or swap. A puffcap that falls bursts on the hero in front. Shields block it.',
+  ],
+  [
+    'Stances and nerve',
+    'A creature’s stance is its plan for the round.',
+    'The stance sets its hit and its weakness. Creatures in front change stance every round and never repeat one. Waiting creatures hold theirs until they have fought a round.',
+    'Damage past a creature’s last HP is spare. Enough of it scares the next one waiting, or the weakest in front if none waits. Beetles run at 3 and puffcaps at 5. A runner does no harm.',
   ],
 ]
 function Guide({ leave, first }: { leave: () => void; first: number }) {
@@ -154,12 +168,15 @@ function loadNumber(k: string) {
   }
 }
 export function App() {
-  const [runs, store] = useState(() => ({
-    journey: saved('journey'),
-    skirmish: saved('skirmish'),
-  }))
+  const [runs, store] = useState(
+    () =>
+      Object.fromEntries(modes.map((m) => [m, saved(m)])) as Record<
+        Mode,
+        Run | null
+      >,
+  )
   const [mode, enter] = useState<Mode>('journey')
-  const skirmish = mode === 'skirmish'
+  const skirmish = mode !== 'journey'
   const [page, show] = useState<Page>('title')
   const [back, returnTo] = useState<Page>('title')
   const [speed, fast] = useState(() => loadNumber('.quick'))
@@ -171,7 +188,6 @@ export function App() {
   const r = playing || runs[mode]
   const { journey } = runs
   const live = journey && ['reward', 'fight'].includes(journey.mode)
-  const bout = runs.skirmish?.mode === 'fight'
   function write(k: string, value: unknown) {
     try {
       localStorage.setItem(key + k, JSON.stringify(value))
@@ -182,13 +198,13 @@ export function App() {
   function save(x: Run) {
     const to = x.kind ?? 'journey'
     store((old) => ({ ...old, [to]: x }))
-    write(slots[to].slice(key.length), x)
+    write(slot(to).slice(key.length), x)
   }
   function begin(
     seed = crypto.getRandomValues(new Uint32Array(1))[0],
     to: Mode = mode,
   ) {
-    save(to === 'skirmish' ? startSkirmish(seed) : start(seed))
+    save(to === 'journey' ? start(seed) : startSkirmish(seed, to))
     resume(to)
   }
   function resume(to: Mode) {
@@ -261,13 +277,20 @@ export function App() {
       cue(phase, p.faces, !p.left)
     }
   }, [playing, phase, audio])
-  const skirmishEnd = ({ b, mode, seed }: Run) => {
-    const win = mode === 'won',
-      turns = b.turn - 1
+  const skirmishEnd = ({ b, mode: result, seed, kind }: Run) => {
+    const win = result === 'won',
+      turns = b.turn - 1,
+      onward = win && kind === 'edge'
     return (
       <section className="paper end">
         <hgroup>{win ? 'Skirmish won' : 'The party has fallen'}</hgroup>
-        <h2>{win ? 'The hollow goes dark' : 'Lost in the glow'}</h2>
+        <h2>
+          {onward
+            ? 'The way in is clear'
+            : win
+              ? 'The hollow goes dark'
+              : 'Lost in the glow'}
+        </h2>
         <div className="hollow" style={hollowStyle} aria-hidden="true">
           {(['beetle', 'puffcap'] as const).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>
@@ -277,7 +300,9 @@ export function App() {
         </div>
         <p>
           {win
-            ? 'The last light goes out. The path through the ferns is quiet again.'
+            ? onward
+              ? 'The ferns settle. Deeper in, something else is glowing.'
+              : 'The last light goes out. The path through the ferns is quiet again.'
             : 'The creatures still had ' +
               b.giant +
               ' HP between them. Try sharing the hits.'}
@@ -298,10 +323,15 @@ export function App() {
             ) : null,
           )}
         </div>
-        <button className="go" onClick={() => begin()}>
-          New skirmish <Icon id="arrow" />
+        <button
+          className="go"
+          onClick={() => begin(undefined, onward ? 'hollow' : mode)}
+        >
+          {onward ? 'On to ' + fights.hollow.name : 'New skirmish'}{' '}
+          <Icon id="arrow" />
         </button>
         <div className="bar">
+          {onward && <button onClick={() => begin()}>Again</button>}
           <button onClick={() => begin(seed)}>Same setup</button>
           <button onClick={home}>Title</button>
         </div>
@@ -355,7 +385,7 @@ export function App() {
     return (
       <Board
         key={[r.kind, r.seed, stage, b.turn].join('-')}
-        title={skirmish ? skirmishName : undefined}
+        title={r.kind && fights[r.kind].name}
         b={b}
         stage={stage}
         scene={scenes[stage]}
@@ -404,14 +434,22 @@ export function App() {
           >
             {live ? 'Continue journey' : 'Begin journey'} <Icon id="arrow" />
           </button>
-          <button
-            className="second"
-            onClick={() =>
-              bout ? resume('skirmish') : begin(undefined, 'skirmish')
-            }
-          >
-            {bout ? 'Continue skirmish' : 'Skirmish'}
-          </button>
+          <div className="pair">
+            {fightIds.map((id, i) => {
+              const live = runs[id]?.mode === 'fight'
+              return (
+                <button
+                  key={id}
+                  className="second"
+                  aria-label={(live ? 'Continue ' : '') + fights[id].name}
+                  onClick={() => (live ? resume(id) : begin(undefined, id))}
+                >
+                  {fights[id].name}
+                  <small>{live ? 'Continue' : 'Skirmish ' + (i + 1)}</small>
+                </button>
+              )
+            })}
+          </div>
           <div className="bar">
             {guideButton}
             {audioButton}
@@ -422,7 +460,7 @@ export function App() {
         <section className="paper menu">
           <hgroup>
             <Icon id="mask" />
-            {skirmish ? skirmishName : chapters[r.stage]}
+            {r.kind ? fights[r.kind].name : chapters[r.stage]}
           </hgroup>
           <h2>Take a breath</h2>
           <p>
@@ -454,7 +492,7 @@ export function App() {
       {page === 'guide' && (
         <Guide
           leave={() => show(back)}
-          first={skirmish && back === 'menu' ? guides.length - 1 : 0}
+          first={skirmish && back === 'menu' ? guides.length - 2 : 0}
         />
       )}
       {page === 'restart' && (

@@ -1,5 +1,6 @@
 import {
   type Battle,
+  lanes,
   type Part,
   type Posture,
   type Roll,
@@ -7,6 +8,8 @@ import {
   resolve,
   multiplier,
 } from './combat.ts'
+import { rollStances } from './foes.ts'
+import type { FightId } from './skirmish.ts'
 import { random } from './random.ts'
 import { heroes, kitFor, upgrades, weapons } from './faces.ts'
 export const chapters = ['The Crossing', 'The Turning Hill', 'The Last Ascent']
@@ -18,7 +21,7 @@ export const key =
     : (location.pathname.match(/\/(dev|claude|codex)\//)?.[1] ?? ''))
 export type Run = {
   // Missing on journeys, whose saves predate skirmishes.
-  kind?: 'skirmish'
+  kind?: FightId
   seed: number
   stage: number
   b: Battle
@@ -171,10 +174,16 @@ export function commit(run: Run): Run {
   const b = resolve(run.b)
   const next = { ...run, b }
   const over = !b.giant || !b.hp.some(Boolean)
-  if (run.kind === 'skirmish')
-    return over
-      ? { ...next, lengths: [run.b.turn], mode: b.giant ? 'lost' : 'won' }
-      : next
+  if (run.kind) {
+    if (over)
+      return { ...next, lengths: [run.b.turn], mode: b.giant ? 'lost' : 'won' }
+    // Creatures that spent the round in front change stance. Waiting ones keep
+    // theirs, so a newcomer arrives in the stance the player already saw.
+    const { queue, front } = b
+    const foes = rollStances(b.foes!, run.seed, b.turn, run.b.front)
+    const parts = lanes({ foes, front: front!, queue: queue! })
+    return { ...next, b: { ...b, foes, parts } }
+  }
   if (!over) return { ...next, b: { ...b, ...roll(run.seed, run.stage, b) } }
   const lengths = [...run.lengths, run.b.turn]
   const mode = b.giant ? 'lost' : run.stage === 2 ? 'won' : 'reward'
