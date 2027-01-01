@@ -120,18 +120,14 @@ export function play(seed, habit, fight) {
   const r = random(seed)
   const empty = [],
     uses = {},
-    // The boar's two answers: rounds it pawed and charged, and how they went.
-    boar = { paws: 0, broken: 0, charges: 0, braced: 0 }
+    // Rounds the boar charged, and how many of those were fully blocked.
+    boar = { charges: 0, braced: 0 }
   while (run.mode === 'fight') {
     if (run.b.turn > 60) return { run, empty, uses, boar, stalled: true }
     const plan = habits[habit](run.b, r)
     const seen = preview({ ...run.b, plan })
     for (const id of new Set(run.b.front)) {
       const stance = id === null ? '' : run.b.foes[id].stance
-      if (stance === 'paw') {
-        boar.paws++
-        if (seen.settled[id] === 'dazed') boar.broken++
-      }
       // A boar that falls first never finishes its charge.
       if (stance === 'charge' && seen.foes[id].hp) {
         boar.charges++
@@ -197,12 +193,12 @@ export function report(n, names = Object.keys(habits)) {
           .join(', '),
       )
       const sum = (k) => games.reduce((n, g) => n + g.boar[k], 0)
-      if (sum('paws') + sum('charges')) {
+      if (sum('charges')) {
         const some = (f) =>
           Math.round((100 * games.filter((g) => f(g.boar)).length) / n) + '%'
         console.log(
-          `  boar broke the wind-up ${sum('broken')}/${sum('paws')} pawing rounds, braced ${sum('braced')}/${sum('charges')} charges |`,
-          `fights using break ${some((b) => b.broken)}, brace ${some((b) => b.braced)}, both ${some((b) => b.broken && b.braced)}`,
+          `  boar charges blocked ${sum('braced')}/${sum('charges')} |`,
+          `fights with a charge ${some((b) => b.charges)}, with a block ${some((b) => b.braced)}`,
         )
       }
       console.log(

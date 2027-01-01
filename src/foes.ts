@@ -7,15 +7,15 @@ type Traits = {
   // Spare damage from a falling creature that makes this one run away.
   // Without a nerve it never runs.
   nerve?: number
+  // May take the same stance twice running, so its next one is never certain.
+  repeats?: boolean
 }
 export const kinds: Record<Kind, Traits> = {
   longbarrow: { name: 'Longbarrow' },
   beetle: { name: 'Glow beetle', nerve: 3 },
   puffcap: { name: 'Puffcap', nerve: 5 },
-  boar: { name: 'Moss boar' },
+  boar: { name: 'Moss boar', repeats: true },
 }
-// Damage in one round that stops a pawing boar from charging.
-export const breakAt = 16
 // What a stance decides for one round.
 type Numbers = {
   hit: number
@@ -72,27 +72,21 @@ export const stances = {
     weak: 'All',
     burst: 4,
   },
-  // The boar takes turns by what happens to it. A stance with no odds is never
-  // rolled. Only the fight rules put the boar in it.
+  // A stance with no odds is never rolled. Only the fight rules put the boar
+  // in it.
   swing: {
     kind: 'boar',
     name: 'Tusk swing',
     odds: 1,
-    hit: 4,
+    hit: 2,
     weak: 'Burn',
-  },
-  paw: {
-    kind: 'boar',
-    name: 'Pawing',
-    odds: 1,
-    hit: 0,
-    weak: 'Pierce',
   },
   charge: {
     kind: 'boar',
     name: 'Charge',
-    odds: 0,
+    odds: 1,
     hit: 7,
+    weak: 'Pierce',
   },
   dazed: {
     kind: 'boar',
@@ -112,7 +106,7 @@ export type Foe = Numbers & {
   fled?: boolean
   // Lanes this enemy needs side by side. One if left out.
   wide?: number
-  // The lane a pawing or charging boar has picked, counted from its left side.
+  // The lane a charging boar runs down, counted from its left side.
   aim?: number
 }
 // The formation lane a creature in front has aimed at. A creature squeezed into
@@ -133,11 +127,11 @@ export function hitOn(
 }
 export function pose(f: Foe, id: StanceId): Foe {
   const { hit, weak, tough, burst }: Stance = stances[id]
-  const aim = id === 'paw' || id === 'charge' ? f.aim : undefined
+  const aim = id === 'charge' ? f.aim : undefined
   return { ...f, stance: id, hit, weak, tough, burst, aim }
 }
-// Roll a stance for the listed creatures, never the one they just had. Each
-// creature has its own draw, so the seed and turn alone decide the luck.
+// Roll a stance for the listed creatures, never the one they just had unless
+// their kind repeats. Each creature has its own draw, so the seed and turn alone decide the luck.
 // `settled` names the stances the last round has already decided.
 export function rollStances(
   foes: Foe[],
@@ -154,11 +148,13 @@ export function rollStances(
     const side = aims() < 0.5 ? 0 : 1
     if (!f.hp || !ids.includes(id)) return f
     const open = (Object.keys(stances) as StanceId[]).filter(
-      (s) => stances[s].kind === f.kind && s !== f.stance,
+      (s) =>
+        stances[s].kind === f.kind &&
+        (kinds[f.kind].repeats || s !== f.stance),
     )
     ball *= open.reduce((n, s) => n + stances[s].odds, 0)
     const next =
       settled[id] ?? open.find((s) => (ball -= stances[s].odds) < 0) ?? open[0]
-    return pose(next === 'paw' ? { ...f, aim: side } : f, next)
+    return pose(next === 'charge' ? { ...f, aim: side } : f, next)
   })
 }

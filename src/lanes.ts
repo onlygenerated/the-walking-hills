@@ -1,8 +1,6 @@
 import type { Battle, Forecast, Part } from './combat.ts'
 import { places } from './faces.ts'
 import {
-  aimedLane,
-  breakAt,
   kinds,
   stances,
   type Foe,
@@ -38,8 +36,7 @@ export const stanceName = (f: Foe) =>
   f.stance ? stances[f.stance].name : kinds[f.kind].name
 // What a boar's stance leads to, in place of a nerve it does not have.
 const boarText: Partial<Record<StanceId, string>> = {
-  swing: 'hits 4 in both lanes · paws next',
-  paw: 'no hit · charges unless it takes ' + breakAt,
+  swing: 'hits 2 in both lanes',
   charge: 'hits 7 in one lane · block all 7 to daze',
   dazed: 'no hit',
 }
@@ -54,16 +51,6 @@ export function foeText(f: Foe) {
   ]
     .filter(Boolean)
     .join(' · ')
-}
-// How far the plan is from dazing a boar in front.
-export function dazeText(b: Battle, p: Forecast, id: number) {
-  const foe = b.foes![id]
-  if (foe.kind !== 'boar' || !p.foes[id].hp) return ''
-  if (p.settled[id] === 'dazed') return 'Will be dazed'
-  if (foe.stance === 'paw') return p.struck[id] + ' of ' + breakAt + ' to daze'
-  if (foe.stance !== 'charge') return ''
-  const hero = b.plan.order[aimedLane(foe, b.front!, id)]
-  return p.shield[hero] + ' of ' + foe.hit + ' blocked'
 }
 // The one thing worth knowing about a creature's nerve right now.
 export function scareText(b: Battle, p: Forecast, id: number) {

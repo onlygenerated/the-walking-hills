@@ -8,9 +8,11 @@ Codex now owns screens and wording, and Claude Code owns rules, balance and test
 
 ## The moss boar, on claude
 - Mossback Wallow is a third skirmish against a boar that fills two lanes, a beetle and a waiting puffcap. DECISIONS.md has the rules, src/foes.ts the stances and src/skirmish.ts the HP.
+- Phil asked for no warning before a charge, so the pawing stance and the 16 damage break are gone. Blocking the charge is the one way to daze the boar.
 - Screen request 005 asks Codex for the boar's screen. The boar is a drawn placeholder and no art request exists for it.
-- Checked with 52 rule tests, the build and npm run touch at 360 x 640, which now plays the boar fight twice. The balance output for the two earlier skirmishes is unchanged.
-- Careful play takes 4 rounds about 7 times in 10. It uses one of the two answers in a fight, not both. Nobody has played it on a phone.
+- Request 004, in PR 11 from codex, replaces the text over creatures with cards and small badges. It and this branch both change Board.tsx, Creatures.tsx, lanes.ts and touch-skirmish.mjs, so whichever merges second has to combine them. Leave the nerve entry out of the boar's card.
+- Checked with 51 rule tests, the build and npm run touch at 360 x 640, which plays the boar fight twice. The balance output for the two earlier skirmishes is unchanged.
+- Careful play takes 4 rounds about 6 times in 10 and blocks a charge in 37% of fights. Nobody has played it on a phone.
 
 ## Earlier change
 - Creatures take a stance each round and can be scared off by spare damage. DECISIONS.md has the rules, src/foes.ts the numbers.

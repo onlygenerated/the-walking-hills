@@ -23,7 +23,7 @@ Three skirmishes are on the title screen for Pike, Warden and Cinder. **Hollow's
 - You only hit the lane in front, and a creature only hits the hero in front of it. Extra creatures wait behind the front row and step into the first lane that opens. They act from the next turn.
 - A cleared lane is safe and has nothing to attack. Shield, heal, boost, strike two lanes or swap. If a hero falls, their lane closes.
 - Each creature takes a stance every round, which sets its hit and weakness. Tap one for details. A puffcap bursts on the hero in front when it falls.
-- The moss boar never runs. A tusk swing hits 4 in both lanes. Then it paws and aims at a lane. Deal 16 that round to daze it, or it charges that lane for 7. Block all 7 and it is dazed too. A dazed boar does no harm and takes 2x from everything.
+- The moss boar never runs. Each round it tusk swings for 2 in both lanes or charges one of them for 7. Block all 7 and it is dazed next round, when it does no harm and takes 2x from everything.
 - Damage past a creature's last HP can scare off the next one waiting, or the weakest in front. Beetles run at 3 spare damage, puffcaps at 5. The forecast shows who will run.
 
 ## Source and verification

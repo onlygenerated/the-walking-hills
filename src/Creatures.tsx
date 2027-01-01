@@ -3,7 +3,6 @@ import type { CSSProperties } from 'react'
 import { kinds, type Foe, type Kind } from './foes'
 import type { Battle, Forecast } from './combat'
 import {
-  dazeText,
   laneCenter,
   foeText,
   hitText,
@@ -149,7 +148,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
       {front.map(({ foe, id, lanes, x }) => {
         const left = phase === 1 ? foe.hp : p.foes[id].hp,
           flees = phase !== 1 && p.foes[id].fled,
-          badge = dazeText(b, p, id) || scareText(b, p, id)
+          badge = scareText(b, p, id)
         return (
           <button
             key={id}
@@ -165,7 +164,8 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             aria-description={
               `${foe.hp} of ${foe.max} HP, ${p.foes[id].hp} after attacks · ` +
               foeText(foe) +
-              (badge ? ' · ' + badge : '')
+              (badge ? ' · ' + badge : '') +
+              (p.settled[id] === 'dazed' ? ' · Will be dazed' : '')
             }
             onClick={() => tell(foeText(foe))}
           >

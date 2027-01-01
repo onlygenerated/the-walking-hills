@@ -83,14 +83,16 @@ Cleared lanes are still sometimes idle. The tool prints how often a hero there h
 
 ### Mossback Wallow, the third fight
 
-The boar has 36 HP, the beetle 16 and the puffcap 22. Careful play counts a dazed boar as worth 8 HP, since it otherwise sees only one round ahead.
+The boar has 32 HP, the beetle 16 and the puffcap 22. A tusk swing hits 2 in both lanes and a charge hits 7 in one. Careful play counts a dazed boar as worth 8 HP, since it otherwise sees only one round ahead.
 
-| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Broke the wind-up | Braced the charge |
-|---|---:|---:|---|---:|---:|---:|
-| Careful | 300 / 300 | 3 to 5 | 3: 18%, 4: 69%, 5: 14% | 20.8 | 137 of 331 | 124 of 124 |
-| Most damage now | 296 / 300 | 3 to 9 | 3: 18%, 4: 70%, 5+: 12% | 15.9 | 117 of 439 | 0 of 181 |
-| Careless | 189 / 300 | 4 to 11 | 5: 20%, 6: 40%, 7: 30%, 8+: 10% | 6.8 | 90 of 577 | 0 of 360 |
-| Random | 34 / 300 | 5 to 20 | mostly 7 to 13 | 7.2 | 15 of 817 | 16 of 727 |
-| Basic attack only | 0 / 300 | 4 to 10 | none | none | 0 of 752 | 0 of 749 |
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Charges blocked |
+|---|---:|---:|---|---:|---:|
+| Careful | 300 / 300 | 3 to 5 | 3: 23%, 4: 64%, 5: 13% | 19.8 | 110 of 277 |
+| Most damage now | 287 / 300 | 3 to 10 | 3: 29%, 4: 57%, 5+: 14% | 13.3 | 0 of 323 |
+| Careless | 176 / 300 | 3 to 11 | 4: 12%, 5: 27%, 6: 38%, 7+: 21% | 7.5 | 0 of 395 |
+| Random | 51 / 300 | 3 to 19 | mostly 8 to 13 | 6.2 | 11 of 766 |
+| Basic attack only | 0 / 300 | 4 to 7 | none | none | 0 of 715 |
 
-Careful play broke a wind-up in 46% of fights and braced a charge in 41%, never both in one fight. The boar is usually down before it comes round again. A boar with 52 HP, a beetle with 14, a puffcap with 9 and pawing three times as likely as a swing gave both answers in 29% of fights, but every careful win then took 4 or 5 rounds and careless play won only 43%.
+Careful play met a charge in 68% of fights and blocked one in 37%.
+
+An earlier version had the boar paw for a round, showing where it would charge. Taking that round away with the old numbers, a swing of 4 and 36 boar HP, cut careless wins from 63% to 8% and the most-damage habit from 99% to 57%, because the boar then hit every round.

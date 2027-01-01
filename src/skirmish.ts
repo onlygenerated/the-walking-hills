@@ -20,7 +20,7 @@ export const fights = {
   // The boar and the beetle open in front and the puffcap waits.
   wallow: {
     name: 'Mossback Wallow',
-    roster: [boar(36), beetle(16), puffcap(22)],
+    roster: [boar(32), beetle(16), puffcap(22)],
   },
 }
 export type FightId = keyof typeof fights

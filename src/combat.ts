@@ -9,7 +9,6 @@ import {
 } from './faces.ts'
 import {
   aimedLane,
-  breakAt,
   hitOn,
   kinds,
   type Foe,
@@ -336,18 +335,13 @@ export function preview(b: Battle) {
     return Math.max(0, v - loss[i])
   })
   const locked = hp.map((v, i) => !!(v && loss[i] && b.parts[pos[i]].stun))
-  // A boar's next stance follows from this plan. Pawing ends in a charge unless
-  // enough damage lands, and a fully blocked charge leaves it dazed.
+  // A fully blocked charge leaves the boar dazed next round.
   const settled: Partial<Record<number, StanceId>> = {}
   standing(before).forEach((id) => {
     const foe = before.foes[id]
-    if (!foes[id].hp) return
-    if (foe.stance === 'paw')
-      settled[id] = struck[id] >= breakAt ? 'dazed' : 'charge'
-    if (foe.stance === 'charge') {
-      const hero = order[aimedLane(foe, before.front, id)]
-      if (shield[hero] >= foe.hit) settled[id] = 'dazed'
-    }
+    if (!foes[id].hp || foe.stance !== 'charge') return
+    const hero = order[aimedLane(foe, before.front, id)]
+    if (shield[hero] >= foe.hit) settled[id] = 'dazed'
   })
   return {
     faces,

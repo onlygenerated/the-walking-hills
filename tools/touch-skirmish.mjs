@@ -128,7 +128,8 @@ await run(async (p, tap, snap) => {
       assert.equal(+(await p.locator('.giantHp b').innerText()), f.left)
       const threats = await p.locator('.parts b').allInnerTexts()
       threats.forEach((t, lane) =>
-        assert.equal(
+        // A blocked charge says so in place of its number.
+        t === 'Blocked · dazed' ? assert(f.shield[want.order[lane]] >= 7) : assert.equal(
           +(t.match(/^(?:Hits|Bursts) (\d+)/)?.[1] ?? 0),
           f.hits[lane],
           t,
@@ -146,13 +147,10 @@ await run(async (p, tap, snap) => {
       if (f.left)
         assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
       // So does a boar, about whether this plan dazes it.
-      for (const id in f.settled)
-        assert.equal(
-          (await p.locator('.foe .nerve').allInnerTexts()).includes(
-            'Will be dazed',
-          ),
-          Object.values(f.settled).includes('dazed'),
-        )
+      assert.equal(
+        threats.includes('Blocked · dazed'),
+        Object.values(f.settled).includes('dazed'),
+      )
       scared += runs
       await photo(name + b.turn + '-ready')
       await tap('Commit')

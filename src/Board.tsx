@@ -26,7 +26,7 @@ import { ActionStrip } from './ActionStrip'
 import { Icon } from './Icon'
 import { Creatures } from './Creatures'
 import { laneName, laneTitle, laneCenter, foeText, weakText } from './lanes'
-import { aimedLane, kinds, stances } from './foes'
+import { aimedLane, kinds } from './foes'
 
 type Props = {
   b: Battle
@@ -157,11 +157,11 @@ export function Board({
       hit = p.hits[lane]
     if (fled) return 'Runs away'
     if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
-    const foe = b.foes![id]
-    if (foe.stance === 'paw' && lane === aimedLane(foe, b.front!, id))
-      return p.settled[id] === 'dazed'
-        ? 'Charge stopped'
-        : 'Charge ' + stances.charge.hit + ' next'
+    if (
+      p.settled[id] === 'dazed' &&
+      lane === aimedLane(b.foes![id], b.front!, id)
+    )
+      return 'Blocked · dazed'
     return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
   }
   function act(slot: number, extra: Partial<Choice> = {}) {
