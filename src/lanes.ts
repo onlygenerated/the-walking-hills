@@ -52,23 +52,9 @@ export function foeText(f: Foe) {
     .filter(Boolean)
     .join(' · ')
 }
-// The one thing worth knowing about a creature's nerve right now.
-export function scareText(b: Battle, p: Forecast, id: number) {
-  const { kind, fled, hp } = p.foes[id]
-  if (fled) return 'Runs away'
-  if (!hp || !p.left) return ''
-  const tests = p.scares.filter((s) => s.id === id)
-  if (tests.length)
-    return (
-      Math.max(...tests.map((s) => s.spare)) +
-      ' of ' +
-      tests[0].nerve +
-      ' to run'
-    )
-  // Nobody has fallen yet. Show who would be tested.
-  const { nerve } = kinds[kind]
-  const next = b.queue!.length
-    ? b.queue!.find((n) => kinds[b.foes![n].kind].nerve) === id
-    : b.front!.some((n) => n !== null && n !== id)
-  return nerve && next && !p.scares.length ? 'Runs at ' + nerve : ''
+// A creature can face two tests. Show the larger amount of spare damage.
+export function nerveTest(p: Forecast, id: number) {
+  return p.scares
+    .filter((s) => s.id === id)
+    .sort((a, b) => b.spare - a.spare)[0]
 }

@@ -4,9 +4,9 @@ Status: todo
 Type: screen
 
 ## Problem
-Mossback Wallow, the third skirmish, has a boar that fills two lanes. Its screen is the plainest that lets Phil test it: a drawn placeholder, "Blocked · dazed" on the lane card and a long line on tap. Phil has not asked for any particular look.
+Mossback Wallow, the third skirmish, has a boar that fills two lanes. Its screen is the plainest that lets Phil test it: a drawn placeholder, "Blocked · dazed" on the lane card and the creature card from 004 on tap. Phil has not asked for any particular look.
 
-On 2027-01-01 Phil said of this fight: "let's not telegraph the next charge, it gets cluttered to communicate" and "the runs at x text is still annoying how it just sits above the character instead of part of the UI". Request 004 answers the second for the other creatures. Do it first, then make the boar read the same way, with no text floating above it.
+On 2027-01-01 Phil said of this fight: "let's not telegraph the next charge, it gets cluttered to communicate" and "the runs at x text is still annoying how it just sits above the character instead of part of the UI". Request 004 answered the second, and the boar already uses its cards with no text floating above it. Keep it that way.
 
 ## What the player needs to know, and when
 
@@ -19,6 +19,7 @@ On 2027-01-01 Phil said of this fight: "let's not telegraph the next charge, it 
 | While planning a charge | Whether this plan blocks all of it, which leaves the boar dazed next round |
 | While planning a dazed round | It does not hit and every weapon does 2x |
 | On tap | The same facts. It has no nerve, so it never runs |
+| Before the first charge | That blocking all 7 leaves it dazed. The card from 004 does not say this today |
 
 Do not show or hint at what the boar will do next round, except that a blocked charge leaves it dazed.
 
@@ -37,7 +38,8 @@ Do not show or hint at what the boar will do next round, except that a blocked c
 
 ## What draws it today
 - `src/Creatures.tsx`: the placeholder boar in `Sprite` and the wider `.foe.wide` button.
-- `src/lanes.ts`: `foeText` writes the long line on tap.
+- `src/Creatures.tsx`: `CreatureCard` is what opens on tap. It leaves out nerve for the boar.
+- `src/lanes.ts`: `foeText` writes the screen reader text, which does say that blocking dazes it.
 - `src/Board.tsx`: `laneThreat` writes "Blocked · dazed".
 - `src/App.tsx`: the third skirmish button, the way on from Glowcap Hollow and the boar's end screen.
 - `src/style.css`: `.foe.wide`, and a shorter title painting to make room for the third button.
@@ -48,7 +50,7 @@ The field notes do not mention the boar yet.
 - Everything fits a 360 × 640 phone with no overflow.
 - Screen reader text keeps the full details.
 - `npm run touch` still passes. It reads "Blocked · dazed" on the lane card.
-- The creature card from 004 has a nerve entry. The boar has no nerve, so leave that entry out for it.
+- The boar has no nerve, so its card keeps leaving that entry out.
 - Rules and numbers do not change. The boar's painted art is a separate request that is not written yet.
 
 ## Done when

@@ -3,14 +3,15 @@ The three-fight journey and three skirmishes, Hollow's Edge, Glowcap Hollow and 
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
-## Who does the screens
-Codex now owns screens and wording, and Claude Code owns rules, balance and tests. See "Who does what" in AGENTS.md. Screen requests share the art queue; 004 asks for skirmish creatures that read without sentences. Docs only, so no checks were run.
+## Creature cards
+Request 004 uses Draft A. Tap a creature or its lane for stats. The eye shows spare damage against nerve, gold chevrons mean flight and a down arrow marks an arrival.
 
 ## The moss boar, on claude
 - Mossback Wallow is a third skirmish against a boar that fills two lanes, a beetle and a waiting puffcap. DECISIONS.md has the rules, src/foes.ts the stances and src/skirmish.ts the HP.
 - Phil asked for no warning before a charge, so the pawing stance and the 16 damage break are gone. Blocking the charge is the one way to daze the boar.
 - Screen request 005 asks Codex for the boar's screen. The boar is a drawn placeholder and no art request exists for it.
-- Request 004, in PR 11 from codex, replaces the text over creatures with cards and small badges. It and this branch both change Board.tsx, Creatures.tsx, lanes.ts and touch-skirmish.mjs, so whichever merges second has to combine them. Leave the nerve entry out of the boar's card.
+- The boar uses the creature cards from request 004. Its card has no nerve entry. npm run touch opens it from the boar and from its lane in all three stances.
+- The card does not say that blocking a whole charge dazes the boar. Only screen reader text does, and the lane card after the block. Request 005 asks for it.
 - Checked with 51 rule tests, the build and npm run touch at 360 x 640, which plays the boar fight twice. The balance output for the two earlier skirmishes is unchanged.
 - Careful play takes 4 rounds about 6 times in 10 and blocks a charge in 37% of fights. Nobody has played it on a phone.
 

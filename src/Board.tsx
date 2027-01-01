@@ -24,8 +24,8 @@ import {
 import { useFormationDrag } from './useFormationDrag'
 import { ActionStrip } from './ActionStrip'
 import { Icon } from './Icon'
-import { Creatures } from './Creatures'
-import { laneName, laneTitle, laneCenter, foeText, weakText } from './lanes'
+import { Creatures, CreatureCard } from './Creatures'
+import { laneName, laneTitle, laneCenter, weakText } from './lanes'
 import { aimedLane, kinds } from './foes'
 
 type Props = {
@@ -61,7 +61,7 @@ export function Board({
   )
   const [open, expand] = useState(false)
   const [pending, setPending] = useState<number | null>(null)
-  const [note, tell] = useState('')
+  const [note, tell] = useState<string | number>('')
   const p = preview(b),
     order = b.plan.order,
     kit = kitFor(b.taken)
@@ -92,28 +92,12 @@ export function Board({
     change(s)
     clear(msg)
   }
-  // Everything that hits the hero in this lane, written as a short sum.
   function inspectLane(lane: number) {
     const h = order[lane],
       id = b.front![lane]
     if (id === null)
       return tell('Cleared lane · ' + heroes[h] + ' takes no hit here.')
-    const hit = p.hits[lane],
-      falls = !p.foes[id].hp
-    if (p.foes[id].fled)
-      return tell(laneName(b, lane) + ' runs away · no hit, no burst')
-    tell(
-      !p.left || !hit
-        ? foeText(p.foes[id])
-        : (falls ? 'Spores' : laneName(b, lane)) +
-            ' → ' +
-            heroes[h] +
-            ' · ' +
-            hit +
-            ' hit' +
-            (p.shield[h] ? ' − ' + p.shield[h] + ' shield' : '') +
-            (p.hp[h] ? '' : ' · falls'),
-    )
+    tell(id)
   }
   function inspect(index: number) {
     expand(false)
@@ -155,7 +139,7 @@ export function Board({
     if (!p.left) return 'Canceled'
     const { hp, fled, burst } = p.foes[id],
       hit = p.hits[lane]
-    if (fled) return 'Runs away'
+    if (fled) return 'No hit'
     if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
     if (
       p.settled[id] === 'dazed' &&
@@ -690,23 +674,34 @@ export function Board({
         })}
       </div>
       <div className="hint" role="status">
-        {drag
-          ? drag.over == null || drag.over === drag.from
-            ? skirmish
-              ? 'Drop on another hero to swap'
-              : 'Drop on a hero or empty place'
-            : b.locked[drag.over]
-              ? heroes[drag.over] + ' is locked here'
-              : heroes[drag.from] +
-                (skirmish ? ' faces ' : ' to ') +
-                laneName(b, p.pos[drag.over]) +
-                (b.hp[drag.over] ? ' · swap with ' + heroes[drag.over] : '')
-          : phase
-            ? hint()
-            : note ||
-              (!open && !waiting && invalid >= 0
-                ? heroes[invalid] + ' · ' + p.errors[invalid]
-                : hint())}
+        {drag ? (
+          drag.over == null || drag.over === drag.from ? (
+            skirmish ? (
+              'Drop on another hero to swap'
+            ) : (
+              'Drop on a hero or empty place'
+            )
+          ) : b.locked[drag.over] ? (
+            heroes[drag.over] + ' is locked here'
+          ) : (
+            heroes[drag.from] +
+            (skirmish ? ' faces ' : ' to ') +
+            laneName(b, p.pos[drag.over]) +
+            (b.hp[drag.over] ? ' · swap with ' + heroes[drag.over] : '')
+          )
+        ) : phase ? (
+          hint()
+        ) : typeof note === 'number' && b.foes?.[note] ? (
+          <CreatureCard
+            foe={b.foes[note]}
+            waiting={!!b.queue?.includes(note)}
+          />
+        ) : (
+          note ||
+          (!open && !waiting && invalid >= 0
+            ? heroes[invalid] + ' · ' + p.errors[invalid]
+            : hint())
+        )}
       </div>
       <footer>
         <button

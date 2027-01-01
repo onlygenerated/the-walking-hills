@@ -6,7 +6,7 @@ import {
   laneCenter,
   foeText,
   hitText,
-  scareText,
+  nerveTest,
   stanceName,
   weakText,
 } from './lanes'
@@ -18,7 +18,7 @@ type Props = {
   p: Forecast
   phase: number
   active: number
-  tell: (text: string) => void
+  tell: (id: number) => void
 }
 
 // Each creature occupies half of the shared sheet.
@@ -81,6 +81,94 @@ function waitingSpots(b: Battle, p: Forecast) {
   })
 }
 
+const marks = {
+  weapon: 'M4 20 18 6M13 5l6-1-1 6M5 13l6 6',
+  hit: 'M4 3l5 2 10 11-3 3L5 8zM12 19l7-7M18 18l3 3',
+  burst: 'M12 2l2 6 6-3-3 6 5 3-7 1 1 7-5-5-5 4 2-7-6-2 6-2-2-6 6 4z',
+  nerve: 'M2 12Q12-2 22 12Q12 26 2 12ZM12 9a3 3 0 1 0 .01 0',
+  run: 'M3 5l7 7-7 7M13 5l7 7-7 7',
+}
+
+function Mark({ name }: { name: keyof typeof marks }) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d={marks[name]}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </svg>
+  )
+}
+
+function nerveDescription(test: ReturnType<typeof nerveTest>) {
+  if (!test) return ''
+  return (
+    ' · ' +
+    test.spare +
+    ' spare damage against ' +
+    test.nerve +
+    ' nerve · ' +
+    (test.runs ? 'Runs away' : 'Stays')
+  )
+}
+
+function Nerve({ test }: { test: ReturnType<typeof nerveTest> }) {
+  if (!test) return null
+  return (
+    <i className="nerve" aria-hidden="true">
+      <Mark name={test.runs ? 'run' : 'nerve'} />
+      {test.spare}/{test.nerve}
+    </i>
+  )
+}
+
+export function CreatureCard({ foe, waiting }: { foe: Foe; waiting: boolean }) {
+  const kind = kinds[foe.kind]
+  return (
+    <span className="creatureCard">
+      <span>
+        <small>{waiting ? 'Waiting' : stanceName(foe)}</small>
+        {kind.name}
+      </span>
+      <span>
+        <small>{foe.tough ? 'Rest 0.5x' : 'Weakness'}</small>
+        <b>
+          <Mark name="weapon" />
+          {foe.tough ? foe.tough + ' 1x' : weakText(foe)}
+        </b>
+      </span>
+      <span>
+        <small>Hit</small>
+        <b>
+          <Mark name="hit" />
+          {foe.hit}
+        </b>
+      </span>
+      {!!foe.burst && (
+        <span>
+          <small>Burst</small>
+          <b>
+            <Mark name="burst" />
+            {foe.burst}
+          </b>
+        </span>
+      )}
+      {!!kind.nerve && (
+        <span>
+          <small>Nerve</small>
+          <b>
+            <Mark name="nerve" />
+            {kind.nerve}
+          </b>
+        </span>
+      )}
+    </span>
+  )
+}
+
 function Health({ foe, left }: { foe: Foe; left: number }) {
   return (
     <span className="bossBar foeBar">
@@ -120,8 +208,8 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
       {b.queue!.map((id, i) => {
         const foe = foes[id],
           { x, enters } = spots[i],
-          flees = phase !== 1 && p.foes[id].fled,
-          badge = enters ? 'Steps in' : scareText(b, p, id)
+          flees = phase !== 1 && p.foes[id].fled && !foe.fled,
+          test = nerveTest(p, id)
         return (
           <button
             key={id}
@@ -130,8 +218,16 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             }
             style={{ left: x }}
             aria-label={'Waiting ' + kinds[foe.kind].name}
-            aria-description={foeText(foe) + (badge ? ' · ' + badge : '')}
-            onClick={() => tell('Waiting · ' + foeText(foe))}
+            aria-description={
+              foe.hp +
+              ' of ' +
+              foe.max +
+              ' HP · ' +
+              foeText(foe) +
+              nerveDescription(test) +
+              (enters ? ' · Steps in' : '')
+            }
+            onClick={() => tell(id)}
           >
             <Sprite kind={foe.kind} />
             <span>
@@ -141,14 +237,23 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
               </b>
               <small>{foe.tough ? foe.tough + ' 1x' : weakText(foe)}</small>
             </span>
-            {badge && <i className="nerve">{badge}</i>}
+            {enters && (
+              <i className="enterMark" aria-hidden="true">
+                ↓
+              </i>
+            )}
+            <Nerve test={test} />
           </button>
         )
       })}
       {front.map(({ foe, id, lanes, x }) => {
-        const left = phase === 1 ? foe.hp : p.foes[id].hp,
-          flees = phase !== 1 && p.foes[id].fled,
-          badge = scareText(b, p, id)
+        // A fleeing creature leaves the field with its remaining health.
+        const after = p.foes[id].fled
+            ? Math.max(0, foe.hp - p.struck[id])
+            : p.foes[id].hp,
+          left = phase === 1 ? foe.hp : after,
+          flees = phase !== 1 && p.foes[id].fled && !foe.fled,
+          test = nerveTest(p, id)
         return (
           <button
             key={id}
@@ -162,12 +267,12 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             style={{ left: x } as CSSProperties}
             aria-label={kinds[foe.kind].name + ' in lane ' + (lanes[0] + 1)}
             aria-description={
-              `${foe.hp} of ${foe.max} HP, ${p.foes[id].hp} after attacks · ` +
+              `${foe.hp} of ${foe.max} HP, ${after} after attacks · ` +
               foeText(foe) +
-              (badge ? ' · ' + badge : '') +
+              nerveDescription(test) +
               (p.settled[id] === 'dazed' ? ' · Will be dazed' : '')
             }
-            onClick={() => tell(foeText(foe))}
+            onClick={() => tell(id)}
           >
             <Sprite kind={foe.kind} />
             {phase === 2 && p.struck[id] > 0 && (
@@ -176,7 +281,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             {phase === 3 && !left && !flees && p.hits[lanes[0]] > 0 && (
               <em className="struck spores">Spores</em>
             )}
-            {badge && phase !== 2 && <i className="nerve">{badge}</i>}
+            <Nerve test={test} />
             <Health foe={foe} left={left} />
           </button>
         )

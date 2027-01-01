@@ -12,7 +12,7 @@ import {
 import { pose, rollStances, type Foe, type StanceId } from '../src/foes'
 import { startSkirmish } from '../src/skirmish'
 import { commit, type Run } from '../src/run'
-import { foeText, scareText } from '../src/lanes'
+import { foeText, nerveTest } from '../src/lanes'
 import { random } from '../src/random'
 
 const boar = (stance: StanceId, hp = 60, aim = 0): Foe =>
@@ -135,7 +135,7 @@ it('never runs, and the scare passes to a creature that can', () => {
   const q = preview(plan(alone, [null, null, { slot: 1 }]))
   expect(q.scares).toEqual([])
   expect(q.foes[0].fled).toBeUndefined()
-  expect(scareText(alone, preview(alone), 0)).toBe('')
+  expect(nerveTest(preview(alone), 0)).toBeUndefined()
   expect(foeText(theBoar(alone))).not.toMatch(/runs|undefined/)
 })
 it('shows before committing everything that commit does', () => {

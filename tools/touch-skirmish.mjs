@@ -5,7 +5,8 @@ import { touchDrag } from './drag.mjs'
 import { habits } from './skirmish.mjs'
 import { startSkirmish, fightKey, fights } from '../src/skirmish.ts'
 import { commit, start, key } from '../src/run.ts'
-import { preview } from '../src/combat.ts'
+import { preview, lanes } from '../src/combat.ts'
+import { kinds, pose } from '../src/foes.ts'
 import { heroes, kits } from '../src/faces.ts'
 
 await run(async (p, tap, snap) => {
@@ -74,10 +75,30 @@ await run(async (p, tap, snap) => {
     await p.locator('.heading strong').evaluate((el) => el.clientHeight),
     22,
   )
-  await p.locator('.foe').first().tap()
-  assert.match(await hint(), /runs at \d/)
-  await p.locator('.waiting').tap()
-  assert.match(await hint(), /^Waiting/)
+  const initial = (await get()).b
+  assert.equal(await p.locator('.nerve').count(), 0)
+  async function inspectCreature(button, id, waiting) {
+    const foe = initial.foes[id]
+    const { name, nerve } = kinds[foe.kind]
+    assert.match(
+      await button.getAttribute('aria-description'),
+      new RegExp('runs at ' + nerve),
+    )
+    await button.tap()
+    const card = p.locator('.creatureCard')
+    const values = await card.locator('b').allTextContents()
+    assert.deepEqual(values, [
+      foe.tough ? foe.tough + ' 1x' : foe.weak + ' 2x',
+      String(foe.hit),
+      ...(foe.burst ? [String(foe.burst)] : []),
+      String(nerve),
+    ])
+    assert.ok((await card.innerText()).includes(name))
+    assert.equal((await hint()).startsWith('Waiting'), waiting)
+    await photo(waiting ? 'waiting-card' : 'front-card')
+  }
+  await inspectCreature(p.locator('.foe').first(), initial.front[0], false)
+  await inspectCreature(p.locator('.waiting'), initial.queue[0], true)
   await tap('Menu')
   await photo('menu')
   await tap('Field notes')
@@ -144,8 +165,23 @@ await run(async (p, tap, snap) => {
         )
       // Anyone who will run says so before the player commits.
       const runs = f.foes.filter((x, id) => x.fled && !b.foes[id].fled).length
-      if (f.left)
-        assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
+      assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
+      const expected = new Map()
+      for (const { id, spare, nerve } of f.scares) {
+        if (!expected.has(id) || spare > expected.get(id).spare)
+          expected.set(id, { spare, nerve })
+      }
+      assert.deepEqual(
+        (await p.locator('.nerve').allTextContents()).sort(),
+        [...expected.values()]
+          .map(({ spare, nerve }) => spare + '/' + nerve)
+          .sort(),
+      )
+      assert.equal(
+        await p.locator('.waiting.enters .enterMark').count(),
+        b.queue.filter((id) => f.left && f.next?.field.front.includes(id))
+          .length,
+      )
       // So does a boar, about whether this plan dazes it.
       assert.equal(
         threats.includes('Blocked · dazed'),
@@ -172,8 +208,30 @@ await run(async (p, tap, snap) => {
   await tap('On to ' + fights.hollow.name)
   fight = 'hollow'
   assert.equal((await get()).b.turn, 1)
-  // The boar fills two lanes, and both its answers show before committing.
+  // The boar fills two lanes. Tapping it or its lane opens its card, which has
+  // no nerve to show.
   fight = 'wallow'
+  for (const stance of ['swing', 'charge', 'dazed']) {
+    const s = startSkirmish(101, 'wallow')
+    const id = s.b.foes.findIndex((f) => f.kind === 'boar')
+    s.b.foes[id] = pose({ ...s.b.foes[id], aim: 0 }, stance)
+    s.b.parts = lanes(s.b)
+    await load(s)
+    const boar = s.b.foes[id]
+    for (const button of [
+      p.locator('.foe.wide'),
+      p.locator('.parts button').nth(s.b.front.indexOf(id) + 1),
+    ]) {
+      await button.tap()
+      const card = p.locator('.creatureCard')
+      assert.deepEqual(await card.locator('b').allTextContents(), [
+        boar.weak + ' 2x',
+        String(boar.hit),
+      ])
+      assert.ok((await card.innerText()).includes('Moss boar'))
+      await photo('boar-card-' + stance)
+    }
+  }
   for (const seed of [101, 103])
     assert.equal(
       await playOut(startSkirmish(seed, 'wallow'), 'careful', 'boar' + seed),

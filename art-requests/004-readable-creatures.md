@@ -1,7 +1,8 @@
 # 004 · Screen: readable skirmish creatures
 
-Status: todo
+Status: done
 Type: screen
+[Draft A at 360 × 640](drafts/004-readable-creatures.png)
 
 ## Problem
 Both skirmishes, Hollow's Edge and Glowcap Hollow, explain creatures in sentences. Phil objected to the "Runs at 5" text over the creatures and to the long line at the bottom that appears when you tap one, such as "Puffcap, standing · Burn 2x · hits 4 · bursts 4 if it falls · runs at 5 spare damage". Make the creatures readable without sentences.
@@ -58,9 +59,9 @@ Both skirmishes, Hollow's Edge and Glowcap Hollow, explain creatures in sentence
 - Icons can be drawn in code. If one needs a painted image, add an art request.
 
 ## Done when
-- [ ] Phil approved a screenshot of a working version.
-- [ ] No sentence is needed to read a creature, in either skirmish, front row or waiting row.
-- [ ] Each fact in the table above can be found at 360 × 640.
-- [ ] Screen reader text still has the full details.
-- [ ] `npm test`, `npm run build` and `npm run touch` pass.
-- [ ] `Status:` in this file is `done`.
+- [x] Phil approved a screenshot of a working version.
+- [x] No sentence is needed to read a creature, in either skirmish, front row or waiting row.
+- [x] Each fact in the table above can be found at 360 × 640.
+- [x] Screen reader text still has the full details.
+- [x] `npm test`, `npm run build` and `npm run touch` pass.
+- [x] `Status:` in this file is `done`.
