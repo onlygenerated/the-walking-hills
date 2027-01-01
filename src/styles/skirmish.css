@@ -1,0 +1,217 @@
+/* Skirmishes. Lanes share one center line and one width in every row. */
+.board {
+  --lanes: 5;
+  --lane: min(120px, calc(360px / var(--lanes)));
+}
+.board .row {
+  grid-template-columns: repeat(var(--lanes), var(--lane));
+  justify-content: center;
+}
+.board:not(.choosing) :is(.row, .action-label)::after {
+  inset: 0 auto 0 calc(180px - var(--lanes) * var(--lane) / 2 + var(--lane));
+  width: calc((var(--lanes) - 1) * var(--lane));
+  background-size: var(--lane) 100%;
+}
+.skirmish {
+  --glaze: #12323a;
+  --accent: #1d6157;
+}
+.skirmish .heading strong {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+/* A centered label would sit on the divider with two lanes. */
+.skirmish:not(.choosing) .action-label::after {
+  display: none;
+}
+.hollow {
+  background: #16343d center / cover;
+}
+.foe,
+.waiting {
+  position: absolute;
+  translate: -50% 0;
+  touch-action: manipulation;
+}
+.foe {
+  bottom: 4px;
+  width: 112px;
+  height: 104px;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.foe .sprite {
+  width: 104px;
+  height: 74px;
+}
+.foe.wide {
+  width: 200px;
+}
+.foe.wide .sprite,
+.end .hollow .sprite.boar {
+  width: 154px;
+}
+.foe.faced .sprite {
+  filter: drop-shadow(0 0 5px #fff3bd);
+}
+.foe.falls .sprite {
+  opacity: 0.45;
+  transform: rotate(-7deg) scale(0.88);
+}
+.flees .sprite {
+  opacity: 0.55;
+  transform: translateX(4px) scaleX(-1);
+}
+.step3 .flees .sprite {
+  opacity: 0;
+  transform: translateY(-40px) scale(-0.5, 0.5);
+  transition: all 0.4s ease-in;
+}
+.nerve, .enterMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 15px;
+  font-style: normal;
+  background: #102f31;
+  color: #ffde9a;
+  border-radius: 6px;
+  height: 22px;
+  width: 46px;
+}
+.foe .nerve {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+}
+.foe .nerve + .foeBar {
+  width: 64px;
+  align-self: flex-start;
+}
+.waiting .nerve {
+  width: 42px;
+  position: absolute;
+  left: 1px;
+  bottom: 0;
+  height: 18px;
+}
+.enterMark {
+  position: absolute;
+  top: -9px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.waiting:has(.nerve) .sprite {
+  height: 26px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.flees .nerve, .enterMark {
+  background: #f7cd82;
+  color: #172e26;
+}
+.creatureCard {
+  display: flex;
+  width: 100%;
+  justify-content: space-evenly;
+  align-items: center;
+  height: 36px;
+  color: #fff5dd;
+  background: #143b36;
+  border-radius: 7px 7px 0 0;
+}
+.creatureCard > span {
+  flex: 1;
+  border-left: 1px solid #ffffff30;
+}
+.creatureCard > span:first-child {
+  flex: 1.5;
+  border: none;
+}
+.creatureCard > span:nth-child(2) { flex: 1.65; }
+.creatureCard small {
+  display: block;
+  color: #ffda91;
+  font-size: 13px;
+  line-height: 15px;
+}
+.creatureCard b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.foe.entered {
+  animation: approach 0.45s ease-out;
+}
+@keyframes approach {
+  from {
+    opacity: 0.3;
+    transform: translateY(-46px) scale(0.6);
+  }
+}
+.foeBar {
+  height: 22px;
+  width: 98px;
+}
+.foeBar .hpText {
+  font-size: 14px;
+  line-height: 22px;
+}
+.foeBar .hpText b {
+  font-size: 17px;
+}
+.waiting {
+  /* Above the fade behind the header. */
+  z-index: 3;
+  top: 66px;
+  width: 117px;
+  height: 48px;
+  gap: 4px;
+  color: #fff5dd;
+  background: #0f2c33d9;
+  border-radius: 9px;
+  transition: left 0.18s ease-out;
+}
+.waiting .sprite {
+  width: 40px;
+  height: 30px;
+}
+.waiting.enters {
+  box-shadow: inset 0 0 0 2px #f7cd82;
+}
+.waiting span {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 15px;
+}
+.waiting em {
+  font-style: normal;
+  color: var(--mark);
+}
+.waiting small {
+  font-size: 14px;
+}
+.struck {
+  position: absolute;
+  top: 26px;
+  font-style: normal;
+  font-size: 22px;
+  color: #ffdd92;
+  background: #172e26df;
+  border-radius: 20px;
+  padding: 2px 12px;
+  animation: lift 0.6s ease-out both;
+}
+.sprite {
+  overflow: hidden;
+}

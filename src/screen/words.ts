@@ -1,16 +1,15 @@
-import type { Battle, Forecast, Part } from './combat.ts'
-import { places } from './faces.ts'
+// Names and short labels for lanes and creatures, including the longer text for
+// screen readers. Hints and tap messages are in messages.ts.
+import type { Battle, Forecast, Part } from '../combat.ts'
+import { places } from '../faces.ts'
 import {
+  aimedLane,
   kinds,
   stances,
   type Foe,
   type StanceId,
-} from './foes.ts'
+} from '../foes.ts'
 
-// Five lanes fill the 360 pixel board. Smaller parties get wider lanes.
-export const laneWidth = (count: number) => Math.min(120, 360 / count)
-export const laneCenter = (count: number, lane: number) =>
-  180 + (lane - (count - 1) / 2) * laneWidth(count)
 // What a hero in this lane faces.
 export function laneName(b: Battle, lane: number) {
   if (!b.foes || !b.front) return places[lane]
@@ -30,6 +29,40 @@ export function weakText(p: Pick<Part, 'weak' | 'tough' | 'resist'>) {
       : p.resist
         ? p.resist + ' 0x'
         : 'All 1x'
+}
+export function partText(p: Part) {
+  return p.empty ? 'No target' : p.hidden ? 'Hidden' : weakText(p)
+}
+// The bottom line of a lane card in a skirmish.
+export function laneThreat(b: Battle, p: Forecast, lane: number) {
+  const id = b.front![lane]
+  if (id === null) return 'No hit'
+  if (!p.left) return 'Canceled'
+  const { hp, fled, burst } = p.foes[id],
+    hit = p.hits[lane]
+  if (fled) return 'No hit'
+  if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
+  if (
+    p.settled[id] === 'dazed' &&
+    lane === aimedLane(b.foes![id], b.front!, id)
+  )
+    return 'Blocked · dazed'
+  return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
+}
+// The same line for one of the giant's places.
+export function placeThreat(b: Battle, p: Forecast, lane: number) {
+  const r = b.parts[lane]
+  return !p.left
+    ? 'Canceled'
+    : !b.hp[b.plan.order[lane]]
+      ? 'Miss'
+      : !r.hit
+        ? 'Safe'
+        : r.stun
+          ? r.hit + ' + stun'
+          : r.from != null
+            ? 'Sweep ' + r.hit
+            : 'Hits ' + r.hit
 }
 export const hitText = (f: Foe) => (f.hit ? 'hits ' + f.hit : 'no hit')
 export const stanceName = (f: Foe) =>
@@ -51,10 +84,4 @@ export function foeText(f: Foe) {
   ]
     .filter(Boolean)
     .join(' · ')
-}
-// A creature can face two tests. Show the larger amount of spare damage.
-export function nerveTest(p: Forecast, id: number) {
-  return p.scares
-    .filter((s) => s.id === id)
-    .sort((a, b) => b.spare - a.spare)[0]
 }

@@ -1,17 +1,12 @@
-import { hollowStyle } from './assets'
 import type { CSSProperties } from 'react'
-import { kinds, type Foe, type Kind } from './foes'
-import type { Battle, Forecast } from './combat'
-import {
-  laneCenter,
-  foeText,
-  hitText,
-  nerveTest,
-  stanceName,
-  weakText,
-} from './lanes'
-import { Icon } from './Icon'
-import { hollowCreatures } from './assets'
+import { hollowStyle } from '../assets'
+import { kinds, type Foe } from '../foes'
+import { nerveTest, type Battle, type Forecast } from '../combat'
+import { Icon } from '../Icon'
+import { laneCenter } from './lanes'
+import { foeText, hitText, stanceName, weakText } from './words'
+import { Nerve, nerveDescription } from './Nerve'
+import { Sprite } from './Sprite'
 
 type Props = {
   b: Battle
@@ -19,42 +14,6 @@ type Props = {
   phase: number
   active: number
   tell: (id: number) => void
-}
-
-// Each creature occupies half of the shared sheet.
-export function Sprite({ kind }: { kind: Kind }) {
-  // A placeholder until the boar has painted art.
-  if (kind === 'boar')
-    return (
-      <svg className="sprite boar" viewBox="0 0 150 72" aria-hidden="true">
-        <g fill="#6b4a33" stroke="#2c1c12" strokeWidth="2">
-          <path d="M44 52v18h11V56zM70 58v12h11V58zM108 56v14h11V52z" />
-          <ellipse cx="88" cy="40" rx="50" ry="24" />
-          <path d="M52 24Q20 22 6 50q4 14 26 12 26-2 30-18zM38 28l-4-18 20 14z" />
-        </g>
-        <g fill="#7fa650">
-          <circle cx="66" cy="19" r="9" />
-          <circle cx="84" cy="16" r="12" />
-          <circle cx="104" cy="19" r="10" />
-          <circle cx="119" cy="27" r="7" />
-        </g>
-        <path
-          d="M18 58q-14 0-14-18 5 10 18 10zM34 59q-10-2-8-16 3 9 14 9z"
-          fill="#fff1cf"
-        />
-        <circle cx="31" cy="40" r="3" fill="#ffd36b" />
-      </svg>
-    )
-  return (
-    <svg className={'sprite ' + kind} viewBox="0 0 100 72" aria-hidden="true">
-      <image
-        href={hollowCreatures}
-        x={kind === 'beetle' ? 0 : -100}
-        width="200"
-        height="72"
-      />
-    </svg>
-  )
 }
 
 // A waiting creature moves over the lane it is about to enter. The rest keep
@@ -79,94 +38,6 @@ function waitingSpots(b: Battle, p: Forecast) {
     spots[i] = at
     return { x: at, enters: false }
   })
-}
-
-const marks = {
-  weapon: 'M4 20 18 6M13 5l6-1-1 6M5 13l6 6',
-  hit: 'M4 3l5 2 10 11-3 3L5 8zM12 19l7-7M18 18l3 3',
-  burst: 'M12 2l2 6 6-3-3 6 5 3-7 1 1 7-5-5-5 4 2-7-6-2 6-2-2-6 6 4z',
-  nerve: 'M2 12Q12-2 22 12Q12 26 2 12ZM12 9a3 3 0 1 0 .01 0',
-  run: 'M3 5l7 7-7 7M13 5l7 7-7 7',
-}
-
-function Mark({ name }: { name: keyof typeof marks }) {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d={marks[name]}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </svg>
-  )
-}
-
-function nerveDescription(test: ReturnType<typeof nerveTest>) {
-  if (!test) return ''
-  return (
-    ' · ' +
-    test.spare +
-    ' spare damage against ' +
-    test.nerve +
-    ' nerve · ' +
-    (test.runs ? 'Runs away' : 'Stays')
-  )
-}
-
-function Nerve({ test }: { test: ReturnType<typeof nerveTest> }) {
-  if (!test) return null
-  return (
-    <i className="nerve" aria-hidden="true">
-      <Mark name={test.runs ? 'run' : 'nerve'} />
-      {test.spare}/{test.nerve}
-    </i>
-  )
-}
-
-export function CreatureCard({ foe, waiting }: { foe: Foe; waiting: boolean }) {
-  const kind = kinds[foe.kind]
-  return (
-    <span className="creatureCard">
-      <span>
-        <small>{waiting ? 'Waiting' : stanceName(foe)}</small>
-        {kind.name}
-      </span>
-      <span>
-        <small>{foe.tough ? 'Rest 0.5x' : 'Weakness'}</small>
-        <b>
-          <Mark name="weapon" />
-          {foe.tough ? foe.tough + ' 1x' : weakText(foe)}
-        </b>
-      </span>
-      <span>
-        <small>Hit</small>
-        <b>
-          <Mark name="hit" />
-          {foe.hit}
-        </b>
-      </span>
-      {!!foe.burst && (
-        <span>
-          <small>Burst</small>
-          <b>
-            <Mark name="burst" />
-            {foe.burst}
-          </b>
-        </span>
-      )}
-      {!!kind.nerve && (
-        <span>
-          <small>Nerve</small>
-          <b>
-            <Mark name="nerve" />
-            {kind.nerve}
-          </b>
-        </span>
-      )}
-    </span>
-  )
 }
 
 function Health({ foe, left }: { foe: Foe; left: number }) {

@@ -4,33 +4,28 @@ import {
   preview,
   resolve,
   lanes,
+  nerveTest,
   swap,
   choose,
   type Battle,
-  type Choice,
 } from '../src/combat'
 import { pose, rollStances, type Foe, type StanceId } from '../src/foes'
 import { startSkirmish } from '../src/skirmish'
 import { commit, type Run } from '../src/run'
-import { foeText, nerveTest } from '../src/lanes'
+import { foeText } from '../src/screen/words'
 import { random } from '../src/random'
+import { guard, plan } from './helpers'
 
 const boar = (stance: StanceId, hp = 60, aim = 0): Foe =>
   pose({ kind: 'boar', hp, max: hp, hit: 0, wide: 2, aim }, stance)
 const beetle = (hp = 40): Foe => ({ kind: 'beetle', hp, max: hp, hit: 1 })
 const puffcap = (hp = 40): Foe => ({ kind: 'puffcap', hp, max: hp, hit: 0 })
 const field = (...foes: Foe[]) => setupSkirmish([0, 1, 2], foes)
-const plan = (b: Battle, choices: (Choice | null)[], order = b.plan.order) => ({
-  ...b,
-  plan: { order, choices: [...choices, null, null].slice(0, 5) },
-})
 const run = (b: Battle, seed = 1): Run => ({
   ...startSkirmish(seed, 'wallow'),
   b,
 })
 const theBoar = (b: Battle) => b.foes!.find((f) => f.kind === 'boar')!
-// Brace, Root and Smother. Everyone shields themselves.
-const guard = [{ slot: 2 }, { slot: 4 }, { slot: 3 }]
 const idle = [{ slot: 2 }, { slot: 1 }, { slot: 3 }]
 
 it('opens with the boar and the beetle in front and the puffcap waiting', () => {

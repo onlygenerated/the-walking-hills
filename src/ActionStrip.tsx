@@ -9,7 +9,7 @@ import {
   type Forecast,
 } from './combat'
 import { Icon } from './Icon'
-import { laneName } from './lanes'
+import { laneName } from './screen/words'
 
 type Detail = { hero: number; slot: number }
 type StripProps = {

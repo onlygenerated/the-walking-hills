@@ -1,0 +1,84 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+:root {
+  --body: 'Barlow Condensed', sans-serif;
+  --book: 'Alegreya', Georgia, serif;
+  --paper: #fcf0da;
+  --ink: #213a2d;
+  --accent: #23634c;
+  --rust: #a43416;
+  --gold: #e9aa42;
+  --dim: #605a42;
+  --line: #90703554;
+  --wash: #ecdbb9;
+  --dark: #0c392e;
+  --party: url('../../review/directions/art/expedition.png');
+}
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--ink);
+  font: 600 16px/1.15 var(--body);
+  overscroll-behavior: none;
+  overflow: hidden;
+  user-select: none;
+}
+main {
+  width: 360px;
+  height: 640px;
+  overflow: hidden;
+  background: var(--paper);
+  position: relative;
+  box-shadow: 0 10px 54px #0006;
+  isolation: isolate;
+}
+button {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+button:enabled:active {
+  filter: brightness(0.88);
+  box-shadow: inset 0 0 0 40px #7758351f;
+}
+button:focus-visible {
+  outline: 3px solid #d79919;
+  outline-offset: -3px;
+}
+svg {
+  width: 1em;
+  height: 1em;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  flex-shrink: 0;
+}
+strong,
+h1,
+h2,
+h3 {
+  font-family: var(--book);
+  font-weight: 700;
+  margin: 0;
+}
+b {
+  font-weight: 600;
+}

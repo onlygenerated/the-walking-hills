@@ -1,0 +1,232 @@
+.skip {
+  position: absolute;
+  inset: 0;
+}
+#root {
+  width: calc(360px * var(--zoom));
+  height: calc(640px * var(--zoom));
+}
+main {
+  transform-origin: 0 0;
+  transform: scale(var(--zoom));
+}
+/* Hide the battle header while the menu or field notes cover a saved turn. */
+main > [inert] {
+  visibility: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: -40px;
+  background:
+    linear-gradient(#082b2560, #041913bb),
+    url('../../review/directions/art/mist.png') center/cover;
+  filter: blur(18px);
+  z-index: -1;
+}
+section {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+hgroup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--accent);
+}
+hgroup svg {
+  font-size: 24px;
+}
+section .go {
+  flex: none;
+  height: 48px;
+}
+.cover {
+  padding-top: 24px;
+  background: #faeace;
+}
+.cover hgroup {
+  font-size: 12px;
+  letter-spacing: 1.65px;
+}
+.cover h1 {
+  font-size: 54px;
+  line-height: 0.96;
+  letter-spacing: -2.7px;
+  margin-top: 22px;
+  z-index: 1;
+}
+.cover h1 span {
+  font: 600 17px var(--body);
+  text-transform: uppercase;
+  letter-spacing: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 2px;
+  padding-left: 6px;
+}
+.cover h1 span:before,
+.cover h1 span:after {
+  content: '';
+  height: 1px;
+  width: 36px;
+  background: #a77539;
+}
+.painting {
+  height: 324px;
+  position: relative;
+  margin: -4px 0 0;
+  background: url('../../review/directions/art/mist.png') center/cover;
+  mask-image: linear-gradient(transparent, #000 21%, #000 80%, transparent);
+}
+.painting img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.cover .go {
+  margin: 0 34px;
+}
+.cover p {
+  font: 700 17px var(--book);
+  height: 30px;
+  margin: 11px 0 12px;
+}
+.bar {
+  display: flex;
+  margin-top: auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  min-height: 56px;
+}
+.bar button {
+  flex: 1;
+  font-size: 17px;
+  min-height: 44px;
+}
+.bar button + button {
+  border-left: 1px solid var(--line);
+}
+.paper {
+  padding: 25px 18px 14px;
+  gap: 12px;
+}
+.paper h2 {
+  font-size: 36px;
+  letter-spacing: -1.2px;
+  line-height: 1.05;
+}
+.paper img {
+  height: 148px;
+  object-fit: cover;
+  margin-inline: -18px;
+}
+.paper p {
+  font: 16px/1.32 var(--body);
+  margin: 0;
+}
+.paper h3 {
+  font-size: 20px;
+  line-height: 1.15;
+}
+.guide p {
+  text-align: left;
+  font-size: 17px;
+}
+.action {
+  font-size: 18px;
+  min-height: 48px;
+  gap: 9px;
+}
+.menu .action {
+  border-bottom: 1px solid var(--line);
+}
+.menu .go,
+.end .go,
+.rewards .go {
+  margin-top: auto;
+}
+.menu {
+  padding: 44px 28px 30px;
+}
+.warning {
+  color: var(--rust);
+}
+.results > div {
+  display: grid;
+  grid-template-columns: 1fr 75px 56px;
+  text-align: left;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.results b {
+  text-align: right;
+  color: var(--accent);
+}
+.end .bar {
+  margin: 0;
+}
+.offers {
+  display: grid;
+  gap: 10px;
+}
+.offers button {
+  height: 119px;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 62px 1fr 20px 1fr;
+  gap: 1px;
+  background: #fff6df;
+  border-radius: 9px;
+  padding: 5px;
+}
+.offers button[aria-pressed='true'] {
+  background: #f6d78c;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+.label strong {
+  font-size: 17px;
+}
+.label small {
+  color: var(--dim);
+  font-size: 14px;
+}
+.label:last-child {
+  color: var(--accent);
+}
+.token {
+  font-size: 14px;
+}
+.token div {
+  height: 82px;
+  width: 54px;
+  margin: auto;
+  background: var(--party) left top/270px 90px;
+  mix-blend-mode: multiply;
+}
+.toast {
+  position: absolute;
+  bottom: 4px;
+  left: 5%;
+  width: 90%;
+  background: #f3d591;
+  height: 44px;
+}

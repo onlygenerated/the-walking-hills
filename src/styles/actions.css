@@ -1,0 +1,271 @@
+.hint {
+  text-align: center;
+  padding: 0 5px;
+  height: 36px;
+  font-size: 16px;
+  line-height: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+footer {
+  height: 52px;
+  border-top: 1px solid var(--line);
+  background: var(--head);
+  color: var(--type);
+  padding: 5px 10px;
+  gap: 2px;
+}
+footer button {
+  height: 45px;
+  width: 80px;
+  font-size: 17px;
+}
+.go {
+  background: var(--accent);
+  color: var(--paper);
+  border-radius: 26px;
+  font: 700 19px var(--book);
+  min-height: 44px;
+  gap: 11px;
+  flex: 1;
+}
+.action-label,
+.compare {
+  height: 25px;
+}
+.action-label {
+  font: 700 15px/25px var(--book);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.choosing .action-label::before,
+.choosing .action-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+/* Effect colors stay constant across the three illustrated encounters. */
+[data-effect='Pierce'],
+[data-effect='Crush'],
+[data-effect='Burn'] {
+  --action-fill: #ffdb85;
+  --action-ink: #513209;
+}
+[data-effect='Shield'] {
+  --action-fill: #b9def4;
+  --action-ink: #123f60;
+}
+[data-effect='Boost'] {
+  --action-fill: #e2c9f6;
+  --action-ink: #502867;
+}
+[data-effect='Heal'] {
+  --action-fill: #b8e6c2;
+  --action-ink: #104b34;
+}
+.compare {
+  color: var(--action-ink);
+  font-size: 17px;
+}
+.compare span {
+  gap: 3px;
+}
+.compare .facing {
+  background: #e1ebd8;
+}
+.compare .dim {
+  opacity: 0.72;
+}
+.compare svg {
+  stroke-width: 2.6;
+}
+.label [data-effect] {
+  background: var(--action-fill);
+  color: var(--action-ink);
+}
+.action-strip {
+  height: 80px;
+  display: grid;
+  align-items: center;
+}
+.moves,
+.choices {
+  height: 80px;
+  align-items: center;
+  justify-items: center;
+}
+.moves button,
+.choices button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  width: 56px;
+  height: 56px;
+  position: relative;
+  color: var(--action-ink, var(--accent));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff9eb;
+  box-shadow: 0 2px 0 #715a3028;
+}
+.moves button[data-effect],
+.choices button {
+  background: color-mix(in srgb, var(--action-fill) 42%, #fffaf0);
+  border-color: color-mix(in srgb, currentColor 31%, transparent);
+}
+.moves button:not([data-effect]) {
+  border-style: dashed;
+  box-shadow: none;
+}
+.moves button.focus,
+.choices button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1.5px currentColor,
+    0 2px 0 #715a3028;
+  border-color: currentColor;
+}
+.moves .add {
+  display: flex;
+  font-size: 22px;
+}
+.moves button.bad {
+  color: var(--rust);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.symbol {
+  font-size: 23px;
+  line-height: 25px;
+  gap: 3px;
+}
+.symbol svg {
+  font-size: 22px;
+  stroke-width: 2.2;
+}
+.action-strip small {
+  line-height: 16px;
+  font-size: 14px;
+  gap: 2px;
+}
+.action-strip small span {
+  display: inline-flex;
+  align-items: center;
+}
+.action-strip small svg {
+  font-size: 15px;
+  stroke-width: 2.4;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: #e9e0c9;
+  border-block: 1px solid var(--line);
+  animation: reveal 0.14s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.5;
+    transform: scaleX(0.94);
+  }
+}
+.choices button {
+  width: 52px;
+  height: 52px;
+}
+.choices small:empty {
+  display: none;
+}
+.choices button[aria-disabled='true'] {
+  background: transparent;
+  box-shadow: none;
+  border-style: dashed;
+  color: #635d4b;
+}
+.choices .picked {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: -10px;
+  right: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 100%;
+  background: var(--action-ink);
+  color: white;
+}
+.choices .picked svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+.info-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: #112b2588;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.face-info {
+  background: var(--paper);
+  width: 308px;
+  border-radius: 15px;
+  padding: 18px;
+  position: relative;
+  box-shadow: 0 6px 40px #06181155;
+}
+.face-info .dismiss {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+.info-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.info-heading .symbol {
+  width: 52px;
+  height: 52px;
+  color: var(--action-ink);
+  background: var(--action-fill);
+  border-radius: 10px;
+}
+.info-heading small {
+  display: block;
+  color: var(--action-ink);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.info-heading h2 {
+  font-size: 25px;
+  line-height: 1.2;
+}
+.face-info p {
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 15px 0;
+}
+.face-info > b {
+  display: block;
+  font-size: 17px;
+  color: var(--action-ink);
+  margin-bottom: 14px;
+}
+.recovery {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  color: var(--dim);
+}
+.label [data-effect] {
+  border-radius: 5px;
+  padding: 2px;
+}

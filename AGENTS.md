@@ -1,5 +1,5 @@
 # Shared workflow
-Read HANDOFF.md, ROADMAP.md and DECISIONS.md. Fetch origin and check status before editing. Coordinate overlapping files in GitHub Issues. Start from develop and use codex or claude for independent previews. Merge develop into your branch before pushing, preserving other work. Open a PR into develop. Promote tested work to main after owner approval. Never force-push shared branches.
+Read HANDOFF.md, ROADMAP.md and DECISIONS.md. Fetch origin and check status before editing. Check [File owners](#file-owners) before changing a file that is not yours. Start from develop and use codex or claude for independent previews. Merge develop into your branch before pushing, preserving other work. Open a PR into develop. Promote tested work to main after owner approval. Never force-push shared branches.
 Run npm ci on a fresh checkout, npm test and npm run build. For controls, run npm run touch and inspect the 360 × 640 screenshots. Update HANDOFF.md with changes, checks and unresolved issues. Keep private data out of this public repo.
 When telling Phil a PR is ready for review, include a playable preview link or another way to test it, plus brief steps to reach the change.
 
@@ -9,6 +9,17 @@ When telling Phil a PR is ready for review, include a playable preview link or a
 - **Phil** sets direction, picks looks and approves merges.
 
 When a Claude Code feature needs something new on screen, Claude Code does not design it. It makes the values available, shows them in the plainest way that lets the feature be tested, and adds a screen request for Codex in the same PR. The request says what the player needs to know and when, and leaves the look to Codex. Claude Code can still fix something on screen that is broken.
+
+## File owners
+- **Codex:** `src/screen/` (the parts of the board, with labels in `words.ts` and hints and tap messages in `messages.ts`), `src/styles/`, `src/ActionStrip.tsx`, `src/Icon.tsx`, `src/useFormationDrag.ts`, `src/assets.ts` and art.
+- **Claude Code:** `src/combat.ts`, `src/foes.ts`, `src/faces.ts`, `src/skirmish.ts`, `src/run.ts`, `src/random.ts`, `tests/`, and `tools/` apart from the touch checks.
+- **Shared:** `src/Board.tsx`, `src/App.tsx`, the touch checks (`tools/touch.mjs`, `tools/touch-skirmish.mjs`, `tools/touch/`) and anything not listed here. The workflow docs are shared too, but small edits to them do not need to wait.
+
+Rules for both:
+- Claude Code puts new values in its own files and adds only a minimal placeholder to a Codex file. Codex does not change rules files. Creature, stance and action names are in rules files, so Codex asks for those changes.
+- Name the shared files you touch in the PR, and in the request if there is one. A Claude Code PR also names any Codex file it puts a placeholder in, and that file counts as shared until the PR merges.
+- Only one open PR at a time may change a shared file. Check the open PRs first. If one already changes it, wait for it to merge or build on its branch.
+- Put something new in its own file when it has its own job, such as one touch check file per fight.
 
 ## Art and screen requests
 Art and screen requests share one numbered queue in `art-requests/`, one file each. See [art-requests/README.md](art-requests/README.md). A screen request says `Type: screen`.

@@ -370,6 +370,12 @@ export function preview(b: Battle) {
   }
 }
 export type Forecast = ReturnType<typeof preview>
+// A creature can face two tests. Show the larger amount of spare damage.
+export function nerveTest(p: Forecast, id: number) {
+  return p.scares
+    .filter((s) => s.id === id)
+    .sort((a, b) => b.spare - a.spare)[0]
+}
 export function resolve(b: Battle) {
   const p = preview(b)
   if (!p.valid) throw new Error('Incomplete plan')

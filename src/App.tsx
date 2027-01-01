@@ -14,7 +14,7 @@ import {
   fightKey,
   type FightId,
 } from './skirmish'
-import { Sprite } from './Creatures'
+import { Sprite } from './screen/Sprite'
 
 type Page = 'title' | 'game' | 'menu' | 'guide' | 'restart'
 // The journey and each skirmish save side by side. None replaces another.
