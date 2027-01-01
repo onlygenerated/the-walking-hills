@@ -1,6 +1,7 @@
 import {
   type Battle,
   lanes,
+  preview,
   type Part,
   type Posture,
   type Roll,
@@ -172,6 +173,7 @@ function drawOffers(run: Run) {
 export function commit(run: Run): Run {
   if (run.mode !== 'fight') throw Error('No turn to commit')
   const b = resolve(run.b)
+  const { settled } = preview(run.b)
   const next = { ...run, b }
   const over = !b.giant || !b.hp.some(Boolean)
   if (run.kind) {
@@ -180,7 +182,7 @@ export function commit(run: Run): Run {
     // Creatures that spent the round in front change stance. Waiting ones keep
     // theirs, so a newcomer arrives in the stance the player already saw.
     const { queue, front } = b
-    const foes = rollStances(b.foes!, run.seed, b.turn, run.b.front)
+    const foes = rollStances(b.foes!, run.seed, b.turn, run.b.front, settled)
     const parts = lanes({ foes, front: front!, queue: queue! })
     return { ...next, b: { ...b, foes, parts } }
   }

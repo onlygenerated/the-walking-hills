@@ -1,6 +1,11 @@
 import type { Battle, Forecast, Part } from './combat.ts'
 import { places } from './faces.ts'
-import { kinds, stances, type Foe } from './foes.ts'
+import {
+  kinds,
+  stances,
+  type Foe,
+  type StanceId,
+} from './foes.ts'
 
 // Five lanes fill the 360 pixel board. Smaller parties get wider lanes.
 export const laneWidth = (count: number) => Math.min(120, 360 / count)
@@ -29,14 +34,20 @@ export function weakText(p: Pick<Part, 'weak' | 'tough' | 'resist'>) {
 export const hitText = (f: Foe) => (f.hit ? 'hits ' + f.hit : 'no hit')
 export const stanceName = (f: Foe) =>
   f.stance ? stances[f.stance].name : kinds[f.kind].name
+// What a boar's stance leads to, in place of a nerve it does not have.
+const boarText: Partial<Record<StanceId, string>> = {
+  swing: 'hits 2 in both lanes',
+  charge: 'hits 7 in one lane · block all 7 to daze',
+  dazed: 'no hit',
+}
 export function foeText(f: Foe) {
   const { name, nerve } = kinds[f.kind]
   return [
     name + (f.stance ? ', ' + stanceName(f).toLowerCase() : ''),
     weakText(f),
-    hitText(f),
+    f.kind === 'boar' ? boarText[f.stance!] : hitText(f),
     f.burst ? 'bursts ' + f.burst + ' if it falls' : '',
-    'runs at ' + nerve + ' spare damage',
+    nerve ? 'runs at ' + nerve + ' spare damage' : '',
   ]
     .filter(Boolean)
     .join(' · ')

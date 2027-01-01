@@ -7,6 +7,7 @@ import { key, type Run } from './run.ts'
 export const party = [0, 1, 2]
 const beetle = (hp: number) => ({ kind: 'beetle' as Kind, hp })
 const puffcap = (hp: number) => ({ kind: 'puffcap' as Kind, hp })
+const boar = (hp: number) => ({ kind: 'boar' as Kind, hp, wide: 2 })
 export const fights = {
   edge: {
     name: 'Hollow’s Edge',
@@ -15,6 +16,11 @@ export const fights = {
   hollow: {
     name: 'Glowcap Hollow',
     roster: [beetle(17), beetle(17), puffcap(15), puffcap(15)],
+  },
+  // The boar and the beetle open in front and the puffcap waits.
+  wallow: {
+    name: 'Mossback Wallow',
+    roster: [boar(32), beetle(16), puffcap(22)],
   },
 }
 export type FightId = keyof typeof fights
@@ -29,10 +35,14 @@ export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
     max: f.hp,
     hit: 0,
   }))
-  for (let i = foes.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1))
-    ;[foes[i], foes[j]] = [foes[j], foes[i]]
-  }
+  if (fight === 'wallow') {
+    // A shuffle could leave the two-lane boar waiting, so only its side varies.
+    if (r() < 0.5) [foes[0], foes[1]] = [foes[1], foes[0]]
+  } else
+    for (let i = foes.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1))
+      ;[foes[i], foes[j]] = [foes[j], foes[i]]
+    }
   return {
     kind: fight,
     seed,

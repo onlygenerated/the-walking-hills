@@ -7,7 +7,13 @@ import {
   type Face,
   type Weapon,
 } from './faces.ts'
-import { kinds, type Foe } from './foes.ts'
+import {
+  aimedLane,
+  hitOn,
+  kinds,
+  type Foe,
+  type StanceId,
+} from './foes.ts'
 
 export type Part = {
   weak?: Weapon | 'All'
@@ -103,19 +109,20 @@ export function standing(f: Field) {
 export type Scare = { id: number; spare: number; nerve: number; runs: boolean }
 // Each creature that falls tests one other, left lane first: the next one
 // waiting, or the weakest in front when nobody waits. Enough spare damage
-// makes it run for certain.
+// makes it run for certain. A creature with no nerve is passed over.
 function scare(before: Field, after: Field, struck: number[]) {
   const foes = [...after.foes],
     scares: Scare[] = []
   for (const id of standing(before)) {
     if (after.foes[id].hp) continue
     const now = { ...after, foes }
+    const shy = (n: number) => !!kinds[foes[n].kind].nerve
     const next =
-      after.queue.find((n) => foes[n].hp) ??
-      [...standing(now)].sort((a, c) => foes[a].hp - foes[c].hp)[0]
+      after.queue.find((n) => foes[n].hp && shy(n)) ??
+      [...standing(now)].filter(shy).sort((a, c) => foes[a].hp - foes[c].hp)[0]
     if (next === undefined) break
     const spare = struck[id] - before.foes[id].hp,
-      nerve = kinds[foes[next].kind].nerve ?? Infinity,
+      nerve = kinds[foes[next].kind].nerve!,
       runs = spare >= nerve
     scares.push({ id: next, spare, nerve, runs })
     if (runs) foes[next] = { ...foes[next], hp: 0, fled: true }
@@ -123,10 +130,10 @@ function scare(before: Field, after: Field, struck: number[]) {
   return { foes, scares }
 }
 export function lanes(f: Field): Part[] {
-  return f.front.map((id) => {
+  return f.front.map((id, lane) => {
     if (id === null) return { hit: 0, empty: true }
-    const { weak, tough, hit } = f.foes[id]
-    return { weak, tough, hit }
+    const { weak, tough } = f.foes[id]
+    return { weak, tough, hit: hitOn(f.foes[id], f.front, id, lane) }
   })
 }
 // Fill open lanes from the left with the first waiting creature that fits.
@@ -319,8 +326,8 @@ export function preview(b: Battle) {
     const id = before.front[lane]
     if (!left || id === null) return 0
     if (!b.foes) return part.hit
-    const { hp, hit, fled, burst = 0 } = foes[id]
-    return hp ? hit : fled ? 0 : burst
+    const { hp, fled, burst = 0 } = foes[id]
+    return hp ? hitOn(foes[id], before.front, id, lane) : fled ? 0 : burst
   })
   const mended = b.hp.map((v, i) => (v ? Math.min(hpMax[i], v + heals[i]) : 0))
   const hp = mended.map((v, i) => {
@@ -328,6 +335,14 @@ export function preview(b: Battle) {
     return Math.max(0, v - loss[i])
   })
   const locked = hp.map((v, i) => !!(v && loss[i] && b.parts[pos[i]].stun))
+  // A fully blocked charge leaves the boar dazed next round.
+  const settled: Partial<Record<number, StanceId>> = {}
+  standing(before).forEach((id) => {
+    const foe = before.foes[id]
+    if (!foes[id].hp || foe.stance !== 'charge') return
+    const hero = order[aimedLane(foe, before.front, id)]
+    if (shield[hero] >= foe.hit) settled[id] = 'dazed'
+  })
   return {
     faces,
     pos,
@@ -346,6 +361,7 @@ export function preview(b: Battle) {
     // health of creatures that ran.
     dealt: hurt.foes.reduce((n, f, id) => n + before.foes[id].hp - f.hp, 0),
     scares,
+    settled,
     struck,
     foes,
     hits,

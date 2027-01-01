@@ -5,8 +5,8 @@ import { touchDrag } from './drag.mjs'
 import { habits } from './skirmish.mjs'
 import { startSkirmish, fightKey, fights } from '../src/skirmish.ts'
 import { commit, start, key } from '../src/run.ts'
-import { preview } from '../src/combat.ts'
-import { kinds } from '../src/foes.ts'
+import { preview, lanes } from '../src/combat.ts'
+import { kinds, pose } from '../src/foes.ts'
 import { heroes, kits } from '../src/faces.ts'
 
 await run(async (p, tap, snap) => {
@@ -40,7 +40,14 @@ await run(async (p, tap, snap) => {
       return (
         [row('.parts button'), row('.moves button')].every(
           (r) => r.join() === team.join(),
-        ) && creatures.every((x) => team.includes(x))
+        ) &&
+        // A creature across two lanes stands between them.
+        creatures.every((x) =>
+          team.some(
+            (t, i) =>
+              t === x || (i && Math.abs((t + team[i - 1]) / 2 - x) <= 1),
+          ),
+        )
       )
     })
   const drag = await touchDrag(p)
@@ -56,7 +63,7 @@ await run(async (p, tap, snap) => {
   )
   await p.reload()
   await photo('title')
-  assert.equal(await p.locator('.cover button').count(), 5)
+  assert.equal(await p.locator('.cover button').count(), 6)
   await tap(fights.hollow.name)
   assert.equal((await get()).kind, 'hollow')
   assert.equal(await p.locator('.moves .add').count(), 3)
@@ -142,7 +149,8 @@ await run(async (p, tap, snap) => {
       assert.equal(+(await p.locator('.giantHp b').innerText()), f.left)
       const threats = await p.locator('.parts b').allInnerTexts()
       threats.forEach((t, lane) =>
-        assert.equal(
+        // A blocked charge says so in place of its number.
+        t === 'Blocked · dazed' ? assert(f.shield[want.order[lane]] >= 7) : assert.equal(
           +(t.match(/^(?:Hits|Bursts) (\d+)/)?.[1] ?? 0),
           f.hits[lane],
           t,
@@ -174,7 +182,11 @@ await run(async (p, tap, snap) => {
         b.queue.filter((id) => f.left && f.next?.field.front.includes(id))
           .length,
       )
-
+      // So does a boar, about whether this plan dazes it.
+      assert.equal(
+        threats.includes('Blocked · dazed'),
+        Object.values(f.settled).includes('dazed'),
+      )
       scared += runs
       await photo(name + b.turn + '-ready')
       await tap('Commit')
@@ -196,6 +208,36 @@ await run(async (p, tap, snap) => {
   await tap('On to ' + fights.hollow.name)
   fight = 'hollow'
   assert.equal((await get()).b.turn, 1)
+  // The boar fills two lanes. Tapping it or its lane opens its card, which has
+  // no nerve to show.
+  fight = 'wallow'
+  for (const stance of ['swing', 'charge', 'dazed']) {
+    const s = startSkirmish(101, 'wallow')
+    const id = s.b.foes.findIndex((f) => f.kind === 'boar')
+    s.b.foes[id] = pose({ ...s.b.foes[id], aim: 0 }, stance)
+    s.b.parts = lanes(s.b)
+    await load(s)
+    const boar = s.b.foes[id]
+    for (const button of [
+      p.locator('.foe.wide'),
+      p.locator('.parts button').nth(s.b.front.indexOf(id) + 1),
+    ]) {
+      await button.tap()
+      const card = p.locator('.creatureCard')
+      assert.deepEqual(await card.locator('b').allTextContents(), [
+        boar.weak + ' 2x',
+        String(boar.hit),
+      ])
+      assert.ok((await card.innerText()).includes('Moss boar'))
+      await photo('boar-card-' + stance)
+    }
+  }
+  for (const seed of [101, 103])
+    assert.equal(
+      await playOut(startSkirmish(seed, 'wallow'), 'careful', 'boar' + seed),
+      'won',
+    )
+  fight = 'hollow'
   // A losing fight passes through three, two and one open lanes.
   const hard = startSkirmish(103)
   hard.b.hp = [2, 5, 7, 0, 0]

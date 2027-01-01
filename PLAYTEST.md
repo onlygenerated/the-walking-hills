@@ -80,3 +80,19 @@ Run `npm run balance -- 300 skirmish`. Each player habit fought seeds 101 throug
 Before stances, careful play won Glowcap Hollow in exactly four rounds every time, and careless play won 227 of 300. The fight is about as hard as it was, with its length now varying. To keep it that way without the beetles' bonus, its creatures gained 2 HP each and hit a little harder.
 
 Cleared lanes are still sometimes idle. The tool prints how often a hero there had nothing useful to do.
+
+### Mossback Wallow, the third fight
+
+The boar has 32 HP, the beetle 16 and the puffcap 22. A tusk swing hits 2 in both lanes and a charge hits 7 in one. Careful play counts a dazed boar as worth 8 HP, since it otherwise sees only one round ahead.
+
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Charges blocked |
+|---|---:|---:|---|---:|---:|
+| Careful | 300 / 300 | 3 to 5 | 3: 23%, 4: 64%, 5: 13% | 19.8 | 110 of 277 |
+| Most damage now | 287 / 300 | 3 to 10 | 3: 29%, 4: 57%, 5+: 14% | 13.3 | 0 of 323 |
+| Careless | 176 / 300 | 3 to 11 | 4: 12%, 5: 27%, 6: 38%, 7+: 21% | 7.5 | 0 of 395 |
+| Random | 51 / 300 | 3 to 19 | mostly 8 to 13 | 6.2 | 11 of 766 |
+| Basic attack only | 0 / 300 | 4 to 7 | none | none | 0 of 715 |
+
+Careful play met a charge in 68% of fights and blocked one in 37%.
+
+An earlier version had the boar paw for a round, showing where it would charge. Taking that round away with the old numbers, a swing of 4 and 36 boar HP, cut careless wins from 63% to 8% and the most-damage habit from 99% to 57%, because the boar then hit every round.

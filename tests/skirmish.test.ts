@@ -400,6 +400,7 @@ it('never repeats a stance and shows every one of them', () => {
       foes = next
     }
   }
-  expect(seen.size).toBe(Object.keys(stances).length)
+  const theirs = Object.values(stances).filter((s) => s.kind !== 'boar')
+  expect(seen.size).toBe(theirs.length)
   expect(kinds.beetle.nerve).toBe(3)
 })
