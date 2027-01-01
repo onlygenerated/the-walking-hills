@@ -3,6 +3,9 @@ The three-fight journey and two skirmishes, Hollow's Edge and Glowcap Hollow, ar
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
+## Who does the screens
+Codex now owns screens and wording, and Claude Code owns rules, balance and tests. See "Who does what" in AGENTS.md. Screen requests share the art queue; 004 asks for skirmish creatures that read without sentences. Docs only, so no checks were run.
+
 ## Latest change, on claude
 - Creatures take a stance each round and can be scared off by spare damage. DECISIONS.md has the rules, src/foes.ts the numbers.
 - Two skirmishes are on the title screen. Hollow's Edge is the new first fight and leads on to Glowcap Hollow. Each has its own save. Rosters are in src/skirmish.ts.
