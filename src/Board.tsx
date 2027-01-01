@@ -668,25 +668,34 @@ export function Board({
         })}
       </div>
       <div className="hint" role="status">
-        {drag
-          ? drag.over == null || drag.over === drag.from
-            ? skirmish
-              ? 'Drop on another hero to swap'
-              : 'Drop on a hero or empty place'
-            : b.locked[drag.over]
-              ? heroes[drag.over] + ' is locked here'
-              : heroes[drag.from] +
-                (skirmish ? ' faces ' : ' to ') +
-                laneName(b, p.pos[drag.over]) +
-                (b.hp[drag.over] ? ' · swap with ' + heroes[drag.over] : '')
-          : phase
-            ? hint()
-            : typeof note === 'number' && b.foes?.[note]
-              ? <CreatureCard foe={b.foes[note]} waiting={!!b.queue?.includes(note)} />
-              : note ||
-              (!open && !waiting && invalid >= 0
-                ? heroes[invalid] + ' · ' + p.errors[invalid]
-                : hint())}
+        {drag ? (
+          drag.over == null || drag.over === drag.from ? (
+            skirmish ? (
+              'Drop on another hero to swap'
+            ) : (
+              'Drop on a hero or empty place'
+            )
+          ) : b.locked[drag.over] ? (
+            heroes[drag.over] + ' is locked here'
+          ) : (
+            heroes[drag.from] +
+            (skirmish ? ' faces ' : ' to ') +
+            laneName(b, p.pos[drag.over]) +
+            (b.hp[drag.over] ? ' · swap with ' + heroes[drag.over] : '')
+          )
+        ) : phase ? (
+          hint()
+        ) : typeof note === 'number' && b.foes?.[note] ? (
+          <CreatureCard
+            foe={b.foes[note]}
+            waiting={!!b.queue?.includes(note)}
+          />
+        ) : (
+          note ||
+          (!open && !waiting && invalid >= 0
+            ? heroes[invalid] + ' · ' + p.errors[invalid]
+            : hint())
+        )}
       </div>
       <footer>
         <button

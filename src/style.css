@@ -1229,13 +1229,22 @@ body {
   width: 64px;
   align-self: flex-start;
 }
-.waiting .nerve, .enterMark {
+.waiting .nerve {
+  width: 42px;
   position: absolute;
   left: 1px;
   bottom: 0;
   height: 18px;
 }
-.waiting:has(.nerve, .enterMark) .sprite {
+.enterMark {
+  position: absolute;
+  top: -9px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.waiting:has(.nerve) .sprite {
   height: 26px;
   align-self: flex-start;
   margin-top: 2px;
