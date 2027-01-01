@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { hollowStyle } from '../assets'
-import { kinds, type Foe } from '../foes'
+import { aimedLane, kinds, type Foe } from '../foes'
 import { nerveTest, type Battle, type Forecast } from '../combat'
 import { Icon } from '../Icon'
 import { laneCenter } from './lanes'
@@ -136,10 +136,17 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
               (lanes.includes(p.pos[active]) ? ' faced' : '')
             }
             style={{ left: x } as CSSProperties}
-            aria-label={kinds[foe.kind].name + ' in lane ' + (lanes[0] + 1)}
+            aria-label={
+              kinds[foe.kind].name +
+              (lanes.length > 1 ? ' in lanes ' : ' in lane ') +
+              lanes.map((n) => n + 1).join(' and ')
+            }
             aria-description={
               `${foe.hp} of ${foe.max} HP, ${after} after attacks · ` +
               foeText(foe) +
+              (foe.stance === 'charge'
+                ? ' · Targets lane ' + (aimedLane(foe, b.front!, id) + 1)
+                : '') +
               nerveDescription(test) +
               (p.settled[id] === 'dazed' ? ' · Will be dazed' : '')
             }

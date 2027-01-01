@@ -1,7 +1,8 @@
 # 005 · Screen: the moss boar
 
-Status: todo
+Status: draft
 Type: screen
+[Draft A at 360 × 640](drafts/005-boar-fight-screen.png)
 
 ## Problem
 Mossback Wallow, the third skirmish, has a boar that fills two lanes. Its screen is the plainest that lets Phil test it: a drawn placeholder, "Blocked · dazed" on the lane card and the creature card from 004 on tap. Phil has not asked for any particular look.

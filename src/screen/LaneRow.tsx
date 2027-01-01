@@ -1,3 +1,4 @@
+import { aimedLane } from '../foes'
 import type { Battle, Forecast } from '../combat'
 import { laneThreat, laneTitle, partText, placeThreat } from './words'
 
@@ -14,15 +15,31 @@ export function LaneRow({ b, p, active, tap }: Props) {
     <div className="row parts">
       {b.parts.map((r, j) => {
         const h = order[j]
+        const id = b.front?.[j]
+        const foe = id == null ? undefined : b.foes?.[id]
+        const target =
+          id != null &&
+          foe?.stance === 'charge' &&
+          aimedLane(foe, b.front!, id) === j
+        const blocked = target && p.settled[id] === 'dazed'
         return (
           <button
             key={j}
             className={
-              (r.hidden ? 'hidden ' : '') + (active === h ? 'facing' : '')
+              (r.hidden ? 'hidden ' : '') +
+              (active === h ? 'facing' : '') +
+              (target ? (blocked ? ' chargeBlocked' : ' chargeTarget') : '')
             }
             onClick={() => tap(j)}
           >
-            <strong>{laneTitle(b, j)}</strong>
+            <strong>
+              {target && (
+                <span aria-hidden="true">{blocked ? '✓ ' : '▾ '}</span>
+              )}
+              {foe?.stance === 'charge' && !target
+                ? 'Clear of charge'
+                : laneTitle(b, j)}
+            </strong>
             <span>{partText(r)}</span>
             <b
               className={
@@ -33,7 +50,15 @@ export function LaneRow({ b, p, active, tap }: Props) {
                   : 'safe'
               }
             >
-              {b.foes ? laneThreat(b, p, j) : placeThreat(b, p, j)}
+              {target && !blocked && p.hits[j]
+                ? 'Hits ' +
+                  p.hits[j] +
+                  ' · ' +
+                  Math.min(p.hits[j], p.shield[h]) +
+                  ' blocked'
+                : b.foes
+                  ? laneThreat(b, p, j)
+                  : placeThreat(b, p, j)}
             </b>
           </button>
         )
