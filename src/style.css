@@ -1206,26 +1206,74 @@ body {
   transform: translateY(-40px) scale(-0.5, 0.5);
   transition: all 0.4s ease-in;
 }
-.nerve {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-  padding: 0 8px;
-  border-radius: 9px;
-  background: #0f2c33e6;
-  color: #fff5dd;
+.nerve, .enterMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 15px;
   font-style: normal;
-  font-size: 14px;
-  line-height: 18px;
-  white-space: nowrap;
+  background: #102f31;
+  color: #ffde9a;
+  border-radius: 6px;
+  height: 22px;
+  width: 46px;
 }
-.waiting .nerve {
-  top: -14px;
+.foe .nerve {
+  position: absolute;
+  bottom: 0;
+  right: 0;
 }
-:is(.flees, .enters) .nerve {
+.foe .nerve + .foeBar {
+  width: 64px;
+  align-self: flex-start;
+}
+.waiting .nerve, .enterMark {
+  position: absolute;
+  left: 1px;
+  bottom: 0;
+  height: 18px;
+}
+.waiting:has(.nerve, .enterMark) .sprite {
+  height: 26px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.flees .nerve, .enterMark {
   background: #f7cd82;
   color: #172e26;
+}
+.creatureCard {
+  display: flex;
+  width: 100%;
+  justify-content: space-evenly;
+  align-items: center;
+  height: 36px;
+  color: #fff5dd;
+  background: #143b36;
+  border-radius: 7px 7px 0 0;
+}
+.creatureCard > span {
+  flex: 1;
+  border-left: 1px solid #ffffff30;
+}
+.creatureCard > span:first-child {
+  flex: 1.5;
+  border: none;
+}
+.creatureCard > span:nth-child(2) { flex: 1.65; }
+.creatureCard small {
+  display: block;
+  color: #ffda91;
+  font-size: 13px;
+  line-height: 15px;
+}
+.creatureCard b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
 .foe.entered {
   animation: approach 0.45s ease-out;
