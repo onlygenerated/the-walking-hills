@@ -1,3 +1,4 @@
+import { hollowStyle } from './assets'
 import type { CSSProperties } from 'react'
 import { kinds, type Foe, type Kind } from './foes'
 import { foeHit, type Battle, type Field, type Forecast } from './combat'
@@ -102,18 +103,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
     return [{ foe, id, lanes, x }]
   })
   return (
-    <div className="vista hollow" role="group" aria-label="Creatures">
-      <svg className="backdrop" viewBox="0 0 360 220" aria-hidden="true">
-        <path d="M0 128Q60 92 130 116t130-6 100 12V220H0Z" />
-        <path d="M0 176q90-24 180-8t180-6v58H0Z" />
-        <path
-          className="trunk"
-          d="M22 0q8 70-8 134h34Q36 70 44 0ZM312 0q6 60-6 128h38Q332 60 338 0Z"
-        />
-        {[70, 104, 236, 268, 352, 8].map((x, i) => (
-          <circle key={x} cx={x} cy={64 + ((i * 37) % 52)} r={1.5 + (i % 3)} />
-        ))}
-      </svg>
+    <div className="vista hollow" style={hollowStyle} role="group" aria-label="Creatures">
       {b.queue!.map((id, i) => {
         const foe = foes[id],
           { x, enters } = spots[i]
