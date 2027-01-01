@@ -1,6 +1,6 @@
 # 003 · Glowcap Hollow background
 
-Status: draft
+Status: picked B
 
 ## Subject
 A forest hollow at dusk with tall trunks at the left and right edges, ferns, a few small lights in the air and open, level ground across the bottom third. No creatures, people or giant.
@@ -17,6 +17,7 @@ Background for the top of the skirmish screen, 360 × 220 on a 360 × 640 phone.
 - **Hook it up:** in `src/assets.ts`, then replace the `backdrop` drawing in `src/Creatures.tsx`. The `hollow` style in `src/style.css` also colors the end screen, which can use the same picture.
 
 ## Look
+Phil chose the mossy arch in B. Keep A, C and D in reserve. Revisit variety and richer jungle colours after playtesting.
 Match the existing art. Open these before drawing.
 
 - `docs/skirmish.png`: the screen with the current placeholder drawings
