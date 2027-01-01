@@ -1,6 +1,7 @@
-// Plays the skirmish with several habits and reports length, wins and idle lanes.
+// Plays each skirmish with several habits and reports length, wins, scares and
+// idle lanes.
 // Players see only the current turn. The careful one weighs every legal plan.
-import { startSkirmish } from '../src/skirmish.ts'
+import { startSkirmish, fights, fightIds } from '../src/skirmish.ts'
 import { commit } from '../src/run.ts'
 import { preview } from '../src/combat.ts'
 import { heroes, kits, isAttack } from '../src/faces.ts'
@@ -28,7 +29,8 @@ function* plans(b, orders) {
   }
 }
 function score(b, p, careful) {
-  let v = p.dealt + (p.left ? 0 : 100)
+  // Health that runs away counts the same as health struck off.
+  let v = b.giant - p.left + (p.left ? 0 : 100)
   p.faces.forEach((f) => (v -= f ? 0.02 * f.rest : 0))
   if (!careful) return v
   p.foes.forEach((f, id) => (v += !f.hp && b.foes[id].hp ? 2 : 0))
@@ -109,8 +111,8 @@ export function emptyLanes(b, plan) {
     ]
   })
 }
-export function play(seed, habit) {
-  let run = startSkirmish(seed)
+export function play(seed, habit, fight) {
+  let run = startSkirmish(seed, fight)
   const r = random(seed)
   const empty = [],
     uses = {}
@@ -126,45 +128,61 @@ export function play(seed, habit) {
   return { run, empty, uses }
 }
 export function report(n, names = Object.keys(habits)) {
-  for (const habit of names) {
-    const games = Array.from({ length: n }, (_, i) => play(101 + i, habit))
-    const won = games.filter((g) => g.run.mode === 'won')
-    const turns = games.map((g) => g.run.b.turn - 1)
-    const mean = (xs) =>
-      xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1) : '-'
-    const all = games.flatMap((g) => g.empty)
-    const empty = all.filter((e) => !e.last)
-    const share = (f) =>
-      empty.length
-        ? Math.round((100 * empty.filter(f).length) / empty.length) + '%'
-        : '-'
-    const uses = {}
-    for (const g of games)
-      for (const k in g.uses) uses[k] = (uses[k] ?? 0) + g.uses[k]
-    console.log(
-      'skirmish',
-      habit,
-      `won ${won.length}/${n}`,
-      `turns ${Math.min(...turns)}-${Math.max(...turns)} avg ${mean(turns)}`,
-      `heroes left ${mean(won.map((g) => g.run.b.hp.filter(Boolean).length))}`,
-      `HP left ${mean(won.map((g) => g.run.b.hp.reduce((a, b) => a + b)))}/29`,
-      games.some((g) => g.stalled) ? 'STALLED' : '',
-    )
-    console.log(
-      `  empty-lane turns ${(all.length / n).toFixed(1)} a fight, ${(empty.length / n).toFixed(1)} before the last turn. Of those helped ${share((e) => e.did)}, could help ${share((e) => e.could)}, could attack ${share((e) => e.attack)}`,
-      [0, 1, 2]
-        .map((h) => {
-          const mine = empty.filter((e) => e.hero === h)
-          return `${heroes[h]} ${mine.filter((e) => !e.could).length}/${mine.length} stuck`
-        })
-        .join(', '),
-    )
-    console.log(
-      ' ',
-      Object.entries(uses)
-        .sort((a, b) => b[1] - a[1])
-        .map(([k, v]) => k + ' ' + v)
-        .join(', '),
-    )
-  }
+  for (const fight of fightIds)
+    for (const habit of names) {
+      const games = Array.from({ length: n }, (_, i) =>
+        play(101 + i, habit, fight),
+      )
+      const won = games.filter((g) => g.run.mode === 'won')
+      const turns = games.map((g) => g.run.b.turn - 1)
+      const mean = (xs) =>
+        xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1) : '-'
+      const all = games.flatMap((g) => g.empty)
+      const empty = all.filter((e) => !e.last)
+      const share = (f) =>
+        empty.length
+          ? Math.round((100 * empty.filter(f).length) / empty.length) + '%'
+          : '-'
+      const uses = {}
+      for (const g of games)
+        for (const k in g.uses) uses[k] = (uses[k] ?? 0) + g.uses[k]
+      console.log(
+        fights[fight].name + ',',
+        habit,
+        `won ${won.length}/${n}`,
+        `turns ${Math.min(...turns)}-${Math.max(...turns)} avg ${mean(turns)}`,
+        `heroes left ${mean(won.map((g) => g.run.b.hp.filter(Boolean).length))}`,
+        `HP left ${mean(won.map((g) => g.run.b.hp.reduce((a, b) => a + b)))}/29`,
+        games.some((g) => g.stalled) ? 'STALLED' : '',
+      )
+      // How many wins took each number of rounds, and how many creatures ran.
+      const rounds = {}
+      for (const g of won) {
+        const t = g.run.b.turn - 1
+        rounds[t] = (rounds[t] ?? 0) + 1
+      }
+      console.log(
+        '  rounds to win',
+        Object.entries(rounds)
+          .map(([t, k]) => `${t}: ${Math.round((100 * k) / won.length)}%`)
+          .join(', ') || '-',
+        `| ran ${mean(games.map((g) => g.run.b.foes.filter((f) => f.fled).length))} a fight`,
+      )
+      console.log(
+        `  empty-lane turns ${(all.length / n).toFixed(1)} a fight, ${(empty.length / n).toFixed(1)} before the last turn. Of those helped ${share((e) => e.did)}, could help ${share((e) => e.could)}, could attack ${share((e) => e.attack)}`,
+        [0, 1, 2]
+          .map((h) => {
+            const mine = empty.filter((e) => e.hero === h)
+            return `${heroes[h]} ${mine.filter((e) => !e.could).length}/${mine.length} stuck`
+          })
+          .join(', '),
+      )
+      console.log(
+        ' ',
+        Object.entries(uses)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => k + ' ' + v)
+          .join(', '),
+      )
+    }
 }

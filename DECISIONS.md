@@ -3,8 +3,14 @@
 - Your place decides both what you can hit and what hits you. A direct attack only reaches the lane in front, in skirmishes and in the giant fight. Only a two-lane attack also reaches the lane beside it.
 - A skirmish has one lane per living hero. A creature only hits the hero in front of it. Fallen creatures are replaced from the waiting row, left lane first, and the newcomer acts from the next turn. A fallen hero closes their lane and its creature joins the back of the waiting row. In the giant fight a fallen hero still leaves a gap.
 - A cleared lane is safe and has no target. The hero there can support, use a two-lane attack or swap.
-- Every enemy shows its health, weakness and hit, waiting ones included. A win cancels all remaining hits and bursts, the same as felling the giant.
-- Glow beetles hit for 1, plus 3 for each other glow beetle still in front. Puffcaps hit for 3. One that falls hits the hero in front for 4 instead, and shields block it.
+- Every enemy shows its health, stance, weakness and hit, waiting ones included. A win cancels all remaining hits and bursts, the same as felling the giant.
+- Each creature in front takes a stance for the round, shown before planning. The stance sets its hit, weakness and burst. Numbers are in src/foes.ts.
+- A creature never takes the same stance twice in a row. The seed, turn and creature alone decide the roll, so nothing hidden is rolled after the player commits.
+- A waiting creature shows its stance and keeps it until it has fought a round, so what steps in is what the player saw.
+- Beetles no longer hit harder for each other beetle. The stance now sets the hit, and a second changing number made it hard to trust.
+- A puffcap that falls hits the hero in front with its burst instead of its hit, and shields block it. A shelled beetle takes half damage from everything but Crush, rounded up.
+- Damage past a fallen creature's last HP is spare. If it reaches the nerve of the next one waiting, that one runs. If nobody waits, the weakest in front is tested instead. Each fall tests one creature, left lane first. Ties go to the left lane. A failed test has no effect.
+- A creature that runs does not hit or burst that round, and it counts as beaten. Running never scares another.
 - Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
 - Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.
 - Display each received effect separately. Hide comparisons until an attack is planned. Apply boosts before each part’s multiplier.

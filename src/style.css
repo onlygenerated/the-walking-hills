@@ -1215,6 +1215,36 @@ body {
   opacity: 0.45;
   transform: rotate(-7deg) scale(0.88);
 }
+.flees .sprite {
+  opacity: 0.55;
+  transform: translateX(4px) scaleX(-1);
+}
+.step3 .flees .sprite {
+  opacity: 0;
+  transform: translateY(-40px) scale(-0.5, 0.5);
+  transition: all 0.4s ease-in;
+}
+.nerve {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: #0f2c33e6;
+  color: #fff5dd;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.waiting .nerve {
+  top: -14px;
+}
+:is(.flees, .enters) .nerve {
+  background: #f7cd82;
+  color: #172e26;
+}
 .foe.entered {
   animation: approach 0.45s ease-out;
 }
@@ -1236,7 +1266,9 @@ body {
   font-size: 17px;
 }
 .waiting {
-  top: 62px;
+  /* Above the fade behind the header. */
+  z-index: 3;
+  top: 66px;
   width: 117px;
   height: 48px;
   gap: 4px;
@@ -1284,15 +1316,24 @@ body {
 .cover .painting.short {
   height: 278px;
 }
-.cover .second {
+.cover .pair {
+  display: flex;
+  gap: 8px;
   margin: 8px 34px 0;
+}
+.cover .second {
+  flex: 1;
+  flex-direction: column;
   border: 1.5px solid var(--accent);
   border-radius: 26px;
-  height: 44px;
-  font: 700 18px var(--book);
+  height: 48px;
+  font: 700 16px/17px var(--book);
   color: var(--accent);
 }
-.cover .second + .bar {
+.cover .second small {
+  font: 600 13px/14px var(--body);
+}
+.cover .pair + .bar {
   min-height: 52px;
 }
 .end .hollow {

@@ -1,7 +1,14 @@
 import type { CSSProperties } from 'react'
 import { kinds, type Foe, type Kind } from './foes'
-import { foeHit, type Battle, type Field, type Forecast } from './combat'
-import { laneCenter, foeText } from './lanes'
+import type { Battle, Forecast } from './combat'
+import {
+  laneCenter,
+  foeText,
+  hitText,
+  scareText,
+  stanceName,
+  weakText,
+} from './lanes'
 import { Icon } from './Icon'
 import { hollowCreatures } from './assets'
 
@@ -95,44 +102,51 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
       </svg>
       {b.queue!.map((id, i) => {
         const foe = foes[id],
-          { x, enters } = spots[i]
-        // What it would hit for in the front row as it stands after this turn.
-        const hit = foeHit(p.next!.field, id)
+          { x, enters } = spots[i],
+          flees = phase !== 1 && p.foes[id].fled,
+          badge = enters ? 'Steps in' : scareText(b, p, id)
         return (
           <button
             key={id}
-            className={'waiting' + (enters ? ' enters' : '')}
+            className={
+              'waiting' + (enters ? ' enters' : '') + (flees ? ' flees' : '')
+            }
             style={{ left: x }}
             aria-label={'Waiting ' + kinds[foe.kind].name}
+            aria-description={foeText(foe) + (badge ? ' · ' + badge : '')}
             onClick={() => tell('Waiting · ' + foeText(foe))}
           >
             <Sprite kind={foe.kind} />
             <span>
-              <em>{enters ? 'Steps in' : i ? 'Waiting' : 'Next up'}</em>
+              <em>{stanceName(foe)}</em>
               <b>
-                {foe.hp} HP · hits {hit}
+                {foe.hp} HP · {hitText(foe)}
               </b>
-              <small>{foe.weak} 2x</small>
+              <small>{foe.tough ? foe.tough + ' 1x' : weakText(foe)}</small>
             </span>
+            {badge && <i className="nerve">{badge}</i>}
           </button>
         )
       })}
       {front.map(({ foe, id, lanes, x }) => {
-        const left = phase === 1 ? foe.hp : p.foes[id].hp
+        const left = phase === 1 ? foe.hp : p.foes[id].hp,
+          flees = phase !== 1 && p.foes[id].fled,
+          badge = scareText(b, p, id)
         return (
           <button
             key={id}
             className={
               'foe' +
-              (left ? '' : ' falls') +
+              (flees ? ' flees' : left ? '' : ' falls') +
               (b.entered?.includes(id) ? ' entered' : '') +
               (lanes.includes(p.pos[active]) ? ' faced' : '')
             }
             style={{ left: x } as CSSProperties}
             aria-label={kinds[foe.kind].name + ' in lane ' + (lanes[0] + 1)}
             aria-description={
-              `${foe.hp} of ${foe.max} HP, ${p.foes[id].hp} after attacks, ` +
-              `weak to ${foe.weak}, hits ${foeHit(b as Field, id)}`
+              `${foe.hp} of ${foe.max} HP, ${p.foes[id].hp} after attacks · ` +
+              foeText(foe) +
+              (badge ? ' · ' + badge : '')
             }
             onClick={() => tell(foeText(foe))}
           >
@@ -140,9 +154,10 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             {phase === 2 && p.struck[id] > 0 && (
               <em className="struck">−{p.struck[id]}</em>
             )}
-            {phase === 3 && p.left > 0 && !left && p.hits[lanes[0]] > 0 && (
+            {phase === 3 && !left && !flees && p.hits[lanes[0]] > 0 && (
               <em className="struck spores">Spores</em>
             )}
+            {badge && phase !== 2 && <i className="nerve">{badge}</i>}
             <Health foe={foe} left={left} />
           </button>
         )

@@ -53,26 +53,30 @@ Five balanced examples, in order of play, were 101 (6/8/8), 102 (7/7/9), 103 (6/
 - **Difficulty is provisional.** The optimizer is strong, but weak basic-only strategies rarely clear the opening. Check first-time comprehension, reluctance to use actions with long cooldowns and the number of taps per turn with human players before adding more difficulty. The 15–25 minute goal has not been timed with people.
 - The illustrated poses transition with particles, attack marks, numerical feedback and sound. They are distinct plates, not fully rigged creature animations. All generated artwork should receive a final continuity review before commercial release.
 
-## Skirmish, Glowcap Hollow
+## Skirmishes
 
-Run `npm run balance -- 300 skirmish`. Each player habit fought seeds 101 through 400. They see only the current turn. The seed only shuffles who stands where, which gives twelve different openings, so careful play repeats itself across seeds. Careful play weighs every legal plan and formation, which makes it stronger than most people.
+Run `npm run balance -- 300 skirmish`. Each player habit fought seeds 101 through 400. They see only the current round. The seed shuffles who stands where and rolls every stance. Careful play weighs every legal plan and formation, which makes it stronger than most people.
 
-| Habit | Wins | Turns | Heroes standing on a win | HP left on a win, out of 29 |
-|---|---:|---:|---:|---:|
-| Careful, weighs damage given and taken | 300 / 300 | 4 | 3.0 | 20.2 |
-| Most damage now, ignores hits | 300 / 300 | 3 to 4 | 2.8 | 13.4 |
-| Careless, strongest attack and never moves | 227 / 300 | 4 to 8 | 1.5 | 6.8 |
-| Random legal actions | 105 / 300 | 3 to 22 | 1.6 | 5.5 |
-| Basic attack only, never moves | 0 / 300 | 3 to 13 | none | none |
+### Hollow's Edge, the first fight
 
-### Is a hero in a cleared lane ever stuck?
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Ran per fight |
+|---|---:|---:|---|---:|---:|
+| Careful, weighs damage given and taken | 300 / 300 | 2 to 4 | 2: 55%, 3: 34%, 4: 10% | 23.1 | 0.9 |
+| Most damage now, ignores hits | 300 / 300 | 2 to 4 | 2: 57%, 3: 41%, 4: 3% | 19.8 | 1.0 |
+| Careless, strongest attack and never moves | 295 / 300 | 2 to 6 | 2: 19%, 3: 44%, 4: 27%, 5+: 10% | 14.7 | 0.7 |
+| Random legal actions | 231 / 300 | 2 to 17 | mostly 5 to 8 | 9.4 | 0.5 |
+| Basic attack only, never moves | 31 / 300 | 4 to 9 | mostly 6 | 3.0 | 0.0 |
 
-The tool removes each cleared-lane hero's action and checks whether the party loses any damage or HP. It also tries every other action for that hero with the rest of the plan unchanged.
+### Glowcap Hollow, the second fight
 
-- Before the last turn, a careful player has 0.7 cleared-lane hero turns per fight, and all of them had something useful to do. It was always support, not an attack.
-- When playing only for damage, Warden had nothing useful in 32 of 111 cases. Those players put him in the cleared lane to free up the stronger attackers.
-- On the last turn it is common. A careful fight has about 1.5 cleared-lane hero turns then. The remaining creatures are about to fall, so shields and heals no longer matter.
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Ran per fight |
+|---|---:|---:|---|---:|---:|
+| Careful | 300 / 300 | 2 to 5 | 2: 26%, 3: 28%, 4: 42%, 5: 4% | 19.1 | 1.5 |
+| Most damage now | 288 / 300 | 2 to 8 | 2: 29%, 3: 33%, 4: 30%, 5+: 8% | 14.6 | 1.5 |
+| Careless | 223 / 300 | 3 to 9 | 3: 13%, 4: 30%, 5: 37%, 6+: 20% | 7.8 | 0.7 |
+| Random | 68 / 300 | 3 to 17 | mostly 5 to 11 | 6.9 | 0.5 |
+| Basic attack only | 4 / 300 | 3 to 9 | 7 or 8 | 2.0 | 0.1 |
 
-This only counts usefulness on the current turn, and saving a single HP counts as useful. It does not measure whether support feels interesting.
+Before stances, careful play won Glowcap Hollow in exactly four rounds every time, and careless play won 227 of 300. The fight is about as hard as it was, with its length now varying. To keep it that way without the beetles' bonus, its creatures gained 2 HP each and hit a little harder.
 
-If players find the last turn dull, first try letting any action taken in a cleared lane rest one turn less, once skirmishes run back to back and rest carries over. In a single fight, a fifth creature in the waiting row keeps lanes full for longer.
+Cleared lanes are still sometimes idle. The tool prints how often a hero there had nothing useful to do.
