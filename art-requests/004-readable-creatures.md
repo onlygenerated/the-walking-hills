@@ -1,6 +1,6 @@
 # 004 · Screen: readable skirmish creatures
 
-Status: draft
+Status: picked A
 Type: screen
 [Draft A at 360 × 640](drafts/004-readable-creatures.png)
 
