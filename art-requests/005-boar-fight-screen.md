@@ -1,6 +1,6 @@
 # 005 · Screen: the moss boar
 
-Status: picked A
+Status: done
 Type: screen
 [Draft A at 360 × 640](drafts/005-boar-fight-screen.png)
 
@@ -57,7 +57,7 @@ Shared files it may touch: `src/App.tsx`, `src/Board.tsx` and `tools/touch/boar.
 - Rules and numbers do not change. The boar's painted art is a separate request that is not written yet.
 
 ## Done when
-- [ ] Phil approved a screenshot of a working version.
-- [ ] A player can read each fact above at 360 × 640.
-- [ ] `npm test`, `npm run build` and `npm run touch` pass.
-- [ ] `Status:` in this file is `done`.
+- [x] Phil approved a screenshot of a working version.
+- [x] A player can read each fact above at 360 × 640.
+- [x] `npm test`, `npm run build` and `npm run touch` pass.
+- [x] `Status:` in this file is `done`.
