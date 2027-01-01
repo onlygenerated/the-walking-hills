@@ -280,32 +280,41 @@ export function App() {
   const skirmishEnd = ({ b, mode: result, seed, kind }: Run) => {
     const win = result === 'won',
       turns = b.turn - 1,
-      onward = win && kind === 'edge'
+      // Winning a skirmish leads on to the next one, if there is one.
+      onward = win ? fightIds[fightIds.indexOf(kind!) + 1] : undefined,
+      boar = kind === 'wallow'
     return (
       <section className="paper end">
         <hgroup>{win ? 'Skirmish won' : 'The party has fallen'}</hgroup>
         <h2>
-          {onward
-            ? 'The way in is clear'
-            : win
-              ? 'The hollow goes dark'
-              : 'Lost in the glow'}
+          {!win
+            ? 'Lost in the glow'
+            : boar
+              ? 'The boar is down'
+              : kind === 'edge'
+                ? 'The way in is clear'
+                : 'The hollow goes dark'}
         </h2>
         <div className="hollow" style={hollowStyle} aria-hidden="true">
-          {(['beetle', 'puffcap'] as const).map((kind) => (
+          {(boar
+            ? (['boar'] as const)
+            : (['beetle', 'puffcap'] as const)
+          ).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>
               <Sprite kind={kind} />
             </div>
           ))}
         </div>
         <p>
-          {win
-            ? onward
-              ? 'The ferns settle. Deeper in, something else is glowing.'
-              : 'The last light goes out. The path through the ferns is quiet again.'
-            : 'The creatures still had ' +
+          {!win
+            ? 'The creatures still had ' +
               b.giant +
-              ' HP between them. Try sharing the hits.'}
+              ' HP between them. Try sharing the hits.'
+            : boar
+              ? 'The boar lies still. Its moss keeps moving.'
+              : kind === 'edge'
+                ? 'The ferns settle. Deeper in, something else is glowing.'
+                : 'The last light goes out. The path through the ferns is quiet again.'}
         </p>
         <div className="results">
           <div>
@@ -325,9 +334,9 @@ export function App() {
         </div>
         <button
           className="go"
-          onClick={() => begin(undefined, onward ? 'hollow' : mode)}
+          onClick={() => begin(undefined, onward ?? mode)}
         >
-          {onward ? 'On to ' + fights.hollow.name : 'New skirmish'}{' '}
+          {onward ? 'On to ' + fights[onward].name : 'New skirmish'}{' '}
           <Icon id="arrow" />
         </button>
         <div className="bar">

@@ -39,7 +39,14 @@ await run(async (p, tap, snap) => {
       return (
         [row('.parts button'), row('.moves button')].every(
           (r) => r.join() === team.join(),
-        ) && creatures.every((x) => team.includes(x))
+        ) &&
+        // A creature across two lanes stands between them.
+        creatures.every((x) =>
+          team.some(
+            (t, i) =>
+              t === x || (i && Math.abs((t + team[i - 1]) / 2 - x) <= 1),
+          ),
+        )
       )
     })
   const drag = await touchDrag(p)
@@ -55,7 +62,7 @@ await run(async (p, tap, snap) => {
   )
   await p.reload()
   await photo('title')
-  assert.equal(await p.locator('.cover button').count(), 5)
+  assert.equal(await p.locator('.cover button').count(), 6)
   await tap(fights.hollow.name)
   assert.equal((await get()).kind, 'hollow')
   assert.equal(await p.locator('.moves .add').count(), 3)
@@ -138,6 +145,14 @@ await run(async (p, tap, snap) => {
       const runs = f.foes.filter((x, id) => x.fled && !b.foes[id].fled).length
       if (f.left)
         assert.equal(await p.locator('.flees .nerve').count(), runs, 'runners')
+      // So does a boar, about whether this plan dazes it.
+      for (const id in f.settled)
+        assert.equal(
+          (await p.locator('.foe .nerve').allInnerTexts()).includes(
+            'Will be dazed',
+          ),
+          Object.values(f.settled).includes('dazed'),
+        )
       scared += runs
       await photo(name + b.turn + '-ready')
       await tap('Commit')
@@ -159,6 +174,14 @@ await run(async (p, tap, snap) => {
   await tap('On to ' + fights.hollow.name)
   fight = 'hollow'
   assert.equal((await get()).b.turn, 1)
+  // The boar fills two lanes, and both its answers show before committing.
+  fight = 'wallow'
+  for (const seed of [101, 103])
+    assert.equal(
+      await playOut(startSkirmish(seed, 'wallow'), 'careful', 'boar' + seed),
+      'won',
+    )
+  fight = 'hollow'
   // A losing fight passes through three, two and one open lanes.
   const hard = startSkirmish(103)
   hard.b.hp = [2, 5, 7, 0, 0]

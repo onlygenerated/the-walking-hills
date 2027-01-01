@@ -11,6 +11,12 @@
 - A puffcap that falls hits the hero in front with its burst instead of its hit, and shields block it. A shelled beetle takes half damage from everything but Crush, rounded up.
 - Damage past a fallen creature's last HP is spare. If it reaches the nerve of the next one waiting, that one runs. If nobody waits, the weakest in front is tested instead. Each fall tests one creature, left lane first. Ties go to the left lane. A failed test has no effect.
 - A creature that runs does not hit or burst that round, and it counts as beaten. Running never scares another.
+- The moss boar fills two lanes and has no nerve, so it never runs and is never tested. The test goes to the next creature that can run.
+- The boar's stances follow from what happens to it. A tusk swing leads to pawing. Pawing leads to a charge, or to dazed if the boar takes 16 or more damage that round. A charge leads to dazed if the shields of the hero in its lane cover all 7. Otherwise a charge or a daze leads to a swing or pawing, which is the only thing rolled. It opens in one of those two.
+- A pawing boar picks one of its own lanes and charges it. A skirmish has one lane per living hero, so that lane always has one. The player chooses who by moving heroes. If lanes close, the aim stays with the boar, and a boar squeezed into one lane aims there.
+- A two-lane attack that reaches both of the boar's lanes hits it twice, as it does the giant, and both count toward the 16. Damage counts after weakness.
+- Mossback Wallow always opens with the boar and the beetle in front and the puffcap waiting. The seed picks the boar's side.
+- Winning a skirmish leads on to the next one.
 - Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
 - Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.
 - Display each received effect separately. Hide comparisons until an attack is planned. Apply boosts before each part’s multiplier.

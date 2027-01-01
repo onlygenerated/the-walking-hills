@@ -26,7 +26,7 @@ import { ActionStrip } from './ActionStrip'
 import { Icon } from './Icon'
 import { Creatures } from './Creatures'
 import { laneName, laneTitle, laneCenter, foeText, weakText } from './lanes'
-import { kinds } from './foes'
+import { aimedLane, kinds, stances } from './foes'
 
 type Props = {
   b: Battle
@@ -157,6 +157,11 @@ export function Board({
       hit = p.hits[lane]
     if (fled) return 'Runs away'
     if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
+    const foe = b.foes![id]
+    if (foe.stance === 'paw' && lane === aimedLane(foe, b.front!, id))
+      return p.settled[id] === 'dazed'
+        ? 'Charge stopped'
+        : 'Charge ' + stances.charge.hit + ' next'
     return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
   }
   function act(slot: number, extra: Partial<Choice> = {}) {
@@ -254,7 +259,8 @@ export function Board({
         skirmish
           ? p.left
             ? 'The creatures strike back'
-            : 'Hollow cleared · all hits canceled'
+            : (b.foes!.some((f) => f.kind === 'boar') ? 'All' : 'Hollow') +
+              ' cleared · all hits canceled'
           : p.left
             ? 'Longbarrow strikes back'
             : 'Giant falls · all hits canceled',

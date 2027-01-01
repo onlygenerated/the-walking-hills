@@ -1,12 +1,18 @@
 # Current handoff
-The three-fight journey and two skirmishes, Hollow's Edge and Glowcap Hollow, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
+The three-fight journey and three skirmishes, Hollow's Edge, Glowcap Hollow and Mossback Wallow, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
 ## Who does the screens
 Codex now owns screens and wording, and Claude Code owns rules, balance and tests. See "Who does what" in AGENTS.md. Screen requests share the art queue; 004 asks for skirmish creatures that read without sentences. Docs only, so no checks were run.
 
-## Latest change, on claude
+## The moss boar, on claude
+- Mossback Wallow is a third skirmish against a boar that fills two lanes, a beetle and a waiting puffcap. DECISIONS.md has the rules, src/foes.ts the stances and src/skirmish.ts the HP.
+- Screen request 005 asks Codex for the boar's screen. The boar is a drawn placeholder and no art request exists for it.
+- Checked with 52 rule tests, the build and npm run touch at 360 x 640, which now plays the boar fight twice. The balance output for the two earlier skirmishes is unchanged.
+- Careful play takes 4 rounds about 7 times in 10. It uses one of the two answers in a fight, not both. Nobody has played it on a phone.
+
+## Earlier change
 - Creatures take a stance each round and can be scared off by spare damage. DECISIONS.md has the rules, src/foes.ts the numbers.
 - Two skirmishes are on the title screen. Hollow's Edge is the new first fight and leads on to Glowcap Hollow. Each has its own save. Rosters are in src/skirmish.ts.
 - Skirmishes saved by older builds are not loaded, because those creatures have no stance. Journey saves are unchanged.

@@ -1190,6 +1190,13 @@ body {
   width: 104px;
   height: 74px;
 }
+.foe.wide {
+  width: 200px;
+}
+.foe.wide .sprite,
+.end .hollow .sprite.boar {
+  width: 154px;
+}
 .foe.faced .sprite {
   filter: drop-shadow(0 0 5px #fff3bd);
 }
@@ -1296,10 +1303,11 @@ body {
   overflow: hidden;
 }
 .cover .painting.short {
-  height: 278px;
+  height: 222px;
 }
 .cover .pair {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 8px 34px 0;
 }
@@ -1311,6 +1319,9 @@ body {
   height: 48px;
   font: 700 16px/17px var(--book);
   color: var(--accent);
+}
+.cover .second:nth-child(3) {
+  flex-basis: 100%;
 }
 .cover .second small {
   font: 600 13px/14px var(--body);

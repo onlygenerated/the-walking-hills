@@ -28,11 +28,15 @@ function* plans(b, orders) {
     }
   }
 }
+export let dazeWorth = Number(process.env.DAZE ?? 8)
 function score(b, p, careful) {
   // Health that runs away counts the same as health struck off.
   let v = b.giant - p.left + (p.left ? 0 : 100)
   p.faces.forEach((f) => (v -= f ? 0.02 * f.rest : 0))
   if (!careful) return v
+  // It only sees this round, so tell it what a dazed boar is worth: no hit next
+  // round, and every weapon does 2x.
+  for (const id in p.settled) if (p.settled[id] === 'dazed') v += dazeWorth
   p.foes.forEach((f, id) => (v += !f.hp && b.foes[id].hp ? 2 : 0))
   p.hp.forEach((hp, h) => {
     if (b.hp[h]) v += 0.8 * (hp - b.hp[h]) - (hp ? (hp < 3 ? 2 : 0) : 12)
@@ -115,17 +119,32 @@ export function play(seed, habit, fight) {
   let run = startSkirmish(seed, fight)
   const r = random(seed)
   const empty = [],
-    uses = {}
+    uses = {},
+    // The boar's two answers: rounds it pawed and charged, and how they went.
+    boar = { paws: 0, broken: 0, charges: 0, braced: 0 }
   while (run.mode === 'fight') {
-    if (run.b.turn > 60) return { run, empty, uses, stalled: true }
+    if (run.b.turn > 60) return { run, empty, uses, boar, stalled: true }
     const plan = habits[habit](run.b, r)
+    const seen = preview({ ...run.b, plan })
+    for (const id of new Set(run.b.front)) {
+      const stance = id === null ? '' : run.b.foes[id].stance
+      if (stance === 'paw') {
+        boar.paws++
+        if (seen.settled[id] === 'dazed') boar.broken++
+      }
+      // A boar that falls first never finishes its charge.
+      if (stance === 'charge' && seen.foes[id].hp) {
+        boar.charges++
+        if (seen.settled[id] === 'dazed') boar.braced++
+      }
+    }
     empty.push(...emptyLanes(run.b, plan))
     plan.choices.forEach((c, h) => {
       if (c) uses[kits[h][c.slot].name] = (uses[kits[h][c.slot].name] ?? 0) + 1
     })
     run = commit({ ...run, b: { ...run.b, plan } })
   }
-  return { run, empty, uses }
+  return { run, empty, uses, boar }
 }
 export function report(n, names = Object.keys(habits)) {
   for (const fight of fightIds)
@@ -177,6 +196,15 @@ export function report(n, names = Object.keys(habits)) {
           })
           .join(', '),
       )
+      const sum = (k) => games.reduce((n, g) => n + g.boar[k], 0)
+      if (sum('paws') + sum('charges')) {
+        const some = (f) =>
+          Math.round((100 * games.filter((g) => f(g.boar)).length) / n) + '%'
+        console.log(
+          `  boar broke the wind-up ${sum('broken')}/${sum('paws')} pawing rounds, braced ${sum('braced')}/${sum('charges')} charges |`,
+          `fights using break ${some((b) => b.broken)}, brace ${some((b) => b.braced)}, both ${some((b) => b.broken && b.braced)}`,
+        )
+      }
       console.log(
         ' ',
         Object.entries(uses)
