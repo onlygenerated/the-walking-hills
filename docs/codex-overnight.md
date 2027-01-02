@@ -2,6 +2,8 @@
 
 For one timed run, while Phil is asleep. Work from top to bottom. **Drafts only, never finals. Push drafts to the `codex` branch. Merge nothing into `develop`, `main` or `claude`.**
 
+**Where it stands.** A run at 06:39 UTC on 2027-01-02 pushed a draft for all 12 jobs below, and each waits for Phil's choice. If this list is read again, the skip rule covers every one of them. When nothing is left to draft, check that `art-requests/drafts/README.md` on `codex` still lists all 12, say so and stop.
+
 Nobody can answer questions during this run. If a job is unclear or blocked, write one line about it in the summary and go on to the next job.
 
 ## Set up
@@ -13,9 +15,10 @@ Nobody can answer questions during this run. If a job is unclear or blocked, wri
 - A waiting draft normally holds the queue. **For this run only, it does not.** Finish a draft, then start the next job.
 - Skip a job if `art-requests/drafts/` on `codex` already has a picture with its number.
 - **Art request:** one small, low-quality sheet, as its "Draft size" says. One image per request, no second try unless the file is unusable.
-- **Screen request:** generate no image. Build a quick working version in the `../hills-claude` folder, take one screenshot at 360 × 640, and save the code change beside it as a patch: `git -C ../hills-claude diff --output="$PWD/art-requests/drafts/NNN-short-name.patch"`. Then reset that folder before the next job. Push no code.
+- **Screen request:** generate no image. Build a quick working version in the `../hills-claude` folder, take one screenshot at 360 × 640, and save the code change beside it as a patch: `git -C ../hills-claude diff --output="$PWD/art-requests/drafts/NNN-short-name.patch"`. Then reset that folder before the next job. Push no code. Add the commit the patch was made from (`git -C ../hills-claude rev-parse --short HEAD`) to its line in the summary, because `claude` keeps moving.
 - Save every draft as `art-requests/drafts/NNN-short-name.png`, with the letters the request asks for painted on or beside each look.
-- Leave the `Status:` lines alone. Most of these files are changing on `claude`. The summary below takes their place.
+- Leave the `Status:` lines alone. Claude Code sets them to `draft` on `claude`, where most of these files are changing. A `draft` status does not stop a job here, only a picture on `codex` does.
+- The numbers in the item tables of 014 to 016 may still change a little on `claude`. They do not affect a draft.
 - Commit and push to `codex` after each job, so a run cut short loses nothing. No PR, no tests, no HANDOFF.md update.
 - If your allowance is running low, finish the job in hand, write the summary and stop.
 

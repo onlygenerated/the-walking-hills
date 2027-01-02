@@ -1,6 +1,6 @@
 # 010 · The moss boar, facing the player
 
-Status: todo
+Status: draft
 
 ## Subject
 New art for the moss boar, one pose per stance and one asleep, on one sheet. It replaces `src/art/moss-boar.png` from request 006. It faces the player (see [the art rules](README.md#how-creatures-are-drawn)). It is the same animal: charcoal coat, ochre spirals, layered moss and tusks.

@@ -1,6 +1,6 @@
 # 009 · Glow beetle and puffcap, facing the player
 
-Status: todo
+Status: draft
 
 ## Subject
 New art for the beetle and the puffcap, one pose per stance and one asleep, painted together on one sheet. They replace `src/art/hollow-creatures.png`. Both face the player (see [the art rules](README.md#how-creatures-are-drawn)). The beetle is redrawn from the front. The puffcap already faces the player. They are the same two creatures as today.

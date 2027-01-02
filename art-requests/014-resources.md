@@ -1,6 +1,6 @@
 # 014 · Resources, 20 small pictures
 
-Status: todo
+Status: draft
 
 ## Subject
 The resources a party collects from small creatures and spends on one action in a full run. One sheet of 20 small pictures, each a single object found in the forest, painted by the same hand as the creatures. No hands, people, labels, frames or glow, and no ground or shadow behind it.

@@ -1,6 +1,6 @@
 # 019 · Screen: loot, and choosing what to take
 
-Status: todo
+Status: draft
 Type: screen
 
 ## Problem

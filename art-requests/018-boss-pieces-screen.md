@@ -1,6 +1,6 @@
 # 018 · Screen: using boss pieces
 
-Status: todo
+Status: draft
 Type: screen
 
 ## Problem

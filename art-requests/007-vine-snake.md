@@ -1,6 +1,6 @@
 # 007 · The vine snake
 
-Status: todo
+Status: draft
 
 ## Subject
 The one great vine snake of Low Boughs, painted in four poses on one sheet. It is wide enough to fill all three lanes, and it passes for hanging vines until it moves. Its body should read as bark, leaf and vine, and its eyes are what give it away. The fight's intro line is "One of the vines lets go of its branch, and it has eyes."

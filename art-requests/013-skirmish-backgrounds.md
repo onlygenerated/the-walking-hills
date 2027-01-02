@@ -1,6 +1,6 @@
 # 013 · Backgrounds for four skirmishes
 
-Status: todo
+Status: draft
 
 ## Subject
 One background each for Hollow's Edge, Mossback Wallow, Low Boughs and Beating Floor. All four show Glowcap Hollow's picture today. They are one group: same painter's hand, same light, each a different place in the same forest. No creatures, people or giant in any of them.

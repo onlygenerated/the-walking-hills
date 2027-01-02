@@ -1,6 +1,6 @@
 # 017 · Screen: the bag and spending a resource
 
-Status: todo
+Status: draft
 Type: screen
 
 ## Problem

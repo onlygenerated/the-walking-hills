@@ -1,6 +1,6 @@
 # 020 · Screen: the full run
 
-Status: todo
+Status: draft
 Type: screen
 
 ## Problem
