@@ -13,17 +13,17 @@ Each comes off a creature or out of the ground, in a size that fits in a palm.
 | 1 | 3 | Bone (`bone`) | One short knuckled bone | Every strike after this one deals +1 this round, left lane to right. |
 | 1 | 4 | Moss (`moss`) | A torn clump of moss | Shield this hero has left over is added to their next strike. |
 | 1 | 5 | Sinew (`sinew`) | A hank of pale cord, frayed at one end | The strike also hits one more lane beside it for 0.5x. |
-| 2 | 1 | Fiber (`fiber`) | A twist of plant strands | This hero can change lanes this round while held. |
-| 2 | 2 | Heartwood (`heartwood`) | A dense dark wedge of wood with rings | The shield gives +3. What is left carries to next round. |
+| 2 | 1 | Fiber (`fiber`) | A twist of plant strands | This hero can change lanes this round while held. A strike deals +1. |
+| 2 | 2 | Heartwood (`heartwood`) | A dense dark wedge of wood with rings | The shield gives +2. What is left carries to next round. |
 | 2 | 3 | Chipped stone (`chippedStone`) | A blunt stone with flakes off it | The strike also counts as Crush. |
 | 2 | 4 | Thorn (`thorn`) | One long curved thorn | The strike also counts as Pierce. |
 | 2 | 5 | Fire sap (`fireSap`) | A blistered red-orange bead of sap on bark | The strike also counts as Burn. |
 | 3 | 1 | Glow gland (`glowGland`) | A soft round gland with light inside | Next round you also see the stance after it, for the creature it hits. |
-| 3 | 2 | Petal (`petal`) | One fleshy pink petal | If the strike fells something, this hero heals 3. |
-| 3 | 3 | Nectar (`nectar`) | A cupped leaf holding thick gold liquid | The boost gives +3. |
+| 3 | 2 | Petal (`petal`) | One fleshy pink petal | If the strike fells something, this hero heals 5. |
+| 3 | 3 | Nectar (`nectar`) | A cupped leaf holding thick gold liquid | The boost gives +2. |
 | 3 | 4 | Root tip (`rootTip`) | A pale root end with fine hairs | This hero heals for 0.5x the damage dealt. |
 | 3 | 5 | Vine twine (`vineTwine`) | A neat coil of green vine | The creature it hits keeps its stance next round. |
-| 4 | 1 | Puffcap skin (`puffcapSkin`) | A flat, leathery, spotted scrap | Spare damage counts 2x for scaring. |
+| 4 | 1 | Puffcap skin (`puffcapSkin`) | A flat, leathery, spotted scrap | Spare damage counts 3x for scaring. |
 | 4 | 2 | Tusk chip (`tuskChip`) | A sharp splinter of ivory | The strike deals +4. |
 | 4 | 3 | Black sap (`blackSap`) | Tar-dark sap running off a twig | The strike deals 2x. The action rests 3 extra rounds. **Mixed.** |
 | 4 | 4 | Blister moss (`blisterMoss`) | Moss covered in angry red blisters | The strike deals +6. This hero loses 2 health. **Mixed.** |

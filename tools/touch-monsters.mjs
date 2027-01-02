@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { run } from './browser.mjs'
 import { labKey } from '../src/lab/store.ts'
+import { toughness } from '../src/trip.ts'
 
 await run(async (p, tap, snap) => {
   const shot = async (name) => {
@@ -75,8 +76,8 @@ await run(async (p, tap, snap) => {
   await p.getByLabel('Run fight 1', { exact: true }).selectOption('my:Mire')
   await p.getByRole('button', { name: 'Earlier', exact: true }).nth(2).tap()
   assert.deepEqual((await stored()).draft.layout.slice(0, 2), [
-    { fight: 'wallow', times: 1 },
-    { fight: 'my:Mire', times: 1.1 },
+    { fight: 'wallow', times: toughness.edge },
+    { fight: 'my:Mire', times: toughness.wallow },
   ])
   await p.getByLabel('Run fight 1', { exact: true }).scrollIntoViewIfNeeded()
   await shot('run')
@@ -84,7 +85,7 @@ await run(async (p, tap, snap) => {
   await fill('Number of runs', 12)
   await tap('Simulate')
   await p.getByRole('heading', { name: /of 12 runs/ }).waitFor({ timeout: 60000 })
-  await p.getByText('Fight order: Mossback Wallow 1x, Mire 1.1x', { exact: false }).waitFor()
+  await p.getByText(`Fight order: Mossback Wallow ${toughness.edge}x, Mire ${toughness.wallow}x`, { exact: false }).waitFor()
 
   // A creature in use cannot go, and the setup carries it to another device.
   await tap('Creatures')

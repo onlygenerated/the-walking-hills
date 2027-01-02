@@ -146,3 +146,19 @@ Careful and careless play, 300 fights each, with and without creatures found asl
 | Beating Floor | Careless | 141 | 203 | 4: 4%, 5: 70%, 6: 19%, 7: 6%, 8: 1% | 4: 6%, 5: 71%, 6: 18%, 7: 4% | 8.0 to 9.8 |
 
 Every fight gets easier, mostly for careless play. A sleeping orchid takes 2x from everything, so careful play now wins Beating Floor in 2 rounds about 1 time in 8.
+
+## The full run
+
+Simulated, with the default items. See HANDOFF.md for what changed and why. `node --experimental-strip-types tools/lab.mjs 1000 choosy` prints the whole report.
+
+| Fight | Lost there, out of 1000 runs | Rounds to win | Party health left |
+|---|---:|---:|---:|
+| Hollow’s Edge | 0 | 2.5 | 88% |
+| Mossback Wallow | 0 | 4.4 | 74% |
+| Glowcap Hollow | 0 | 2.9 | 80% |
+| Low Boughs | 34 | 3.9 | 62% |
+| Slipped Bank | 0 | 3.7 | 75% |
+| Beating Floor | 2 | 5.2 | 65% |
+| Longbarrow | 111 | 8.3 | 31% |
+
+This is the player who chooses items well. It won 85%, and one run was unfinished after 60 rounds.

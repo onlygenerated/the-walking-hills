@@ -8,24 +8,24 @@ These have been kept a long time: worn smooth, tied with cord or threaded. They 
 
 | Row | Column | Item | Picture | What it does |
 | --- | --- | --- | --- | --- |
-| 1 | 1 | Curled quill (`curledQuill`) | A quill curled into a loop | The action happens 2 times. It rests 1 extra round. **Mixed.** |
+| 1 | 1 | Curled quill (`curledQuill`) | A quill curled into a loop | The action happens 2 times. It is 1 weaker and rests 2 extra rounds. **Mixed.** |
 | 1 | 2 | Bog pearl (`bogPearl`) | A dull green pearl in mud | Boosts on the action count 2x. |
 | 1 | 3 | Amber bead (`amberBead`) | A polished amber bead with a hole | The action never rests. It is 1 weaker. **Mixed.** |
-| 1 | 4 | Split stone (`splitStone`) | A round stone split in two halves | The strike hits two lanes instead of one. It is 1 weaker. **Mixed.** |
+| 1 | 4 | Split stone (`splitStone`) | A round stone split in two halves | The strike hits two lanes instead of one. It is 2 weaker. **Mixed.** |
 | 1 | 5 | Growth ring (`growthRing`) | A slice of trunk with clear rings | The action gains +1 each time it is used, until the fight ends. |
 | 2 | 1 | Beetle wing (`beetleWing`) | One iridescent wing case | The action gets +2 if this hero changed lanes this round. |
 | 2 | 2 | Hooked claw (`hookedClaw`) | A black hooked claw | Weak spots take 3x from the strike. |
 | 2 | 3 | Dry husk (`dryHusk`) | A brittle seed husk | The action gets +3 while this hero is at half health or less. |
-| 2 | 4 | Thick bark (`thickBark`) | A slab of deep ridged bark | +4 maximum health. |
+| 2 | 4 | Thick bark (`thickBark`) | A slab of deep ridged bark | +5 maximum health. |
 | 2 | 5 | Antler (`antler`) | A forked shed antler | Their shield actions also give 1 shield to each neighbor. |
 | 3 | 1 | Deep root (`deepRoot`) | A straight taproot, long and thick | Their strikes deal +2 if they stayed in their lane. |
-| 3 | 2 | Long tooth (`longTooth`) | One very long yellow tooth | Their first strike each fight deals 2x. |
+| 3 | 2 | Long tooth (`longTooth`) | One very long yellow tooth | Their first strike each fight deals 1.5x. |
 | 3 | 3 | Packed moss (`packedMoss`) | A dense square brick of moss | Unused shield carries to next round for 0.5x. |
 | 3 | 4 | Soft step (`softStep`) | A sole woven from grass | Creatures start a fight asleep 1 time in 2. |
-| 3 | 5 | Stampede (`stampede`) | A clod of earth full of hoof prints | Creatures run from 2 less spare damage. |
+| 3 | 5 | Stampede (`stampede`) | A clod of earth full of hoof prints | Creatures run from 3 less spare damage. |
 | 4 | 1 | Seed pouch (`seedPouch`) | A bulging stitched pouch of seeds | The bag holds 3 more. Each fight gives 1 extra resource. |
-| 4 | 2 | Wasp nest (`waspNest`) | A grey paper nest, one wasp on it | Every strike deals +2. Every hero loses 1 health each round. **Cursed.** |
-| 4 | 3 | Hollow bone (`hollowBone`) | A long bone, broken to show it is empty | Strikes deal 1.5x. Maximum health is 0.5x. **Cursed.** |
+| 4 | 2 | Wasp nest (`waspNest`) | A grey paper nest, one wasp on it | Every strike deals +3. Every hero loses 1 health each round. **Cursed.** |
+| 4 | 3 | Hollow bone (`hollowBone`) | A long bone, broken to show it is empty | Strikes deal 1.5x. Maximum health is 0.6x. **Cursed.** |
 | 4 | 4 | Hungry seed (`hungrySeed`) | A seed split like a mouth | Each boss beaten gives every strike +1. Each fight costs every hero 1 maximum health. **Cursed.** |
 | 4 | 5 | Knotted root (`knottedRoot`) | Roots tied in a hard black knot | When a hero falls, the others deal 2x. Healing works 0x. **Cursed.** |
 

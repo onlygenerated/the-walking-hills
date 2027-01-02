@@ -3,7 +3,7 @@
 // rules before each commit.
 import assert from 'node:assert/strict'
 import { fits as fitsScreen } from '../browser.mjs'
-import { think } from '../trip.mjs'
+import { think } from '../../src/lab/player.ts'
 import { commit } from '../../src/run.ts'
 import { preview } from '../../src/combat.ts'
 import { heroes } from '../../src/faces.ts'

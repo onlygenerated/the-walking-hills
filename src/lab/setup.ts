@@ -3,8 +3,8 @@
 import type { Creature } from '../creatures.ts'
 import { heroes } from '../faces.ts'
 import type { Hero } from '../gear.ts'
-import { itemIds, items, type Amount, type ItemId, type Tuning } from '../items.ts'
-import { stopName, stops, toughness, usualStages, type Settings, type Stage, type Stop } from '../trip.ts'
+import { itemIds, items, usuallyOff, type Amount, type ItemId, type Tuning } from '../items.ts'
+import { giantForce, stopName, stops, toughness, usualStages, type Settings, type Stage, type Stop } from '../trip.ts'
 import {
   fightError,
   memberOf,
@@ -44,7 +44,7 @@ export const usualLayout = (): Row[] =>
   stops.map((fight) => ({ fight, times: toughness[fight] }))
 export const maxFights = 12
 export const freshSetup = (): Setup => ({
-  off: [],
+  off: [...usuallyOff],
   tuning: {},
   party: heroes.slice(0, 3),
   giant: [...heroes],
@@ -54,7 +54,7 @@ export const freshSetup = (): Setup => ({
   creatures: [],
   fights: [],
   layout: usualLayout(),
-  giantHits: 1,
+  giantHits: giantForce,
   alone: { on: false, fight: 'edge', times: 1, items: 0 },
   mix: false,
 })
@@ -164,7 +164,7 @@ export function toSettings(s: Setup): Settings {
     party: s.party.map(index),
     giantParty: s.giant.map(index),
     ...(!plainLayout(s) && { stages: stagesFor(s) }),
-    ...(s.giantHits !== 1 && { giantHits: s.giantHits }),
+    ...(s.giantHits !== giantForce && { giantHits: s.giantHits }),
     ...(s.alone.on && s.alone.items && { random: s.alone.items }),
   }
 }
@@ -234,7 +234,7 @@ export function readSetup(text: string): Setup {
     creatures,
     fights,
     layout,
-    giantHits: typeof x.giantHits === 'number' ? hitTimes(x.giantHits) : 1,
+    giantHits: typeof x.giantHits === 'number' ? hitTimes(x.giantHits) : base.giantHits,
     alone: {
       on: x.alone?.on === true,
       fight: known(x.alone?.fight) ? x.alone.fight : base.alone.fight,

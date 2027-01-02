@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { preview, type Battle } from '../src/combat'
 import { freshGear } from '../src/gear'
-import { itemIds, items } from '../src/items'
+import { itemIds, items, type ItemId } from '../src/items'
 import { random } from '../src/random'
 import {
   aimsFor,
@@ -14,7 +14,7 @@ import {
   steady,
   strength,
 } from '../src/lab/heroes'
-import { habits, playTrip, type Habit } from '../src/lab/player'
+import { habits, playTrip, taste, think, type Habit } from '../src/lab/player'
 import { recordRun, strikesOf, type RunRecord, type Strike } from '../src/lab/record'
 import { isLarge, reportText, summarize, usualLimits } from '../src/lab/report'
 import {
@@ -146,6 +146,34 @@ describe('the simulated player and the record', () => {
     expect([bare.taken, bare.used, bare.strikes]).toEqual([[], {}, []])
     for (const r of [1, 2, 3, 4, 5].map((s) => recordRun(s, 'careful', {})))
       expect(r.taken.every((id) => items[id].category !== 'artifact' || items[id].temper === 'good')).toBe(true)
+  }, 30000)
+  it('uses every kind of item, also the ones that pay later', () => {
+    const used = new Set<string>()
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = recordRun(seed, 'choosy', {})
+      for (const id of Object.keys(r.used)) used.add(id)
+    }
+    for (const id of ['resin', 'moss', 'fiber', 'glowGland', 'vineTwine'])
+      expect([...used]).toContain(id)
+  }, 60000)
+  it('finds a use for Vine, Seed pod and Loose heartstring', () => {
+    const settings = { pieces: ['vine', 'seedPod', 'looseHeartstring', 'tusk', 'fang'] as ItemId[] }
+    const used = new Set([1, 2, 3, 4, 5, 6].flatMap((s) => Object.keys(recordRun(s, 'usual', settings).used)))
+    for (const id of ['vine', 'seedPod', 'looseHeartstring']) expect([...used]).toContain(id)
+  }, 60000)
+  it('does not know the luck to come', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { run } = startTrip(seed, { bag: ['vineTwine', 'sleepPollen', 'resin'], pieces: ['vine'] })
+      const a = think(run.b, 'usual', { run }),
+        b = think(run.b, 'usual', { run: { ...run, seed: run.seed + 999 } })
+      expect(a.plan).toEqual(b.plan)
+    }
+  })
+  it('chooses by its own list, which holds every item worth taking', () => {
+    expect(new Set(taste).size).toBe(taste.length)
+    expect(itemIds.filter((id) => !taste.includes(id))).toEqual(['knottedRoot'])
+    for (const s of [1, 2, 3, 4, 5])
+      expect(recordRun(s, 'choosy', {}).taken).not.toContain('knottedRoot')
   }, 30000)
   it('leaves switched-off items out of a run', () => {
     const off = itemIds.filter((id) => id !== 'tuskChip')

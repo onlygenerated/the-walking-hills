@@ -10,15 +10,15 @@ Each group shares the colors of its boss. These are bigger than a resource and l
 | --- | --- | --- | --- | --- |
 | 1 | 1 | Tusk (`tusk`) | A whole curved boar tusk | Deals 6 Pierce to one lane. |
 | 1 | 2 | Mossy hide (`mossyHide`) | A folded hide with moss growing on it | Every hero gets 2 shield. |
-| 1 | 3 | Hoof (`hoof`) | A cracked boar hoof | Two creatures trade lanes. |
+| 1 | 3 | Hoof (`hoof`) | A cracked boar hoof | Two creatures trade lanes. Every creature hits for 1 less this round. |
 | 1 | 4 | Skull (`skull`) | A heavy boar skull, seen from the front | A creature whose hit is fully blocked is dazed next round. |
-| 1 | 5 | Bristle (`bristle`) | A bundle of stiff black bristles | The damage one hero takes is dealt back to their attacker. |
+| 1 | 5 | Bristle (`bristle`) | A bundle of stiff black bristles | The damage one hero takes is dealt back to their attacker for 2x. |
 | 2 | 1 | Hot blood (`hotBlood`) | A hollow gourd of steaming red | Every strike deals +2 this round. Shields give 0x. **Mixed.** |
 | 2 | 2 | Vine (`vine`) | A thick living vine, tied in a loop | One creature keeps its stance next round. |
 | 2 | 3 | Shed skin (`shedSkin`) | A whole papery snake skin | One hero takes 0x damage this round. |
-| 2 | 4 | Fang (`fang`) | One long hollow fang | One creature loses 2 health at the end of every round this fight. |
+| 2 | 4 | Fang (`fang`) | One long hollow fang | One creature loses 3 health at the end of every round this fight. |
 | 2 | 5 | Slit eye (`slitEye`) | A yellow eye with a slit pupil | Choose what one creature is weak to this round. |
-| 3 | 1 | Long tail (`longTail`) | The tapering end of a vine snake | A waiting creature trades places with one in front. |
+| 3 | 1 | Long tail (`longTail`) | The tapering end of a vine snake | A waiting creature trades places with one in front and hits for 0x this round. |
 | 3 | 2 | Tight coil (`tightCoil`) | A knot of snake wound around nothing | One creature hits for 0x this round. The hero facing it cannot act for 1 round after. **Mixed.** |
 | 3 | 3 | Root (`root`) | A fat feeding root, cut clean | One hero heals for the damage they deal. |
 | 3 | 4 | Bloom (`bloom`) | The open orchid flower | One creature is asleep next round. |
@@ -27,7 +27,7 @@ Each group shares the colors of its boss. These are bigger than a resource and l
 | 4 | 2 | Pollen (`pollen`) | A puff of thick yellow pollen | Every creature hits for 2 less this round. |
 | 4 | 3 | Drinking seed (`drinkingSeed`) | A dark seed with a thirsty little mouth of roots | One hero loses 3 health. Another hero’s strikes deal 2x. **Mixed.** |
 | 4 | 4 | Empty shell (`emptyShell`) | A beetle shell with nothing in it | Repeats the last boss piece used. |
-| 4 | 5 | Loose heartstring (`looseHeartstring`) | A red cord, still twitching, loose at both ends | Every other boss piece is ready now. Every creature heals 4. **Mixed.** |
+| 4 | 5 | Loose heartstring (`looseHeartstring`) | A red cord, still twitching, loose at both ends | Every other boss piece is ready now. Every creature heals 3. **Mixed.** |
 
 Mixed and cursed items do harm as well as good. Let the object itself look a little wrong, such as a blister or a crack, and leave any badge or color code to the screen request.
 

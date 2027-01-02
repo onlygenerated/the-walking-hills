@@ -1,9 +1,10 @@
 // A full run from the first fight to the giant, by hand and with random play.
 import { describe, it, expect } from 'vitest'
 import { homes, type Hero, type Owned } from '../src/gear'
-import { itemIds, items, inCategory, type ItemId } from '../src/items'
+import { itemIds, items, inCategory, usuallyOff, type ItemId } from '../src/items'
 import { random } from '../src/random'
 import {
+  afterRound,
   artifactHomes,
   bagRoom,
   enter,
@@ -65,6 +66,26 @@ it('is the same run for the same seed, and leaves out what is off', () => {
   expect(t.run.b.foes!.map((f) => f.loot)).toEqual(
     t.run.b.foes!.map((f) => (f.kind === 'beetle' ? ['resin'] : [])),
   )
+})
+it('leaves out what is usually off, until the setting says otherwise', () => {
+  expect(usuallyOff).toEqual(['longTail'])
+  let seen = 0
+  for (const off of [undefined, []])
+    for (let seed = 1; seed <= 30; seed++) {
+      let t = startTrip(seed, { ...(off && { off }), stages: [{ name: 'Snake', stop: 'boughs', tough: 1 }, { name: 'End', stop: 'edge', tough: 1 }] })
+      t = enter(t)
+      const foes = t.run.b.foes!.map((f) => ({ ...f, hp: 0 }))
+      t = afterRound(t, { ...t.run, mode: 'won', b: { ...t.run.b, foes } })
+      while (t.mode === 'bag') t = packBag(t, [])
+      expect(t.mode).toBe('piece')
+      if (off) seen += +t.offers.includes('longTail')
+      else expect(t.offers).not.toContain('longTail')
+      // The boss just beaten counts for Hungry seed.
+      const next = takePiece(t)
+      if (next.mode !== 'artifact' || !next.offers.includes('hungrySeed')) continue
+      expect(takeArtifact(next, { id: 'hungrySeed' }).artifacts[0]).toMatchObject({ bosses: 1, fights: 1 })
+    }
+  expect(seen).toBeGreaterThan(0)
 })
 it('does not save between fights what only lasts for one', () => {
   const { t } = wander(2, {}, true)

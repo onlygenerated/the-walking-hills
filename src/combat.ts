@@ -16,6 +16,7 @@ import {
   pieceErrors,
   softened,
   spentOn,
+  stack,
   throwError,
   unspent,
   up,
@@ -534,10 +535,10 @@ export function preview(raw: Battle) {
 
   // What the whole party gets before anyone strikes.
   let partyPower = wide.power,
-    partyTimes = wide.times * (fallen(b) ? wide.fallen : 1),
+    partyTimes = [...wide.times, ...(fallen(b) ? wide.fallen : [])],
     shieldTimes = 1,
     foesHeal = 0
-  const heroTimes = each.map(() => 1),
+  const heroTimes = each.map((): number[] => []),
     drains = zero(),
     takes = each.map(() => 1)
   if (g) {
@@ -559,7 +560,7 @@ export function preview(raw: Battle) {
       }
       if (item?.target === 'heroes') {
         cost[use.at!] += n.cost ?? 0
-        heroTimes[use.to!] *= n.times ?? 1
+        if (n.times !== undefined) heroTimes[use.to!].push(n.times)
       }
     }
     for (const a of acts) cost[a.hero] += sum(a.spent, 'cost')
@@ -619,14 +620,18 @@ export function preview(raw: Battle) {
         partyPower +
         sum(spent, 'power') +
         (g && !movedLane(b, h) ? heroGear(b, h, 'stayed') : 0)
-      const times = partyTimes * heroTimes[h] * product(spent, 'times')
+      const times = [
+        ...partyTimes,
+        ...heroTimes[h],
+        ...spent.flatMap((x) => x.n.times ?? []),
+      ]
       for (let k = 0; k < (f.repeat ?? 1); k++) {
         const first = !used[h]
         const full = Math.max(0, power + after + (first && g ? g.store[h] : 0))
         const opening =
           first && g && !g.struck[h] ? heroGear(b, h, 'first') || 1 : 1
         const plain = (lane: number, share: number) =>
-          on(lane) * full * times * opening * share
+          on(lane) * full * stack([...times, opening]) * share
         // Creatures this strike reaches, for traits that count strikes.
         const met = new Set<number>()
         const deal = (lane: number, share = 1) => {

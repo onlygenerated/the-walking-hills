@@ -1,7 +1,7 @@
 // Build a fight, and set which fights a run has or try one alone.
 import { useState } from 'react'
 import { kinds } from '../creatures.ts'
-import { stops, type Stop } from '../trip.ts'
+import { giantForce, stops, type Stop } from '../trip.ts'
 import {
   fightError,
   fightNotes,
@@ -267,7 +267,7 @@ export function FightsTab({
                 Add a fight
               </button>
             )}
-            <button onClick={() => set({ layout: usualLayout(), giantHits: 1 })}>
+            <button onClick={() => set({ layout: usualLayout(), giantHits: giantForce })}>
               Back to the usual run
             </button>
           </div>

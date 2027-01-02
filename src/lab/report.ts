@@ -5,6 +5,7 @@ import { traitText, type TraitId } from '../traits.ts'
 import { fightRow, traitKey, traitsIn, type FightRow } from './fights.ts'
 import { habits } from './player.ts'
 import type { RunRecord, Strike } from './record.ts'
+import { giantForce } from '../trip.ts'
 import { defaultOf, stagesIn, toSettings, type Setup } from './setup.ts'
 
 // What counts as a large combo, and as a runaway strike.
@@ -231,7 +232,7 @@ export function summarize(
     layout: setup.alone.on
       ? `${stages[0].name} alone, ${setup.alone.times}x health, ${setup.alone.items} random items to start`
       : stages.map((s) => `${s.name} ${s.tough}x`).join(', ') +
-        (setup.giantHits === 1 ? '' : `. Giant hits ${setup.giantHits}x`),
+        (setup.giantHits === giantForce ? '' : `. Giant hits ${setup.giantHits}x`),
     stops: stages.map((stage, i) => {
       const reached = runs.filter((r) => r.at >= i)
       const health = runs.flatMap((r) =>

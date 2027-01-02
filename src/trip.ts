@@ -23,6 +23,7 @@ import {
   inCategory,
   items,
   tuned,
+  usuallyOff,
   type Item,
   type ItemId,
   type Tuning,
@@ -49,14 +50,16 @@ export const bosses: Partial<Record<Stop, Kind>> = {
 // How much health the creatures have here, against the same fight on its own.
 // Gear makes the party stronger as it goes, so later fights have more.
 export const toughness: Record<Stop, number> = {
-  edge: 1,
-  wallow: 1.1,
-  hollow: 1.3,
-  boughs: 1.5,
-  bank: 1.5,
-  floor: 1.7,
-  giant: 2,
+  edge: 1.1,
+  wallow: 1.5,
+  hollow: 1.9,
+  boughs: 2.1,
+  bank: 2.5,
+  floor: 2.5,
+  giant: 1.6,
 }
+// The giant's hits here, against its last fight in the journey.
+export const giantForce = 1.75
 export const stopName = (s: Stop) => (s === 'giant' ? 'Longbarrow' : fights[s].name)
 export const tripKey = key + '.trip'
 export const bagSize = 6
@@ -82,7 +85,7 @@ export const riskyOffer = 2 / 3
 
 // What a run is played with. Everything left out is the normal game.
 export type Settings = {
-  // Items left out of every offer and all loot.
+  // Items left out of every offer and all loot, in place of the usual ones.
   off?: ItemId[]
   tuning?: Tuning
   // Heroes by index. Leave it out for the game's own five.
@@ -94,7 +97,7 @@ export type Settings = {
   tough?: number
   // The fights of the run, in order. The giant can only come last.
   stages?: Stage[]
-  // Multiplies the giant's hits.
+  // Multiplies the giant's hits, in place of giantForce.
   giantHits?: number
   // This many random items in hand from the start.
   random?: number
@@ -143,7 +146,7 @@ function take<T>(r: () => number, from: T[], n: number) {
 export const stagesOf = (s: Settings) => s.stages ?? usualStages
 export const stageOf = (t: Pick<Trip, 'settings' | 'at'>) =>
   stagesOf(t.settings)[t.at]
-const allowed = (s: Settings, id: ItemId) => !s.off?.includes(id)
+const allowed = (s: Settings, id: ItemId) => !(s.off ?? usuallyOff).includes(id)
 const sumOf = (t: Pick<Trip, 'artifacts' | 'settings'>, n: 'bag' | 'loot') =>
   up(
     t.artifacts.reduce(
@@ -248,7 +251,7 @@ function makeFight(t: Trip): { run: Run; settings: Settings } {
       who,
       order,
     ),
-    ...(settings.giantHits !== undefined && { hitTimes: settings.giantHits }),
+    hitTimes: settings.giantHits ?? giantForce,
   }
   const run: Run = {
     seed,
@@ -416,7 +419,9 @@ export function takeArtifact(
     (x) => x.hero === pick.hero && x.slot === pick.slot,
   )
   if (!t.offers.includes(pick.id) || !fits) throw Error('Not offered')
-  return goTo({ ...t, artifacts: [...t.artifacts, { ...pick }] }, t.at + 1)
+  // The boss that was just beaten counts already.
+  const bosses = bossesIn(t).length ? 1 : 0
+  return goTo({ ...t, artifacts: [...t.artifacts, { ...pick, bosses }] }, t.at + 1)
 }
 export const stopLine = (t: Trip) =>
   'Fight ' + (t.at + 1) + ' of ' + stagesOf(t.settings).length

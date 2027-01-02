@@ -52,6 +52,13 @@ function itemsOn(b: Battle, p: Forecast, a: Act, extra: boolean): ItemId[] {
   for (const x of p.acts)
     if (x.face.effect === 'Boost' && (x.choice.target === h || x.face.aim === 'all'))
       for (const s of x.spent) if (s.n.boost) out.add(s.id)
+  // Shield stored by Moss goes into the first strike, and a Bone helps every
+  // strike after its own.
+  const before = p.acts.slice(0, p.acts.indexOf(a))
+  if (g.store[h] && !before.some((x) => x.hero === h && x.hits.length)) out.add('moss')
+  for (const x of p.acts)
+    if (x.hits.length && p.pos[x.hero] < p.pos[h])
+      for (const s of x.spent) if (s.n.after) out.add(s.id)
   for (const own of g.artifacts) {
     const { n } = itemOf(g, own.id)
     if (own.slot !== undefined) {

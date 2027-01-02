@@ -11,6 +11,7 @@ import {
   maxHealth,
   options,
   spend,
+  stack,
   unspend,
   usePiece,
   dropPiece,
@@ -115,10 +116,10 @@ describe('resources', () => {
   })
   it('Heartwood adds shield and carries what is left', () => {
     const b = one('heartwood', 0, three({ hit: 2 }), guard)
-    expect(preview(b).shield[0]).toBe(6)
+    expect(preview(b).shield[0]).toBe(5)
     const next = resolve(b)
-    expect(next.gear!.carry.slice(0, 3)).toEqual([4, 0, 0])
-    expect(preview(plan(next, strike)).shield[0]).toBe(4)
+    expect(next.gear!.carry.slice(0, 3)).toEqual([3, 0, 0])
+    expect(preview(plan(next, strike)).shield[0]).toBe(3)
   })
   it.each([['chippedStone', 'Crush'], ['thorn', 'Pierce'], ['fireSap', 'Burn']] as const)(
     '%s makes a strike count as %s too', (id, weak) => {
@@ -131,20 +132,18 @@ describe('resources', () => {
   it('Petal heals on a kill and Root tip on damage', () => {
     const hurt = (b: Battle) => ({ ...b, hp: [3, 12, 8, 0, 0] })
     const kill = [foe('puffcap', 1, { burst: 0 }), foe('puffcap', 40), foe('puffcap', 40)]
-    expect(preview(hurt(one('petal', 0, kill))).hp[0]).toBe(6)
+    expect(preview(hurt(one('petal', 0, kill))).hp[0]).toBe(8)
     expect(preview(hurt(one('petal', 0, three({ hit: 0 })))).hp[0]).toBe(3)
     expect(preview(hurt(one('rootTip', 0, three({ hit: 0 })))).hp[0]).toBe(4)
   })
   it('Nectar strengthens a boost', () => {
     const row = choices({ slot: 0 }, { slot: 0 }, { slot: 5, target: 0 })
-    expect(preview(one('nectar', 2, three(), row)).boost[0]).toBe(5)
+    expect(preview(one('nectar', 2, three(), row)).boost[0]).toBe(4)
   })
-  it('Puffcap skin doubles spare damage for scaring', () => {
+  it('Puffcap skin triples spare damage for scaring', () => {
     const foes = [foe('puffcap', 1), foe('puffcap', 40), foe('puffcap', 40), foe('beetle', 9)]
     expect(preview(plan(fight(foes), strike)).scares[0].runs).toBe(false)
-    expect(preview(one('puffcapSkin', 0, foes)).scares[0]).toMatchObject({ spare: 2, runs: false })
-    const closer = [foe('puffcap', 0.5), ...foes.slice(1)]
-    expect(preview(one('puffcapSkin', 0, closer)).scares[0].runs).toBe(true)
+    expect(preview(one('puffcapSkin', 0, foes)).scares[0]).toMatchObject({ spare: 3, runs: true })
   })
   it('Tusk chip, Black sap and Blister moss hit harder at a price', () => {
     expect(dealt(one('tuskChip'))[0]).toBe(6)
@@ -162,6 +161,14 @@ describe('resources', () => {
       ['tuskChip', 0], ['blackSap', 0],
     )
     expect(dealt(b)[0]).toBe(24)
+  })
+  it('multipliers add up, and one below 1 still cuts the whole strike', () => {
+    expect([stack([]), stack([2]), stack([2, 2]), stack([2, 1.5]), stack([2, 2, 0])]).toEqual([1, 2, 3, 2.5, 0])
+    const twice = spent(
+      plan(fight(three(), { bag: ['blackSap', 'blackSap'] }), strike),
+      ['blackSap', 0], ['blackSap', 0],
+    )
+    expect(dealt(twice)[0]).toBe(6)
   })
   it('only goes where it fits, and comes back when the action changes', () => {
     const b = plan(fight(three(), { bag: ['tuskChip'] }), guard)
@@ -230,17 +237,19 @@ describe('boss pieces', () => {
     expect(next.gear!.last).toBe('tusk')
     expect(preview(with1('mossyHide')).shield).toEqual([2, 2, 2, 0, 0])
   })
-  it('Hoof trades lanes, wide creatures whole', () => {
+  it('Hoof trades lanes, wide creatures whole, and softens hits', () => {
     const foes = [foe('boar', 30, { wide: 2, hit: 2 }), foe('beetle', 9, { hit: 6 })]
     const b = with1('hoof', { at: 0, to: 2 }, foes)
     expect(arrange(b).front).toEqual([1, 0, 0])
-    expect(preview(b).hits).toEqual([6, 2, 2])
+    expect(preview(b).hits).toEqual([5, 1, 1])
     expect(dealt(b)).toEqual([4, 2])
     expect(resolve(b).front).toEqual([1, 0, 0])
   })
   it('Long tail brings a waiting creature forward', () => {
-    const foes = [...three(), foe('beetle', 9, { hit: 1 })]
-    const next = resolve(with1('longTail', { at: 1, to: 3 }, foes))
+    const foes = [...three(), foe('beetle', 9, { hit: 6 })]
+    const b = with1('longTail', { at: 1, to: 3 }, foes)
+    expect(preview(b).hits[1]).toBe(0)
+    const next = resolve(b)
     expect(next.front).toEqual([0, 3, 2])
     expect(next.queue).toEqual([1])
     expect(next.foes![3].hp).toBe(7)
@@ -252,7 +261,7 @@ describe('boss pieces', () => {
   })
   it('Bristle deals the damage back', () => {
     const b = with1('bristle', { at: 0 }, three({ hit: 5 }))
-    expect(preview(b).foes.map((f) => f.hp)).toEqual([33, 38, 38])
+    expect(preview(b).foes.map((f) => f.hp)).toEqual([28, 38, 38])
   })
   it('a creature felled by Bristle ends the fight', () => {
     const b = with1('bristle', { at: 0 }, [foe('puffcap', 6, { hit: 5 })], guard)
@@ -267,8 +276,8 @@ describe('boss pieces', () => {
   it('Shed skin stops all damage, Fang bites every round', () => {
     expect(preview(with1('shedSkin', { at: 2 }, three({ hit: 7 }))).hp[2]).toBe(8)
     const b = with1('fang', { at: 0 })
-    expect(preview(b).foes[0].hp).toBe(36)
-    expect(preview(plan(resolve(b), strike)).foes[0].hp).toBe(32)
+    expect(preview(b).foes[0].hp).toBe(35)
+    expect(preview(plan(resolve(b), strike)).foes[0].hp).toBe(30)
   })
   it('Tight coil stops a hit, and its hero sits out the next round', () => {
     const b = with1('tightCoil', { at: 0 }, three({ hit: 5 }))
@@ -307,7 +316,7 @@ describe('boss pieces', () => {
     const b = plan(fight(three(), { pieces: ['emptyShell'], last: 'tusk' }), strike)
     const s = usePiece(b, { id: 'emptyShell', at: 2 })
     expect(dealt(s)).toEqual([2, 2, 8])
-    expect(resolve(s).gear).toMatchObject({ last: 'tusk', pieces: [{ id: 'emptyShell', wait: 3 }] })
+    expect(resolve(s).gear).toMatchObject({ last: 'tusk', pieces: [{ id: 'emptyShell', wait: 2 }] })
     expect(useOptions(plan(fight(three(), { pieces: ['emptyShell'] }), strike), 'emptyShell')).toEqual([])
   })
   it('Loose heartstring readies the others and heals the creatures', () => {
@@ -315,8 +324,8 @@ describe('boss pieces', () => {
     const tired = resolve(usePiece(b, { id: 'tusk', at: 0 }))
     const s = using(plan(tired, strike), { id: 'looseHeartstring' }, { id: 'tusk', at: 0 })
     expect(preview(s).valid).toBe(true)
-    // 40, less 2 + 6, twice, and 4 back.
-    expect(preview(s).foes[0].hp).toBe(28)
+    // 40, less 2 + 6, twice, and 3 back.
+    expect(preview(s).foes[0].hp).toBe(27)
     expect(dropPiece(s, 'looseHeartstring').plan.uses).toEqual([])
   })
 })
@@ -325,9 +334,9 @@ describe('artifacts', () => {
     plan(fight(foes, { artifacts: [a] }, more), row)
   const jab = (id: ItemId): Owned => ({ id, hero: 0, slot: 0 })
   it('Curled quill does it twice, then rests', () => {
-    const b = own(jab('curledQuill'))
-    expect(dealt(b)[0]).toBe(4)
-    expect(resolve(b).wait[0][0]).toBe(1)
+    const b = own({ id: 'curledQuill', hero: 0, slot: 1 }, three(), [{ slot: 1 }, { slot: 0 }, { slot: 0 }])
+    expect(dealt(b)[0]).toBe(6)
+    expect(resolve(b).wait[0][1]).toBe(3)
   })
   it('Bog pearl doubles boosts on it', () => {
     const row = [{ slot: 0 }, { slot: 0 }, { slot: 5, target: 0 }]
@@ -341,8 +350,8 @@ describe('artifacts', () => {
     expect(resolve(s).wait[0][5]).toBe(0)
   })
   it('Split stone turns one lane into two', () => {
-    const b = own(jab('splitStone'), three(), [{ slot: 0, side: 1 }, { slot: 0 }, { slot: 0 }])
-    expect(dealt(b)).toEqual([1, 3, 2])
+    const b = own({ id: 'splitStone', hero: 0, slot: 1 }, three(), [{ slot: 1, side: 1 }, { slot: 0 }, { slot: 0 }])
+    expect(dealt(b)).toEqual([2, 4, 2])
   })
   it('Growth ring grows within a fight', () => {
     const b = resolve(own(jab('growthRing')))
@@ -362,14 +371,14 @@ describe('artifacts', () => {
     expect(dealt(husk)[0]).toBe(2)
     expect(dealt({ ...husk, hp: [4, 12, 8, 0, 0] })[0]).toBe(5)
     const tooth = own({ id: 'longTooth', hero: 0 })
-    expect(dealt(tooth)[0]).toBe(4)
+    expect(dealt(tooth)[0]).toBe(3)
     expect(dealt(plan(resolve(tooth), strike))[0]).toBe(2)
   })
   it('changes maximum health', () => {
     const hp = (...row: Owned[]) => maxHealth(9, 0, row, {})
-    expect(hp({ id: 'thickBark', hero: 0 })).toBe(13)
+    expect(hp({ id: 'thickBark', hero: 0 })).toBe(14)
     expect(hp({ id: 'thickBark', hero: 1 })).toBe(9)
-    expect(hp({ id: 'hollowBone' })).toBe(5)
+    expect(hp({ id: 'hollowBone' })).toBe(6)
     expect(hp({ id: 'hungrySeed', fights: 3 })).toBe(6)
     expect(hp({ id: 'hungrySeed', fights: 30 })).toBe(1)
   })
@@ -386,7 +395,7 @@ describe('artifacts', () => {
   })
   it('the cursed ones cut both ways', () => {
     const nest = preview(own({ id: 'waspNest' }, three({ hit: 0 })))
-    expect(nest.struck).toEqual([4, 4, 4])
+    expect(nest.struck).toEqual([5, 5, 5])
     expect(nest.hp.slice(0, 3)).toEqual([8, 11, 7])
     expect(dealt(own({ id: 'hollowBone' }))).toEqual([3, 3, 3])
     expect(dealt(own({ id: 'hungrySeed', bosses: 2 }))).toEqual([4, 4, 4])

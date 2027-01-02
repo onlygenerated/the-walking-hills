@@ -37,7 +37,7 @@ import {
 // instead of the built-in heroes, by the same index.
 export type Hero = { name: string; hp: number; kit: Face[] }
 // An artifact the party owns, with the hero or action it was put on. fights and
-// bosses count from when it was taken.
+// bosses count from when it was taken, and a boss just beaten counts already.
 export type Owned = {
   id: ItemId
   hero?: number
@@ -130,23 +130,39 @@ export function maxHealth(
 // such as 1.1 x 10.
 export const up = (n: number) => Math.ceil(n - 1e-9) || 0
 
+// Multipliers on one strike. Those above 1 add up, so two 2x make 3x and a few
+// at once stay a treat. Those below 1 still cut the whole strike.
+export const stack = (times: number[]) =>
+  times.reduce((n, x) => n + Math.max(0, x - 1), 1) *
+  times.reduce((n, x) => n * Math.min(1, x), 1)
+
 // What the artifacts do for the whole party. They only change between fights.
+type PartyWide = {
+  power: number
+  times: number[]
+  cost: number
+  heals: number
+  fallen: number[]
+  nerve: number
+  carry: number
+}
+const nobodys = (): PartyWide => ({ power: 0, times: [], cost: 0, heals: 1, fallen: [], nerve: 0, carry: 0 })
 function partyWide(g: Gear) {
-  const all = { power: 0, times: 1, cost: 0, heals: 1, fallen: 1, nerve: 0, carry: 0 }
+  const all = nobodys()
   for (const a of g.artifacts) {
     const { n } = itemOf(g, a.id)
     all.power += (n.power ?? 0) + (n.perBoss ?? 0) * (a.bosses ?? 0)
-    all.times *= n.times ?? 1
+    if (n.times !== undefined) all.times.push(n.times)
     all.cost += n.cost ?? 0
     all.heals *= n.heals ?? 1
-    all.fallen *= n.fallen ?? 1
+    if (n.fallen !== undefined) all.fallen.push(n.fallen)
     all.nerve += n.nerve ?? 0
     all.carry = Math.max(all.carry, n.carry ?? 0)
   }
   return all
 }
-const wide = new WeakMap<Owned[], { tuning: Tuning; all: ReturnType<typeof partyWide> }>()
-const nothing = { power: 0, times: 1, cost: 0, heals: 1, fallen: 1, nerve: 0, carry: 0 }
+const wide = new WeakMap<Owned[], { tuning: Tuning; all: PartyWide }>()
+const nothing = nobodys()
 export function partyGear(b: Battle) {
   const g = b.gear
   if (!g) return nothing
@@ -429,7 +445,7 @@ export function arrange(b: Battle): Battle {
     foes = s.foes
   for (const [i, use] of b.plan.uses.entries()) {
     const item = acting(b.gear, use)
-    if (!item || rearranges(item) || errors[i]) continue
+    if (!item || errors[i]) continue
     const { at } = use
     if (has(item, 'weapon')) {
       const { weapon } = use
