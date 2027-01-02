@@ -25,7 +25,7 @@ export const fights = {
   },
   boughs: {
     name: 'Low Boughs',
-    roster: [vine(54)],
+    roster: [vine(50)],
   },
 }
 export type FightId = keyof typeof fights

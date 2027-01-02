@@ -99,15 +99,15 @@ An earlier version had the boar paw for a round, showing where it would charge. 
 
 ### Low Boughs, the fourth fight
 
-One vine snake with 54 HP across all three lanes. "Avoids a grab" is careful play that counts a coming squeeze as worth minus 5.
+One vine snake with 50 HP across all three lanes. "Avoids a grab" is careful play that counts a coming squeeze as worth minus 5.
 
 | Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Coils that held |
 |---|---:|---:|---|---:|---:|
-| Careful | 300 / 300 | 3 to 4 | 3: 29%, 4: 71% | 15.1 | 345 of 345 |
-| Avoids a grab | 300 / 300 | 4 | 4: 100% | 15.3 | 139 of 397 |
-| Most damage now | 225 / 300 | 3 to 4 | 3: 73%, 4: 27% | 11.5 | 267 of 281 |
-| Careless | 225 / 300 | 3 to 4 | 3: 35%, 4: 65% | 9.2 | 267 of 281 |
-| Random | 50 / 300 | 3 to 9 | mostly 5 or 6 | 9.0 | 391 of 625 |
+| Careful | 300 / 300 | 3 to 4 | 3: 75%, 4: 25% | 17.1 | 267 of 267 |
+| Avoids a grab | 300 / 300 | 3 to 4 | 3: 75%, 4: 25% | 16.9 | 139 of 267 |
+| Most damage now | 286 / 300 | 3 to 4 | 3: 79%, 4: 21% | 12.8 | 267 of 281 |
+| Careless | 225 / 300 | 3 | 3: 100% | 14.7 | 267 of 281 |
+| Random | 69 / 300 | 3 to 9 | mostly 4 to 7 | 8.9 | 390 of 610 |
 | Basic attack only | 0 / 300 | 4 to 6 | none | none | 383 of 525 |
 
-The careful player always takes the grab. Avoiding it costs a round and saves almost no HP, so the hold is not yet a hard choice in simulation.
+The careful player takes every grab, but avoiding grabs finishes just as fast for about the same HP. So the hold is not yet a hard choice in simulation.

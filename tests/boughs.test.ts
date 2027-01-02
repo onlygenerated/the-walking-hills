@@ -15,8 +15,8 @@ import { laneThreat, quiet } from '../src/screen/words'
 import { random } from '../src/random'
 import { foe, guard, plan, team } from './helpers'
 
-const snake = (stance: StanceId, hp = 54): Foe =>
-  pose({ kind: 'vine', hp, max: 54, hit: 0, wide: 3 }, stance)
+const snake = (stance: StanceId, hp = 50): Foe =>
+  pose({ kind: 'vine', hp, max: 50, hit: 0, wide: 3 }, stance)
 const field = (stance: StanceId, hp?: number) =>
   setupSkirmish(team, [snake(stance, hp)])
 const run = (b: Battle, seed = 1): Run => ({
@@ -31,7 +31,7 @@ it('opens with one snake across all three lanes', () => {
   for (let seed = 0; seed < 40; seed++) {
     const { b } = startSkirmish(seed, 'boughs')
     expect(b.foes).toHaveLength(1)
-    expect(b.foes![0].max).toBe(54)
+    expect(b.foes![0].max).toBe(50)
     expect(b.front).toEqual([0, 0, 0])
     expect(b.queue).toEqual([])
     seen.add(b.foes![0].stance!)
