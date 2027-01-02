@@ -1,6 +1,6 @@
 # 006 · The moss boar
 
-Status: draft
+Status: picked B
 
 ## Subject
 The moss boar of Mossback Wallow, painted in its three stances on one sheet. It is a heavy old wild boar with living moss grown over its back in uneven clumps. The moss should look like a separate living thing riding on the boar, because the end screen says "The boar lies still. Its moss keeps moving."
@@ -49,6 +49,7 @@ Center each pose in its cell, filling most of it, with at least 20 transparent p
 `src/App.tsx` is a shared file, so check the open PRs first. See [File owners](../AGENTS.md#file-owners).
 
 ## Look
+Phil chose B for the charcoal coat, ochre spirals and layered moss.
 Phil chose look C for the Glowcap Hollow creatures: character through silhouette, markings and posture, with no cute faces and no strict realism. Keep to that. Both of those creatures glow, so keep glow off the boar.
 
 Open these before drawing.
