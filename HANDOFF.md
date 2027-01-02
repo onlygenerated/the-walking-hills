@@ -14,7 +14,7 @@ Request 004 uses Draft A. Tap a creature or its lane for stats. The eye shows sp
 ## The moss boar
 - Mossback Wallow is a third skirmish against a boar that fills two lanes, a beetle and a waiting puffcap. DECISIONS.md has the rules, src/foes.ts the stances and src/skirmish.ts the HP.
 - Phil asked for no warning before a charge, so the pawing stance and the 16 damage break are gone. Blocking the charge is the one way to daze the boar.
-- Phil approved request 005, Draft A. One bar spans both lanes. Orange marks the current charge target. A full block turns it green and shows the daze. Tap the boar or either lane for the card. Painted boar art is still outstanding.
+- Phil approved request 005, Draft A. One bar spans both lanes. Orange marks the current charge target. A full block turns it green and shows the daze. Tap the boar or either lane for the card. Painted boar art is requested in art-requests/006-moss-boar.md.
 - Checked with 51 rule tests, the build and npm run touch at 360 x 640, which plays the boar fight twice. The balance output for the two earlier skirmishes is unchanged.
 - Careful play takes 4 rounds about 6 times in 10 and blocks a charge in 37% of fights. Nobody has played it on a phone.
 
