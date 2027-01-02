@@ -115,7 +115,7 @@ The report has a section for each fight, creature and trait. "Leave each trait o
 
 What it does not do: the giant's stances cannot be edited, and a fight cannot be played by hand. The simulated player has only a rough price for what traits leave behind, and it does not set up a shove, choose who gets swallowed, or save a two-lane strike for a burrowed creature.
 
-First look, not tuned: four 24 HP beetles with every protection trait at once take about 10 rounds and win 1 time in 5. Shelter did the most, because several of them shelter each other. With every weakness at once the same fight takes 2 rounds.
+First look, not tuned: four 24 HP beetles with every protection trait, each off in half the runs, take the party about 10 rounds, and it wins about 4 times in 5. Shelter did the most, because several of them shelter each other. With the weaknesses instead, the same fight takes 2 rounds and nobody loses.
 
 Checks: a copy of each built-in creature plays exactly like the original, and the balance tool and 60 whole runs print the same as before. 240 random sets of fights with random creatures, traits and gear hold to the forecast, and every trait is seen working in them.
 
