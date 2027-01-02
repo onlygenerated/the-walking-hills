@@ -47,7 +47,7 @@ export const fights = {
   },
 }
 export type FightId = keyof typeof fights
-export const fightIds = (Object.keys(fights) as FightId[]).filter(
+export const fightIds: FightId[] = (Object.keys(fights) as FightId[]).filter(
   (id) => id !== 'bank',
 )
 // Each fight saves on its own, next to the journey.

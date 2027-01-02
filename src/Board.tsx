@@ -1,6 +1,8 @@
 import { stances } from './foes'
 import { useState, type CSSProperties } from 'react'
-import { heroes, isAttack, kitFor, type Face } from './faces'
+import { heroes, isAttack, type Face } from './faces'
+import { arrange, canMove, kitOf } from './gear'
+import { GearSheet } from './GearSheet'
 import {
   preview,
   targets,
@@ -48,11 +50,13 @@ type Props = {
   menu: () => void
   phase?: number
   skip?: () => void
+  // What a Glow gland shows, in words.
+  seen?: string[]
 }
 // Holds the plan being made and what each tap does to it. The parts of the
 // screen are in src/screen and the words are in src/screen/messages.ts.
 export function Board({
-  b,
+  b: raw,
   scene,
   stage,
   title = 'Longbarrow',
@@ -61,7 +65,13 @@ export function Board({
   menu,
   phase = 0,
   skip,
+  seen = [],
 }: Props) {
+  // What is drawn has traded places and set weak spots. Edits go to `raw`.
+  const b = arrange(raw)
+  const [bag, openBag] = useState(false)
+  // Items in this round's plan.
+  const used = (raw.plan.spends?.length ?? 0) + (raw.plan.uses?.length ?? 0)
   const [active, select] = useState(
     () =>
       b.plan.order.find((h) => b.hp[h] && !b.plan.choices[h]) ??
@@ -73,7 +83,7 @@ export function Board({
   const [note, tell] = useState<string | number>('')
   const p = preview(b),
     order = b.plan.order,
-    kit = kitFor(b.taken)
+    kit = kitOf(b)
   const at = p.pos[active]
   const face = p.faces[active]
   const waiting = pending !== null ? kit[active][pending] : null
@@ -81,7 +91,7 @@ export function Board({
   const compared = waiting ?? face
   const showDamage = !waiting && isAttack(face)
   const invalid = p.errors.findIndex((x, i) => x && b.plan.choices[i])
-  const count = heroes.filter((_, i) => b.hp[i] && !b.plan.choices[i]).length
+  const count = p.todo
   const skirmish = !!b.foes
   // Overkill on one creature never carries to another, so show real damage.
   const dealt = skirmish ? p.dealt : p.total
@@ -104,7 +114,7 @@ export function Board({
     tell(skirmish ? laneNote(b, lane) : placeNote(b, p, lane))
   }
   function act(slot: number, extra: Partial<Choice> = {}) {
-    const s = choose(b, active, { slot, ...extra })
+    const s = choose(raw, active, { slot, ...extra })
     apply(s, chosen(active, kit[active][slot], preview(s)))
   }
   function tapHero(h: number) {
@@ -125,10 +135,10 @@ export function Board({
   const { team, drag, bind } = useFormationDrag(tapHero, moveHero)
   function moveHero(from: number, h: number) {
     if (waiting || !b.hp[from] || phase) return
-    if (b.locked[from] || b.locked[h])
-      return tell(lockedHere(b.locked[from] ? from : h))
+    if (!canMove(b, from) || !canMove(b, h))
+      return tell(lockedHere(!canMove(b, from) ? from : h))
     select(from)
-    const s = swap(b, from, h),
+    const s = swap(raw, from, h),
       q = preview(s),
       d = skirmish ? q.dealt - p.dealt : q.total - p.total
     apply(s, moved(from, d, q))
@@ -243,6 +253,10 @@ export function Board({
           note ||
           (!open && !waiting && invalid >= 0
             ? heroes[invalid] + ' · ' + p.errors[invalid]
+            : !open && !waiting && p.gearError
+            ? p.gearError
+            : seen.length && !open && !waiting && !b.history.length
+            ? seen.join(' · ')
             : b.turn === 1 &&
                 b.foes?.some((f) => f.kind === 'boar') &&
                 !open &&
@@ -265,14 +279,20 @@ export function Board({
         )}
       </div>
       <footer>
-        <button disabled={!old} onClick={() => apply(undo(b), say.undone)}>
+        <button disabled={!old} onClick={() => apply(undo(raw), say.undone)}>
           <Icon id="undo" />
           Undo
         </button>
-        <button disabled={!old} onClick={() => apply(reset(b), say.reset)}>
+        <button disabled={!old} onClick={() => apply(reset(raw), say.reset)}>
           <Icon id="reset" />
           Reset
         </button>
+        {b.gear && !waiting && !open && (
+          <button className="bag" onClick={() => openBag(true)}>
+            Bag{' '}
+            {used > 0 && '+' + used}
+          </button>
+        )}
         {waiting || open ? (
           <button key="cancel" className="go" onClick={() => clear()}>
             <Icon id="close" />
@@ -285,11 +305,19 @@ export function Board({
             disabled={!p.valid}
             onClick={commit}
           >
-            {p.valid ? 'Commit' : invalid >= 0 ? 'Revise' : count + ' left'}{' '}
+            {p.valid ? 'Commit' : p.gearError ? 'Revise' : invalid >= 0 ? 'Revise' : count + ' left'}{' '}
             <Icon id="arrow" />
           </button>
         )}
       </footer>
+      {bag && !phase && (
+        <GearSheet
+          raw={raw}
+          seen={seen}
+          change={(s) => apply(s)}
+          close={() => openBag(false)}
+        />
+      )}
       {phase > 0 && (
         <button className="skip" onClick={skip} aria-label="Skip resolution" />
       )}

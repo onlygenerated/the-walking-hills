@@ -732,7 +732,14 @@ export function preview(raw: Battle) {
         if (does([item], 'sleep')) set(use.at!, 'asleep')
       }
   }
+  // Heroes who will have no action next round.
+  const bound = each.map(
+    (i) =>
+      hp[i] > 0 &&
+      played.some(({ use, item }) => item?.n.bind && order[use.at!] === i),
+  )
   return {
+    bound,
     faces,
     pos,
     errors,

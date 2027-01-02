@@ -25,9 +25,7 @@ export function Header({ b, p, stage, title, dealt, menu, tell }: Props) {
           tell(
             skirmish
               ? foes + ' to clear · turn ' + b.turn
-              : 'Fight ' +
-                  (stage + 1) +
-                  ' of 3 · ' +
+              : (b.gear ? '' : 'Fight ' + (stage + 1) + ' of 3 · ') +
                   b.posture +
                   ' · turn ' +
                   b.turn,
@@ -36,7 +34,7 @@ export function Header({ b, p, stage, title, dealt, menu, tell }: Props) {
       >
         <strong>{title}</strong>
         <small>
-          {skirmish ? foes : stage + 1 + ' / 3 · ' + b.posture} · Turn{' '}
+          {skirmish ? foes : (b.gear ? '' : stage + 1 + ' / 3 · ') + b.posture} · Turn{' '}
           {b.turn}
         </small>
       </button>

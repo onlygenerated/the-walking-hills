@@ -8,6 +8,7 @@ import { edge } from './touch/edge.mjs'
 import { boar } from './touch/boar.mjs'
 import { boughs } from './touch/boughs.mjs'
 import { floor } from './touch/floor.mjs'
+import { trip } from './touch/trip.mjs'
 
 await run(async (p, tap, snap) => {
   const kit = await skirmishKit(p, tap, snap)
@@ -24,7 +25,7 @@ await run(async (p, tap, snap) => {
   )
   await p.reload()
   await photo('title')
-  assert.equal(await p.locator('.cover button').count(), 8)
+  assert.equal(await p.locator('.cover button').count(), 9)
   // The fights run in this order because each starts where the last one ended.
   await hollowOpening(kit)
   assert.deepEqual(await read(key), clean(journey))
@@ -38,5 +39,7 @@ await run(async (p, tap, snap) => {
   assert.deepEqual(await read(key), clean(journey))
   await tap('Continue journey')
   assert.equal(await p.locator('.moves button').count(), 5)
+  await p.reload()
+  await trip(kit)
   console.log('Skirmish passed by touch at 360 x 640.')
 })

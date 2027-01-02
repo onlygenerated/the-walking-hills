@@ -62,7 +62,7 @@ it('has 20 items in each category, each with a code, text and a home', () => {
   for (const id of itemIds) {
     const item: Item = items[id]
     const text = itemText(tuned()[id])
-    expect(text).not.toMatch(/[{}]|undefined|NaN|—/)
+    expect(text).not.toMatch(/[{}[\]]|undefined|NaN|—/)
     if (item.temper === 'good') expect(item.bad).toEqual({})
     if (item.category === 'resource') expect(item.from!.length).toBeGreaterThan(0)
     if (item.category === 'piece') expect(item.recharge).toBeGreaterThan(0)

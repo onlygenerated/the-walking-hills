@@ -1,4 +1,5 @@
 import { aimedLane, hitOn, kinds, stances } from '../foes'
+import { nerveOf } from '../gear'
 import { stanceName, weakText } from './words'
 import { Mark } from './Nerve'
 
@@ -18,7 +19,8 @@ export function CreatureCard({
   const charging = foe.stance === 'charge'
   const target = charging ? aimedLane(foe, b.front!, id) : -1
   const blocked = p.settled[id] === 'dazed'
-  const kind = kinds[foe.kind]
+  const kind = kinds[foe.kind],
+    nerve = nerveOf(b, foe.kind)
   // The lanes a snake's stance goes to, counted as the board shows them.
   const struck =
     foe.kind === 'vine'
@@ -85,12 +87,12 @@ export function CreatureCard({
           </b>
         </span>
       )}
-      {!!kind.nerve && (
+      {!!nerve && (
         <span>
           <small>Nerve</small>
           <b>
             <Mark name="nerve" />
-            {kind.nerve}
+            {nerve}
           </b>
         </span>
       )}

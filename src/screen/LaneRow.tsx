@@ -56,7 +56,7 @@ export function LaneRow({ b, p, active, tap }: Props) {
             <span>{quiet(part) || '\u00a0'}</span>
             <b
               className={
-                p.left && b.hp[h] && p.hits[j]
+                !p.canceled && b.hp[h] && p.hits[j]
                   ? r.stun && !b.foes
                     ? 'stun'
                     : 'hit'

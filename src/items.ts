@@ -97,7 +97,8 @@ export type Item = {
   temper: Temper
   // Who carries a resource, or which boss leaves a piece. None means anyone.
   from?: Kind[]
-  // {power} and the like are filled in from the numbers.
+  // {power} and the like are filled in from the numbers. A part in square
+  // brackets is left out while its number is 1.
   text: string
   good: Amounts
   bad: Amounts
@@ -187,13 +188,13 @@ export const items = {
     'If the strike hits a weak spot, the action rests {restOnWeak}.',
     { restOnWeak: 0 }),
   sporeSac: resource('R2', 'Spore sac', ['puffcap'], 'strike',
-    'Spare damage also hits the lanes beside it, {splash}x.',
+    'Spare damage also hits the lanes beside it[ for {splash}x].',
     { splash: 1 }),
   bone: resource('R3', 'Bone', ['boar', 'vine'], 'strike',
     'Every strike after this one deals +{after} this round, left lane to right.',
     { after: 1 }),
   moss: resource('R4', 'Moss', ['boar', 'puffcap'], 'any',
-    'Shield this hero has left over is added to their next strike, {store}x.',
+    'Shield this hero has left over is added to their next strike[ for {store}x].',
     { store: 1 }),
   sinew: resource('R5', 'Sinew', ['boar', 'vine'], 'strike',
     'The strike also hits one more lane beside it for {beside}x.',
@@ -202,7 +203,7 @@ export const items = {
     'This hero can change lanes this round while held.', {},
     { does: ['free'] }),
   heartwood: resource('R7', 'Heartwood', ['root'], 'Shield',
-    'The shield gives +{shield}. What is left carries to next round, {carry}x.',
+    'The shield gives +{shield}. What is left carries to next round[ for {carry}x].',
     { shield: 3, carry: 1 }),
   chippedStone: resource('R8', 'Chipped stone', ['beetle'], 'strike',
     'The strike also counts as Crush.', {}, { as: 'Crush' }),
@@ -247,7 +248,7 @@ export const items = {
     'A creature whose hit is fully blocked is dazed next round.', {},
     { does: ['daze'] }),
   bristle: piece('B5', 'Bristle', boar, 3, 'hero',
-    'The damage one hero takes is dealt back to their attacker, {reflect}x.',
+    'The damage one hero takes is dealt back to their attacker[ for {reflect}x].',
     { reflect: 1 }),
   hotBlood: piece('B6', 'Hot blood', boar, 3, 'none',
     'Every strike deals +{power} this round. Shields give {shields}x.',
@@ -269,7 +270,7 @@ export const items = {
     'One creature hits for {hitTimes}x this round. The hero facing it cannot act for {bind} round after.',
     { hitTimes: 0 }, mixed({ bind: 1 })),
   root: piece('B13', 'Root', orchid, 3, 'hero',
-    'One hero heals for {drain}x the damage they deal.', { drain: 1 }),
+    'One hero heals for[ {drain}x] the damage they deal.', { drain: 1 }),
   bloom: piece('B14', 'Bloom', orchid, 4, 'creature',
     'One creature is asleep next round.', {}, { does: ['sleep'] }),
   seedPod: piece('B15', 'Seed pod', orchid, 4, 'none',
@@ -321,7 +322,7 @@ export const items = {
   longTooth: artifact('A12', 'Long tooth', 'hero',
     'Their first strike each fight deals {first}x.', { first: 2 }),
   packedMoss: artifact('A13', 'Packed moss', 'party',
-    'Unused shield carries to next round, {carry}x.', { carry: 0.5 }),
+    'Unused shield carries to next round for {carry}x.', { carry: 0.5 }),
   softStep: artifact('A14', 'Soft step', 'party',
     'Creatures start a fight asleep 1 time in {asleep}.', { asleep: 2 }),
   stampede: artifact('A15', 'Stampede', 'party',
@@ -376,4 +377,8 @@ export function tuned(tuning: Tuning = plain) {
 }
 // The item's sentence with its numbers filled in.
 export const itemText = ({ text, n }: Tuned) =>
-  text.replace(/\{(\w+)\}/g, (_, k: Amount) => String(n[k] ?? 0))
+  text
+    .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, part, k: Amount) =>
+      n[k] === 1 ? '' : part,
+    )
+    .replace(/\{(\w+)\}/g, (_, k: Amount) => String(n[k] ?? 0))

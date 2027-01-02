@@ -1,7 +1,9 @@
 // Names and short labels for lanes and creatures, including the longer text for
 // screen readers. Hints and tap messages are in messages.ts.
 import type { Battle, Forecast, Part } from '../combat.ts'
+import type { Glimpse, Run } from '../run.ts'
 import { places } from '../faces.ts'
+import { nerveOf } from '../gear.ts'
 import {
   aimedLane,
   kinds,
@@ -37,7 +39,7 @@ export function partText(p: Part) {
 export function laneThreat(b: Battle, p: Forecast, lane: number) {
   const id = b.front![lane]
   if (id === null) return 'No hit'
-  if (!p.left) return 'Canceled'
+  if (p.canceled) return 'Canceled'
   const { hp, fled, burst } = p.foes[id],
     hit = p.hits[lane]
   if (fled) return 'No hit'
@@ -60,7 +62,7 @@ export function laneThreat(b: Battle, p: Forecast, lane: number) {
 // The same line for one of the giant's places.
 export function placeThreat(b: Battle, p: Forecast, lane: number) {
   const r = b.parts[lane]
-  return !p.left
+  return p.canceled
     ? 'Canceled'
     : !b.hp[b.plan.order[lane]]
       ? 'Miss'
@@ -95,15 +97,28 @@ const stanceText: Partial<Record<StanceId, string>> = {
   asleep: 'no hit · wakes next round',
   feeding: 'no hit · heals the orchid 4 if left standing',
 }
-export function foeText(f: Foe) {
-  const { name, nerve } = kinds[f.kind]
+export function foeText(f: Foe, b: Battle) {
+  const { name } = kinds[f.kind],
+    nerve = nerveOf(b, f.kind)
+  const fed = b.foes?.some((x) => kinds[x.kind].heart)
   return [
     name + (f.stance ? ', ' + stanceName(f).toLowerCase() : ''),
     weakText(f),
-    stanceText[f.stance!] ?? hitText(f),
+    (f.feeds && !fed ? '' : stanceText[f.stance!]) || hitText(f),
     f.burst ? 'bursts ' + f.burst + ' if it falls' : '',
     nerve ? 'runs at ' + nerve + ' spare damage' : '',
   ]
     .filter(Boolean)
     .join(' · ')
 }
+// What a Glow gland shows, one line for each creature or place.
+export const heardOf = (run: Run, row: Glimpse[]) =>
+  row.map(({ id, stance, part }) =>
+    stance
+      ? kinds[run.b.foes![id].kind].name + ' next: ' + stances[stance].name
+      : places[id] +
+        ' next: ' +
+        [partText(part!), part!.hit ? 'hits ' + part!.hit : '']
+          .filter(Boolean)
+          .join(', '),
+  )
