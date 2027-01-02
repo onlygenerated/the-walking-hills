@@ -301,7 +301,7 @@ export function App() {
             : (['beetle', 'puffcap'] as const)
           ).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>
-              <Sprite kind={kind} />
+              <Sprite kind={kind} stance={boar ? 'dazed' : undefined} />
             </div>
           ))}
         </div>
