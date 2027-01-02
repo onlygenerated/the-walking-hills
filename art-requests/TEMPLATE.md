@@ -4,7 +4,7 @@ Status: todo
 <!-- todo, draft, picked B (the chosen letter) or done. See README.md. -->
 
 ## Subject
-What the picture shows: who or what, pose, framing, and anything that must or must not appear.
+What the picture shows: who or what, pose, framing, and anything that must or must not appear. For a creature, follow [How creatures are drawn](README.md#how-creatures-are-drawn): it faces the player, with one pose per stance and one asleep.
 
 ## Use in the game
 Which screen and moment it is for, what the player needs to read from it, and how large it appears on a 360 × 640 phone. Note any area that gets cropped, faded or covered.

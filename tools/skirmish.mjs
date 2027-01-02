@@ -14,8 +14,16 @@ function permutations(row) {
     permutations(row.filter((_, j) => j !== i)).map((rest) => [h, ...rest]),
   )
 }
+// A held or locked hero stays in their lane.
+const movable = (b, orders) =>
+  orders.filter((o) =>
+    o.every((h, i) => {
+      const was = b.plan.order[i]
+      return h === was || (!b.locked[h] && !b.locked[was])
+    }),
+  )
 function* plans(b, orders) {
-  for (const order of orders) {
+  for (const order of movable(b, orders)) {
     const s = { ...b, plan: { order, choices: [] } }
     const opts = b.hp.map((_, h) => options(s, kits, h))
     const at = b.hp.map(() => 0)
@@ -29,27 +37,33 @@ function* plans(b, orders) {
   }
 }
 export let dazeWorth = Number(process.env.DAZE ?? 8)
-function score(b, p, careful) {
+// What a hold is worth to the two habits that compare going for one with
+// keeping clear. A held hero strikes the squeezing snake for 2x.
+const holdWorth = 5
+function score(b, p, careful, hold = 0) {
   // Health that runs away counts the same as health struck off.
   let v = b.giant - p.left + (p.left ? 0 : 100)
   p.faces.forEach((f) => (v -= f ? 0.02 * f.rest : 0))
   if (!careful) return v
   // It only sees this round, so tell it what a dazed boar is worth: no hit next
   // round, and every weapon does 2x.
-  for (const id in p.settled) if (p.settled[id] === 'dazed') v += dazeWorth
+  for (const id in p.settled) {
+    if (p.settled[id] === 'dazed') v += dazeWorth
+    if (p.settled[id] === 'squeeze') v += hold
+  }
   p.foes.forEach((f, id) => (v += !f.hp && b.foes[id].hp ? 2 : 0))
   p.hp.forEach((hp, h) => {
     if (b.hp[h]) v += 0.8 * (hp - b.hp[h]) - (hp ? (hp < 3 ? 2 : 0) : 12)
   })
   return v
 }
-const best = (b, careful) => {
+const best = (b, careful, hold) => {
   let top = -Infinity,
     winner
   for (const s of plans(b, permutations(b.plan.order))) {
     const p = preview(s)
     if (!p.valid) continue
-    const v = score(b, p, careful)
+    const v = score(b, p, careful, hold)
     if (v > top) {
       top = v
       winner = s.plan
@@ -60,13 +74,20 @@ const best = (b, careful) => {
 export const habits = {
   careful: (b) => best(b, true),
   rush: (b) => best(b, false),
+  // Careful play that leans toward being grabbed, or away from it.
+  grab: (b) => best(b, true, holdWorth),
+  avoid: (b) => best(b, true, -holdWorth),
   // Never moves, never plans ahead. Hits as hard as this hero can right now.
   careless: (b) => pick(b, [b.plan.order], (o) => o[0], true),
   // Always the first ready action and never moves.
   basic: (b) => pick(b, [b.plan.order], (o) => o[0]),
   // Any legal place and action.
   random: (b, r) =>
-    pick(b, permutations(b.plan.order), (o) => o[Math.floor(r() * o.length)]),
+    pick(
+      b,
+      movable(b, permutations(b.plan.order)),
+      (o) => o[Math.floor(r() * o.length)],
+    ),
 }
 function pick(b, orders, choose, strong) {
   const r = random(b.turn * 919 + b.giant * 31 + (b.foes[0].hp << 8))
@@ -121,9 +142,11 @@ export function play(seed, habit, fight) {
   const empty = [],
     uses = {},
     // Rounds the boar charged, and how many of those were fully blocked.
-    boar = { charges: 0, braced: 0 }
+    boar = { charges: 0, braced: 0 },
+    // Coils that were still standing when they struck, and what came of them.
+    vines = { coils: 0, holds: 0, squeezes: 0 }
   while (run.mode === 'fight') {
-    if (run.b.turn > 60) return { run, empty, uses, boar, stalled: true }
+    if (run.b.turn > 60) return { run, empty, uses, boar, vines, stalled: true }
     const plan = habits[habit](run.b, r)
     const seen = preview({ ...run.b, plan })
     for (const id of new Set(run.b.front)) {
@@ -133,6 +156,11 @@ export function play(seed, habit, fight) {
         boar.charges++
         if (seen.settled[id] === 'dazed') boar.braced++
       }
+      if (stance === 'coil' && seen.foes[id].hp) {
+        vines.coils++
+        if (seen.settled[id] === 'squeeze') vines.holds++
+      }
+      if (stance === 'squeeze' && seen.foes[id].hp) vines.squeezes++
     }
     empty.push(...emptyLanes(run.b, plan))
     plan.choices.forEach((c, h) => {
@@ -140,11 +168,14 @@ export function play(seed, habit, fight) {
     })
     run = commit({ ...run, b: { ...run.b, plan } })
   }
-  return { run, empty, uses, boar }
+  return { run, empty, uses, boar, vines }
 }
 export function report(n, names = Object.keys(habits)) {
   for (const fight of fightIds)
     for (const habit of names) {
+      // Only vine snakes grab, so only their fight compares the two.
+      if (fight !== 'boughs' && (habit === 'grab' || habit === 'avoid'))
+        continue
       const games = Array.from({ length: n }, (_, i) =>
         play(101 + i, habit, fight),
       )
@@ -199,6 +230,16 @@ export function report(n, names = Object.keys(habits)) {
         console.log(
           `  boar charges blocked ${sum('braced')}/${sum('charges')} |`,
           `fights with a charge ${some((b) => b.charges)}, with a block ${some((b) => b.braced)}`,
+        )
+      }
+      const vine = (k) => games.reduce((n, g) => n + g.vines[k], 0)
+      if (vine('coils')) {
+        const within = won.filter((g) => g.run.b.turn - 1 <= 3).length
+        const grabbed = games.filter((g) => g.vines.holds).length
+        console.log(
+          `  coils that held ${vine('holds')}/${vine('coils')} | squeezes struck ${vine('squeezes')}`,
+          `| fights with a hold ${Math.round((100 * grabbed) / n)}%`,
+          `| won within 3 rounds ${Math.round((100 * within) / n)}%`,
         )
       }
       console.log(

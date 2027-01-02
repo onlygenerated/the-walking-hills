@@ -47,6 +47,9 @@ export function laneThreat(b: Battle, p: Forecast, lane: number) {
     lane === aimedLane(b.foes![id], b.front!, id)
   )
     return 'Blocked · dazed'
+  const hero = b.plan.order[lane]
+  if (b.foes![id].stance === 'coil' && p.locked[hero])
+    return 'Hits ' + hit + ' · holds'
   return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
 }
 // The same line for one of the giant's places.
@@ -64,21 +67,33 @@ export function placeThreat(b: Battle, p: Forecast, lane: number) {
             ? 'Sweep ' + r.hit
             : 'Hits ' + r.hit
 }
+// The board shows only what will happen. Screen readers still get the words
+// for what will not.
+export function quiet(text: string) {
+  const rest = text.replace(
+    /^(No hit|No target|All 1x|Safe|Miss|Canceled)( · |$)/,
+    '',
+  )
+  return rest && rest[0].toUpperCase() + rest.slice(1)
+}
 export const hitText = (f: Foe) => (f.hit ? 'hits ' + f.hit : 'no hit')
 export const stanceName = (f: Foe) =>
   f.stance ? stances[f.stance].name : kinds[f.kind].name
-// What a boar's stance leads to, in place of a nerve it does not have.
-const boarText: Partial<Record<StanceId, string>> = {
+// Stances that need more than their hit to be understood.
+const stanceText: Partial<Record<StanceId, string>> = {
   swing: 'hits 2 in both lanes',
   charge: 'hits 7 in one lane · block all 7 to daze',
   dazed: 'no hit',
+  lash: 'hits 6 in its left and right lanes',
+  coil: 'hits 6 in its middle lane · holds if it gets through',
+  squeeze: 'hits 8 on the held hero',
 }
 export function foeText(f: Foe) {
   const { name, nerve } = kinds[f.kind]
   return [
     name + (f.stance ? ', ' + stanceName(f).toLowerCase() : ''),
     weakText(f),
-    f.kind === 'boar' ? boarText[f.stance!] : hitText(f),
+    stanceText[f.stance!] ?? hitText(f),
     f.burst ? 'bursts ' + f.burst + ' if it falls' : '',
     nerve ? 'runs at ' + nerve + ' spare damage' : '',
   ]

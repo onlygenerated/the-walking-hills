@@ -96,3 +96,18 @@ The boar has 32 HP, the beetle 16 and the puffcap 22. A tusk swing hits 2 in bot
 Careful play met a charge in 68% of fights and blocked one in 37%.
 
 An earlier version had the boar paw for a round, showing where it would charge. Taking that round away with the old numbers, a swing of 4 and 36 boar HP, cut careless wins from 63% to 8% and the most-damage habit from 99% to 57%, because the boar then hit every round.
+
+### Low Boughs, the fourth fight
+
+One vine snake with 50 HP across all three lanes. "Avoids a grab" is careful play that counts a coming squeeze as worth minus 5.
+
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Coils that held |
+|---|---:|---:|---|---:|---:|
+| Careful | 300 / 300 | 3 to 4 | 3: 75%, 4: 25% | 17.1 | 267 of 267 |
+| Avoids a grab | 300 / 300 | 3 to 4 | 3: 75%, 4: 25% | 16.9 | 139 of 267 |
+| Most damage now | 286 / 300 | 3 to 4 | 3: 79%, 4: 21% | 12.8 | 267 of 281 |
+| Careless | 225 / 300 | 3 | 3: 100% | 14.7 | 267 of 281 |
+| Random | 69 / 300 | 3 to 9 | mostly 4 to 7 | 8.9 | 390 of 610 |
+| Basic attack only | 0 / 300 | 4 to 6 | none | none | 383 of 525 |
+
+The careful player takes every grab, but avoiding grabs finishes just as fast for about the same HP. So the hold is not yet a hard choice in simulation.

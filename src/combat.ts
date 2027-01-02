@@ -10,6 +10,7 @@ import {
 import {
   aimedLane,
   hitOn,
+  holds,
   kinds,
   type Foe,
   type StanceId,
@@ -133,7 +134,9 @@ export function lanes(f: Field): Part[] {
   return f.front.map((id, lane) => {
     if (id === null) return { hit: 0, empty: true }
     const { weak, tough } = f.foes[id]
-    return { weak, tough, hit: hitOn(f.foes[id], f.front, id, lane) }
+    const hit = hitOn(f.foes[id], f.front, id, lane)
+    const stun = hit > 0 && holds(f.foes[id])
+    return { weak, tough, hit, ...(stun && { stun }) }
   })
 }
 // Fill open lanes from the left with the first waiting creature that fits.
@@ -334,12 +337,29 @@ export function preview(b: Battle) {
     loss[i] = v ? Math.max(0, hits[pos[i]] - shield[i]) : 0
     return Math.max(0, v - loss[i])
   })
-  const locked = hp.map((v, i) => !!(v && loss[i] && b.parts[pos[i]].stun))
-  // A fully blocked charge leaves the boar dazed next round.
+  // A creature that falls or runs holds no one.
+  const locked = hp.map(
+    (v, i) =>
+      !!(v && loss[i] && b.parts[pos[i]].stun) &&
+      (!b.foes || !!foes[before.front[pos[i]]!].hp),
+  )
+  const next = b.foes ? settle(after, order, hp) : null
+  // A fully blocked charge leaves the boar dazed next round, and a coil that
+  // holds someone is followed by a squeeze.
   const settled: Partial<Record<number, StanceId>> = {}
   standing(before).forEach((id) => {
     const foe = before.foes[id]
-    if (!foes[id].hp || foe.stance !== 'charge') return
+    if (!foes[id].hp) return
+    const held = order.find((h, lane) => before.front[lane] === id && locked[h])
+    if (next && holds(foe) && held !== undefined) {
+      settled[id] = 'squeeze'
+      // The squeeze stays on that hero, whichever lane they end up in.
+      const aim = next.order.indexOf(held) - next.field.front.indexOf(id)
+      next.field.foes = next.field.foes.map((f, n) =>
+        n === id ? { ...f, aim } : f,
+      )
+    }
+    if (foe.stance !== 'charge') return
     const hero = order[aimedLane(foe, before.front, id)]
     if (shield[hero] >= foe.hit) settled[id] = 'dazed'
   })
@@ -365,7 +385,7 @@ export function preview(b: Battle) {
     struck,
     foes,
     hits,
-    next: b.foes ? settle(after, order, hp) : null,
+    next,
     locked,
   }
 }

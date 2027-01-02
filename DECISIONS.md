@@ -1,11 +1,11 @@
 # Design decisions
 - Drag alone moves a hero. Keep Undo for possible future mechanics.
 - Your place decides both what you can hit and what hits you. A direct attack only reaches the lane in front, in skirmishes and in the giant fight. Only a two-lane attack also reaches the lane beside it.
-- A skirmish has one lane per living hero. A creature only hits the hero in front of it. Fallen creatures are replaced from the waiting row, left lane first, and the newcomer acts from the next turn. A fallen hero closes their lane and its creature joins the back of the waiting row. In the giant fight a fallen hero still leaves a gap.
+- A skirmish has one lane per living hero. A creature only damages heroes in lanes it fills. Fallen creatures are replaced from the waiting row, left lane first, and the newcomer acts from the next turn. A fallen hero closes their lane and its creature joins the back of the waiting row. In the giant fight a fallen hero still leaves a gap.
 - A cleared lane is safe and has no target. The hero there can support, use a two-lane attack or swap.
 - Every enemy shows its health, stance, weakness and hit, waiting ones included. A win cancels all remaining hits and bursts, the same as felling the giant.
 - Each creature in front takes a stance for the round, shown before planning. The stance sets its hit, weakness and burst. Numbers are in src/foes.ts.
-- A creature other than the boar never takes the same stance twice in a row. The seed, turn and creature alone decide the roll, so nothing hidden is rolled after the player commits.
+- A creature other than the boar or a vine snake never takes the same stance twice in a row. The seed, turn and creature alone decide the roll, so nothing hidden is rolled after the player commits.
 - A waiting creature shows its stance and keeps it until it has fought a round, so what steps in is what the player saw.
 - Beetles no longer hit harder for each other beetle. The stance now sets the hit, and a second changing number made it hard to trust.
 - A puffcap that falls hits the hero in front with its burst instead of its hit, and shields block it. A shelled beetle takes half damage from everything but Crush, rounded up.
@@ -16,6 +16,10 @@
 - A charge runs down one of the boar's own lanes, shown before planning. It is blocked when the shields of the hero in that lane cover all of it. A skirmish has one lane per living hero, so that lane always has one. The player chooses who by moving heroes. If lanes close, the aim stays with the boar, and a boar squeezed into one lane charges there.
 - A two-lane attack that reaches both of the boar's lanes hits it twice, as it does the giant.
 - Mossback Wallow always opens with the boar and the beetle in front and the puffcap waiting. The seed picks the boar's side.
+- Low Boughs is one vine snake that fills all three lanes and never runs. A hit from outside a creature's lanes was too confusing in play.
+- It lashes or coils, at even odds, and may repeat. A lash hits 6 in its left and right lanes. A coil hits 6 in its middle lane, or the left one of two.
+- A coil holds the hero it hits if they lose any health and the snake is still standing. The hold is the ordinary lock. A squeeze for 8 on that hero follows, weak to everything, and then it lashes or coils again. A squeeze is never rolled.
+- The board says only what will happen. A hold or stun shows on the hero's picture.
 - Winning a skirmish leads on to the next one.
 - Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
 - Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.

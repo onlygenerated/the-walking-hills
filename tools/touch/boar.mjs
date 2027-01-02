@@ -27,7 +27,7 @@ export async function boar({
     if (stance === 'charge') {
       assert.equal(await target.evaluate(el => Array.from(el.parentElement.children).indexOf(el)),
         s.b.front.indexOf(id))
-      assert.match(await target.innerText(), /Hits 7 · 0 blocked/)
+      assert.match(await target.innerText(), /Hits 7$/)
     }
     for (const button of [
       p.locator('.foe.wide'),
@@ -37,7 +37,8 @@ export async function boar({
       const card = p.locator('.creatureCard')
       assert.deepEqual(await card.locator('b').allTextContents(), [
         boar.weak + ' 2x',
-        String(boar.hit),
+        // A stance that does not hit says nothing about hitting.
+        ...(boar.hit ? [String(boar.hit)] : []),
       ])
       assert.ok((await card.innerText()).includes('Moss boar'))
       assert.match(await card.innerText(), /Block all 7/)

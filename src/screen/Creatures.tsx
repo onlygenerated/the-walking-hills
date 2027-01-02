@@ -104,7 +104,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             <span>
               <em>{stanceName(foe)}</em>
               <b>
-                {foe.hp} HP · {hitText(foe)}
+                {foe.hp} HP{foe.hit ? ' · ' + hitText(foe) : ''}
               </b>
               <small>{foe.tough ? foe.tough + ' 1x' : weakText(foe)}</small>
             </span>
@@ -131,6 +131,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             className={
               'foe' +
               (lanes.length > 1 ? ' wide' : '') +
+              (foe.kind === 'vine' ? ' vine' : '') +
               (flees ? ' flees' : left ? '' : ' falls') +
               (b.entered?.includes(id) ? ' entered' : '') +
               (lanes.includes(p.pos[active]) ? ' faced' : '')

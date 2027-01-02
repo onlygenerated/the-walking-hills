@@ -9,6 +9,7 @@ export const say = {
   undone: 'Last change undone',
   reset: 'Opening plan restored',
   pickHero: 'Choose a highlighted hero.',
+  vineIntro: 'One of the vines lets go of its branch, and it has eyes.',
   emptyPlace: 'Empty · drag a hero here to move.',
   hidden: 'Hidden · swap places or use a support action.',
   emptyLane: 'Nothing in front · swap, support or strike two lanes.',
@@ -44,8 +45,7 @@ export function chosen(h: number, f: Face, q: Forecast) {
 export function moved(from: number, d: number, q: Forecast) {
   const stuck = q.locked.indexOf(true)
   return (
-    (d > 0 ? '+' + d : d < 0 ? String(d) : 'Same') +
-    ' damage · ' +
+    (d ? (d > 0 ? '+' : '') + d + ' damage · ' : '') +
     heroes[from] +
     ' at ' +
     q.hp[from] +
@@ -127,7 +127,9 @@ export function planHint({
       skirmish
         ? p.left
           ? 'The creatures strike back'
-          : (b.foes!.some((f) => f.kind === 'boar') ? 'All' : 'Hollow') +
+          : (b.foes!.some((f) => f.kind === 'boar' || f.kind === 'vine')
+            ? 'All'
+            : 'Hollow') +
             ' cleared · all hits canceled'
         : p.left
           ? 'Longbarrow strikes back'
@@ -167,7 +169,7 @@ export function planHint({
   if (count) return 'Tap a square to choose · drag a hero to move'
   if (held >= 0)
     return dealt + ' damage · ' + heroes[held] + ' locked next turn'
-  return dealt + ' damage · ' + (ran || 'everyone survives')
+  return dealt + ' damage' + (ran && ' · ' + ran)
 }
 // While a hero is dragged over `over`.
 export function dragHint(

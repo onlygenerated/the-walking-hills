@@ -282,7 +282,8 @@ export function App() {
       turns = b.turn - 1,
       // Winning a skirmish leads on to the next one, if there is one.
       onward = win ? fightIds[fightIds.indexOf(kind!) + 1] : undefined,
-      boar = kind === 'wallow'
+      boar = kind === 'wallow',
+      boughs = kind === 'boughs'
     return (
       <section className="paper end">
         <hgroup>{win ? 'Skirmish won' : 'The party has fallen'}</hgroup>
@@ -291,6 +292,8 @@ export function App() {
             ? 'Lost in the glow'
             : boar
               ? 'The boar is down'
+              : boughs
+                ? 'The boughs hang still'
               : kind === 'edge'
                 ? 'The way in is clear'
                 : 'The hollow goes dark'}
@@ -298,7 +301,9 @@ export function App() {
         <div className="hollow" style={hollowStyle} aria-hidden="true">
           {(boar
             ? (['boar'] as const)
-            : (['beetle', 'puffcap'] as const)
+            : boughs
+              ? (['vine'] as const)
+              : (['beetle', 'puffcap'] as const)
           ).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>
               <Sprite kind={kind} stance={boar ? 'dazed' : undefined} />
@@ -312,6 +317,8 @@ export function App() {
               ' HP between them. Try sharing the hits.'
             : boar
               ? 'The boar lies still. Its moss keeps moving.'
+              : boughs
+                ? 'Every vine left on the branches is only a vine.'
               : kind === 'edge'
                 ? 'The ferns settle. Deeper in, something else is glowing.'
                 : 'The last light goes out. The path through the ferns is quiet again.'}
