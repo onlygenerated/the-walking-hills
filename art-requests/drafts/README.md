@@ -5,5 +5,6 @@
 - [013 skirmish backgrounds](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/013-skirmish-backgrounds.png) — A, B or C
 - [009 facing beetle puffcap](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/009-facing-beetle-puffcap.png) — A
 - [010 facing moss boar](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/010-facing-moss-boar.png) — A
+- [012 orchid healing screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/012-orchid-healing-screen.png) — A
 
-**Not done** 012, 008 pending.
+**Not done** 008 pending.
