@@ -44,7 +44,7 @@ export function LaneRow({ b, p, active, tap }: Props) {
             <b
               className={
                 p.left && b.hp[h] && p.hits[j]
-                  ? r.stun
+                  ? r.stun && !b.foes
                     ? 'stun'
                     : 'hit'
                   : 'safe'

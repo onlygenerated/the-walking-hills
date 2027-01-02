@@ -8,6 +8,7 @@ export const party = [0, 1, 2]
 const beetle = (hp: number) => ({ kind: 'beetle' as Kind, hp })
 const puffcap = (hp: number) => ({ kind: 'puffcap' as Kind, hp })
 const boar = (hp: number) => ({ kind: 'boar' as Kind, hp, wide: 2 })
+const vine = (hp: number) => ({ kind: 'vine' as Kind, hp })
 export const fights = {
   edge: {
     name: 'Hollow’s Edge',
@@ -21,6 +22,10 @@ export const fights = {
   wallow: {
     name: 'Mossback Wallow',
     roster: [boar(32), beetle(16), puffcap(22)],
+  },
+  boughs: {
+    name: 'Low Boughs',
+    roster: [vine(18), vine(18), puffcap(14)],
   },
 }
 export type FightId = keyof typeof fights

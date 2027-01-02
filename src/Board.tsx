@@ -249,7 +249,13 @@ export function Board({
                 !waiting &&
                 !b.history.length
               ? `Block all ${stances.charge.hit} charge damage to daze the boar`
-              : hint())
+              : b.turn === 1 &&
+                  b.foes?.some((f) => f.kind === 'vine') &&
+                  !open &&
+                  !waiting &&
+                  !b.history.length
+                ? say.vineIntro
+                : hint())
         )}
       </div>
       <footer>

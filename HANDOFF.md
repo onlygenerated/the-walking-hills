@@ -1,7 +1,15 @@
 # Current handoff
-The three-fight journey and three skirmishes, Hollow's Edge, Glowcap Hollow and Mossback Wallow, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
+The three-fight journey and four skirmishes, Hollow's Edge, Glowcap Hollow, Mossback Wallow and Low Boughs, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
+
+## The vine snake
+- Low Boughs is a fourth skirmish: two vine snakes and a puffcap. DECISIONS.md has the rules, src/foes.ts the numbers, src/skirmish.ts the HP. The other three skirmishes and the journey play as before.
+- The screen is a placeholder (request 008): drawn snakes, "holds" or "no hold" on the lane card, and the title buttons two by two. The art is request 007.
+- Phil wants creatures to face the player, with a sleeping pose. art-requests/README.md has the rule, and requests 009 and 010 redraw the beetle, puffcap and boar. No sleeping rule exists and Phil has not agreed to one.
+- Checked with 61 tests, the build, npm run touch at 360 x 640 and the balance tool. Nobody has played it on a phone.
+- Built on the codex branch, because PR 17 (painted boar) was open and changes App.tsx, Sprite.tsx and Creatures.tsx. Merge PR 17 first.
+- Careful play still wins every time.
 
 ## Smaller files, on claude
 - The board, creatures, styles, tests and touch checks are split into smaller files. AGENTS.md lists who owns which. Nothing changed in the rules or on screen.

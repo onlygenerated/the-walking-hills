@@ -1,7 +1,7 @@
 import type { Weapon } from './faces.ts'
 import { random } from './random.ts'
 
-export type Kind = 'longbarrow' | 'beetle' | 'puffcap' | 'boar'
+export type Kind = 'longbarrow' | 'beetle' | 'puffcap' | 'boar' | 'vine'
 type Traits = {
   name: string
   // Spare damage from a falling creature that makes this one run away.
@@ -15,6 +15,7 @@ export const kinds: Record<Kind, Traits> = {
   beetle: { name: 'Glow beetle', nerve: 3 },
   puffcap: { name: 'Puffcap', nerve: 5 },
   boar: { name: 'Moss boar', repeats: true },
+  vine: { name: 'Vine snake', nerve: 4, repeats: true },
 }
 // What a stance decides for one round.
 type Numbers = {
@@ -95,6 +96,29 @@ export const stances = {
     hit: 0,
     weak: 'All',
   },
+  // Hits the lanes on either side of it and not its own.
+  lash: {
+    kind: 'vine',
+    name: 'Lash',
+    odds: 1,
+    hit: 5,
+    weak: 'Crush',
+  },
+  // A coil that takes any health holds that hero, and a squeeze follows.
+  coil: {
+    kind: 'vine',
+    name: 'Coil',
+    odds: 1,
+    hit: 4,
+    weak: 'Burn',
+  },
+  squeeze: {
+    kind: 'vine',
+    name: 'Squeeze',
+    odds: 0,
+    hit: 6,
+    weak: 'All',
+  },
 } satisfies Record<string, Stance>
 export type StanceId = keyof typeof stances
 export type Foe = Numbers & {
@@ -115,16 +139,24 @@ export function aimedLane(f: Foe, front: (number | null)[], id: number) {
   const width = front.filter((x) => x === id).length
   return front.indexOf(id) + Math.min(f.aim ?? 0, width - 1)
 }
-// What a creature in front deals to one of its lanes. A charge only runs down
-// the lane it aimed at.
+// What a creature in front deals to one lane. A charge only runs down the lane
+// it aimed at, and a lash only reaches the lanes beside the creature.
 export function hitOn(
   f: Foe,
   front: (number | null)[],
   id: number,
   lane: number,
 ) {
+  const own = front[lane] === id
+  if (f.stance === 'lash')
+    return !own && (front[lane - 1] === id || front[lane + 1] === id)
+      ? f.hit
+      : 0
+  if (!own) return 0
   return f.stance === 'charge' && lane !== aimedLane(f, front, id) ? 0 : f.hit
 }
+// A stance that keeps the hero it hurts from changing lanes.
+export const holds = (f: Foe) => f.stance === 'coil'
 export function pose(f: Foe, id: StanceId): Foe {
   const { hit, weak, tough, burst }: Stance = stances[id]
   const aim = id === 'charge' ? f.aim : undefined

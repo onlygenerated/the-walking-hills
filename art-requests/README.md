@@ -34,11 +34,17 @@ A screen request covers how the game looks and reads: layout, labels, icons, wor
 
 Codex may change screen code and the tests that read the screen. Fight rules, creature behavior and balance stay with Claude Code. If a screen needs a value the code does not have, say so and do not change the rules.
 
+## How creatures are drawn
+
+- A creature faces the player, as if looking at the heroes below it. Draw it side-on only when the pose calls for it: resting, looking away or turning.
+- Every creature gets one pose per stance, plus a sleeping or resting one, as if the heroes had walked up unnoticed.
+- Poses must still be told apart at game size, by outline and height.
+
 ## Spending less
 
 These rules are for art requests. Making images uses far more of Codex's allowance than other work, so make as few and as small as the job allows.
 
-1. **Draft first.** Make one small, low-quality sheet with 3 or 4 looks side by side, labelled A, B, C and D. It is one image, never a separate image per look. Save it as `art-requests/drafts/NNN-short-name.png`, set `Status: draft`, commit and push to `codex`, and show it to Phil.
+1. **Draft first.** Unless the request says otherwise, make one small, low-quality sheet with 3 or 4 looks side by side, labelled A, B, C and D. It is one image, never a separate image per look. Save it as `art-requests/drafts/NNN-short-name.png`, set `Status: draft`, commit and push to `codex`, and show it to Phil.
 2. **Phil picks.** Stop after the draft. Do not start the final until Phil names a look. When Phil does, change the status to `picked` and the letter.
 3. **One final.** Make a single full-size image from the chosen look. You get one fix round. If it still misses something under "Done when", show Phil and ask before making another image, and leave the status at `picked`.
 4. **Group small things.** Put all the creatures for one fight on one sheet, in one request, the way the five heroes share `expedition.png`.

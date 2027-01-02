@@ -9,6 +9,7 @@ export const say = {
   undone: 'Last change undone',
   reset: 'Opening plan restored',
   pickHero: 'Choose a highlighted hero.',
+  vineIntro: 'One of the vines lets go of its branch, and it has eyes.',
   emptyPlace: 'Empty · drag a hero here to move.',
   hidden: 'Hidden · swap places or use a support action.',
   emptyLane: 'Nothing in front · swap, support or strike two lanes.',
@@ -58,7 +59,11 @@ export function laneNote(b: Battle, lane: number) {
   const h = b.plan.order[lane],
     id = b.front![lane]
   return id === null
-    ? 'Cleared lane · ' + heroes[h] + ' takes no hit here.'
+    ? 'Cleared lane · ' +
+        heroes[h] +
+        (b.parts[lane].hit
+          ? ' is still hit from beside.'
+          : ' takes no hit here.')
     : id
 }
 // Tapping one of the giant's places.
@@ -127,7 +132,9 @@ export function planHint({
       skirmish
         ? p.left
           ? 'The creatures strike back'
-          : (b.foes!.some((f) => f.kind === 'boar') ? 'All' : 'Hollow') +
+          : (b.foes!.some((f) => f.kind === 'boar' || f.kind === 'vine')
+            ? 'All'
+            : 'Hollow') +
             ' cleared · all hits canceled'
         : p.left
           ? 'Longbarrow strikes back'

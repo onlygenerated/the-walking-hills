@@ -105,7 +105,9 @@ it('never repeats a stance and shows every one of them', () => {
       foes = next
     }
   }
-  const theirs = Object.values(stances).filter((s) => s.kind !== 'boar')
+  const theirs = Object.values(stances).filter(
+    (s) => s.kind === 'beetle' || s.kind === 'puffcap',
+  )
   expect(seen.size).toBe(theirs.length)
   expect(kinds.beetle.nerve).toBe(3)
 })

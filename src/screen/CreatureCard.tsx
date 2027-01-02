@@ -38,7 +38,13 @@ export function CreatureCard({
             ? 'Lane ' + (target + 1)
             : foe.stance === 'swing'
               ? 'Each lane'
-              : 'Hit'}
+              : foe.stance === 'lash'
+                ? 'Beside it'
+                : foe.stance === 'coil'
+                  ? 'Hit + hold'
+                  : foe.stance === 'squeeze'
+                    ? 'Held hero'
+                    : 'Hit'}
         </small>
         <b>
           <Mark name="hit" />

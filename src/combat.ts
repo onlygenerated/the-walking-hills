@@ -10,6 +10,7 @@ import {
 import {
   aimedLane,
   hitOn,
+  holds,
   kinds,
   type Foe,
   type StanceId,
@@ -130,10 +131,16 @@ function scare(before: Field, after: Field, struck: number[]) {
   return { foes, scares }
 }
 export function lanes(f: Field): Part[] {
+  const up = [...standing(f)]
   return f.front.map((id, lane) => {
-    if (id === null) return { hit: 0, empty: true }
+    // A lash reaches past its own lane, even into a cleared one.
+    const hit = up.reduce(
+      (n, x) => n + hitOn(f.foes[x], f.front, x, lane),
+      0,
+    )
+    if (id === null) return { hit, empty: true }
     const { weak, tough } = f.foes[id]
-    return { weak, tough, hit: hitOn(f.foes[id], f.front, id, lane) }
+    return { weak, tough, hit, ...(holds(f.foes[id]) && { stun: true }) }
   })
 }
 // Fill open lanes from the left with the first waiting creature that fits.
@@ -321,25 +328,37 @@ export function preview(b: Battle) {
   const total = damage.reduce((x, y) => x + y, 0),
     left = after.foes.reduce((n, f) => n + f.hp, 0)
   // Survivors hit back. A burst replaces the hit of a creature that falls.
-  // One that runs away does neither.
+  // One that runs away does neither. A lane adds up everything that reaches it.
+  const attackers = [...standing(before)]
   const hits = b.parts.map((part, lane) => {
-    const id = before.front[lane]
-    if (!left || id === null) return 0
+    if (!left) return 0
     if (!b.foes) return part.hit
-    const { hp, fled, burst = 0 } = foes[id]
-    return hp ? hitOn(foes[id], before.front, id, lane) : fled ? 0 : burst
+    return attackers.reduce((sum, id) => {
+      const { hp, fled, burst = 0 } = foes[id]
+      if (hp) return sum + hitOn(foes[id], before.front, id, lane)
+      return sum + (!fled && before.front[lane] === id ? burst : 0)
+    }, 0)
   })
   const mended = b.hp.map((v, i) => (v ? Math.min(hpMax[i], v + heals[i]) : 0))
   const hp = mended.map((v, i) => {
     loss[i] = v ? Math.max(0, hits[pos[i]] - shield[i]) : 0
     return Math.max(0, v - loss[i])
   })
-  const locked = hp.map((v, i) => !!(v && loss[i] && b.parts[pos[i]].stun))
-  // A fully blocked charge leaves the boar dazed next round.
+  // A creature that falls or runs holds no one.
+  const locked = hp.map(
+    (v, i) =>
+      !!(v && loss[i] && b.parts[pos[i]].stun) &&
+      (!b.foes || !!foes[before.front[pos[i]]!].hp),
+  )
+  // A fully blocked charge leaves the boar dazed next round, and a coil that
+  // holds someone is followed by a squeeze.
   const settled: Partial<Record<number, StanceId>> = {}
   standing(before).forEach((id) => {
     const foe = before.foes[id]
-    if (!foes[id].hp || foe.stance !== 'charge') return
+    if (!foes[id].hp) return
+    if (holds(foe) && locked[order[before.front.indexOf(id)]])
+      settled[id] = 'squeeze'
+    if (foe.stance !== 'charge') return
     const hero = order[aimedLane(foe, before.front, id)]
     if (shield[hero] >= foe.hit) settled[id] = 'dazed'
   })

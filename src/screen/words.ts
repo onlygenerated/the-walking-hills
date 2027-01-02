@@ -35,18 +35,22 @@ export function partText(p: Part) {
 }
 // The bottom line of a lane card in a skirmish.
 export function laneThreat(b: Battle, p: Forecast, lane: number) {
-  const id = b.front![lane]
-  if (id === null) return 'No hit'
-  if (!p.left) return 'Canceled'
-  const { hp, fled, burst } = p.foes[id],
+  const id = b.front![lane],
     hit = p.hits[lane]
-  if (fled) return 'No hit'
-  if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
+  // A lash can reach a lane with no creature left in it.
+  if (id === null) return hit ? 'Hits ' + hit : 'No hit'
+  if (!p.left) return 'Canceled'
+  const { hp, fled, burst } = p.foes[id]
+  if (fled) return hit ? 'Hits ' + hit : 'No hit'
+  if (!hp) return hit ? (burst ? 'Bursts ' : 'Hits ') + hit : 'Falls'
   if (
     p.settled[id] === 'dazed' &&
     lane === aimedLane(b.foes![id], b.front!, id)
   )
     return 'Blocked · dazed'
+  const hero = b.plan.order[lane]
+  if (b.foes![id].stance === 'coil' && hit)
+    return 'Hits ' + hit + (p.locked[hero] ? ' · holds' : ' · no hold')
   return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
 }
 // The same line for one of the giant's places.
@@ -67,18 +71,21 @@ export function placeThreat(b: Battle, p: Forecast, lane: number) {
 export const hitText = (f: Foe) => (f.hit ? 'hits ' + f.hit : 'no hit')
 export const stanceName = (f: Foe) =>
   f.stance ? stances[f.stance].name : kinds[f.kind].name
-// What a boar's stance leads to, in place of a nerve it does not have.
-const boarText: Partial<Record<StanceId, string>> = {
+// Stances that need more than their hit to be understood.
+const stanceText: Partial<Record<StanceId, string>> = {
   swing: 'hits 2 in both lanes',
   charge: 'hits 7 in one lane · block all 7 to daze',
   dazed: 'no hit',
+  lash: 'hits 5 in the lanes beside it',
+  coil: 'hits 4 · holds if it gets through',
+  squeeze: 'hits 6 on the held hero',
 }
 export function foeText(f: Foe) {
   const { name, nerve } = kinds[f.kind]
   return [
     name + (f.stance ? ', ' + stanceName(f).toLowerCase() : ''),
     weakText(f),
-    f.kind === 'boar' ? boarText[f.stance!] : hitText(f),
+    stanceText[f.stance!] ?? hitText(f),
     f.burst ? 'bursts ' + f.burst + ' if it falls' : '',
     nerve ? 'runs at ' + nerve + ' spare damage' : '',
   ]

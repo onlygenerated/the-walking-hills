@@ -156,7 +156,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             {phase === 2 && p.struck[id] > 0 && (
               <em className="struck">−{p.struck[id]}</em>
             )}
-            {phase === 3 && !left && !flees && p.hits[lanes[0]] > 0 && (
+            {phase === 3 && !left && !flees && !!foe.burst && (
               <em className="struck spores">Spores</em>
             )}
             <Nerve test={test} />
