@@ -1,9 +1,35 @@
 import {
+  acting,
+  arrange,
+  canMove,
+  fallen,
+  fits,
+  heroGear,
+  itemOf,
+  kitOf,
+  maxOf,
+  movedLane,
+  nameOf,
+  nerveOf,
+  options,
+  partyGear,
+  pieceErrors,
+  softened,
+  spentOn,
+  unspent,
+  up,
+  usesWith,
+  type Gear,
+  type Hero,
+  type Spend,
+  type Use,
+} from './gear.ts'
+import type { Tuned } from './items.ts'
+import {
   heroes,
   hpMax,
   places,
   isAttack,
-  kitFor,
   type Face,
   type Weapon,
 } from './faces.ts'
@@ -31,7 +57,13 @@ export type Part = {
 export type Posture = 'Charge' | 'Sweep' | 'Curl' | 'Stumble'
 export type Roll = { posture: Posture; parts: Part[] }
 export type Choice = { slot: number; target?: number; side?: number }
-export type Plan = { order: number[]; choices: (Choice | null)[] }
+export type Plan = {
+  order: number[]
+  choices: (Choice | null)[]
+  // Resources spent on a hero's action, and boss pieces used this round.
+  spends?: Spend[]
+  uses?: Use[]
+}
 // A skirmish lists its creatures by id. front[lane] holds the id facing that
 // lane, or null once cleared. A creature in several lanes repeats its id.
 export type Field = { foes: Foe[]; front: (number | null)[]; queue: number[] }
@@ -53,9 +85,15 @@ export type Battle = Roll &
     plan: Plan
     start: Plan
     history: Plan[]
+    // Only a full run sets these. Without them every rule is as it was.
+    gear?: Gear
+    roster?: Hero[]
+    maxHp?: number[]
+    // The battle arrange() in gear.ts started from. Never saved.
+    arranged?: Battle
   }
-export function fresh(order = [0, 1, 2, 3, 4]): Plan {
-  return { order, choices: heroes.map(() => null) }
+export function fresh(order = [0, 1, 2, 3, 4], size = heroes.length): Plan {
+  return { order, choices: Array.from({ length: size }, () => null) }
 }
 export function setup(roll: Roll, max: number, taken: number[] = []): Battle {
   const plan = fresh()
@@ -111,7 +149,13 @@ export type Scare = { id: number; spare: number; nerve: number; runs: boolean }
 // Each creature that falls tests one other, left lane first: the next one
 // waiting, or the weakest in front when nobody waits. Enough spare damage
 // makes it run for certain. A creature with no nerve is passed over.
-function scare(before: Field, after: Field, struck: number[]) {
+function scare(
+  b: Battle,
+  before: Field,
+  after: Field,
+  struck: number[],
+  spareTimes: number[],
+) {
   const foes = [...after.foes],
     scares: Scare[] = []
   for (const id of standing(before)) {
@@ -122,8 +166,8 @@ function scare(before: Field, after: Field, struck: number[]) {
       after.queue.find((n) => foes[n].hp && shy(n)) ??
       [...standing(now)].filter(shy).sort((a, c) => foes[a].hp - foes[c].hp)[0]
     if (next === undefined) break
-    const spare = struck[id] - before.foes[id].hp,
-      nerve = kinds[foes[next].kind].nerve!,
+    const spare = up((struck[id] - before.foes[id].hp) * spareTimes[id]),
+      nerve = nerveOf(b, foes[next].kind)!,
       runs = spare >= nerve
     scares.push({ id: next, spare, nerve, runs })
     if (runs) foes[next] = { ...foes[next], hp: 0, fled: true }
@@ -223,25 +267,32 @@ export function reset(b: Battle) {
   return b.plan === b.start ? b : edit(b, b.start)
 }
 export function swap(b: Battle, a: number, c: number) {
-  if (a === c || b.locked[a] || b.locked[c] || !b.hp[a]) return b
+  if (a === c || !canMove(b, a) || !canMove(b, c) || !b.hp[a]) return b
   if (!b.plan.order.includes(c)) return b
   const order = b.plan.order.map((i) => (i === a ? c : i === c ? a : i))
   return edit(b, { ...b.plan, order })
 }
 export function choose(b: Battle, i: number, choice: Choice | null) {
   if (!b.hp[i] || (choice && b.wait[i][choice.slot] !== 0)) return b
-  return edit(b, {
+  if (choice && b.gear?.bound[i]) return b
+  const plan: Plan = {
     ...b.plan,
     choices: b.plan.choices.map((x, h) => (h === i ? choice : x)),
-  })
+  }
+  if (b.gear && plan.spends) {
+    // Resources that do not suit the new action go back in the bag.
+    const face = choice ? kitOf(b)[i][choice.slot] : undefined
+    plan.spends = plan.spends.filter((s) => s.hero !== i || fits(s.id, face))
+  }
+  return edit(b, plan)
 }
-export function multiplier(p: Part, e: string) {
+export function multiplier(p: Part, e: string, claw = 2) {
   if (p.hidden || p.empty || p.resist === e) return 0
-  if (p.weak === e || p.weak === 'All') return 2
+  if (p.weak === e || p.weak === 'All') return claw
   return p.tough && p.tough !== e ? 0.5 : 1
 }
 export function targets(f: Face, who: number, b: Battle, position: number) {
-  return heroes
+  return b.hp
     .map((_, i) => i)
     .filter((i) => {
       if (!b.hp[i]) return false
@@ -283,23 +334,69 @@ export function sides(parts: Part[], at: number, face: Face) {
 export function attack(...args: Parameters<typeof strikes>) {
   return strikes(...args).reduce((x, y) => x + y, 0)
 }
-export function preview(b: Battle) {
-  const kit = kitFor(b.taken),
+// One action happening this round. A hero has one, and Tendril adds another.
+export type Act = {
+  hero: number
+  choice: Choice
+  face: Face
+  spent: Tuned[]
+  error: string
+  // Lanes the strike reaches, and its damage to each of them.
+  lanes: number[]
+  hits: number[]
+  // Whether it hit a weak spot.
+  weak: boolean
+}
+const sum = (items: Tuned[], amount: keyof Tuned['n']) =>
+  items.reduce((n, x) => n + (x.n[amount] ?? 0), 0)
+const product = (items: Tuned[], amount: keyof Tuned['n']) =>
+  items.reduce((n, x) => n * (x.n[amount] ?? 1), 1)
+const does = (items: Tuned[], trait: NonNullable<Tuned['does']>[number]) =>
+  items.some((x) => x.does?.includes(trait))
+
+export function preview(raw: Battle) {
+  const b = arrange(raw),
+    g = b.gear,
+    wide = partyGear(b)
+  const kit = kitOf(b),
     { choices, order } = b.plan
-  const pos = heroes.map((_, i) => order.indexOf(i))
+  const each = b.hp.map((_, i) => i)
+  const pos = each.map((i) => order.indexOf(i))
   const faces = choices.map((c, i) => (c ? kit[i][c.slot] : undefined))
-  const zero = () => heroes.map(() => 0)
+  const zero = () => each.map(() => 0)
   const heals = zero(),
     shield = zero(),
     boost = zero(),
     damage = zero(),
-    loss = zero()
-  const errors = heroes.map((_, i) => {
-    if (!b.hp[i]) return ''
-    const c = choices[i],
-      f = faces[i]
-    if (!c || !f) return 'Choose an action'
+    loss = zero(),
+    cost = zero(),
+    // Shield a hero holds from an action that lets the rest carry over.
+    carries = zero()
+  // Boss pieces, by what they play out as.
+  const uses = g ? (b.plan.uses ?? []) : [],
+    played = uses.map((use) => ({ use, item: acting(g!, use)! }))
+  const useErrors = g ? pieceErrors(b) : []
+  const gearError = useErrors.find(Boolean) ?? ''
+  const act = (hero: number, choice: Choice, main: boolean): Act => ({
+    hero,
+    choice,
+    face: kit[hero][choice.slot],
+    spent: g && main ? spentOn(b, hero).map((s) => itemOf(g, s.id)) : [],
+    error: '',
+    lanes: [],
+    hits: [],
+    weak: false,
+  })
+  const acts = choices.flatMap((c, i) => (c && b.hp[i] ? [act(i, c, true)] : []))
+  for (const { use, item } of played)
+    if (item?.target === 'action' && use.choice && b.hp[use.at!])
+      acts.push(act(use.at!, use.choice, false))
+
+  function plan(a: Act) {
+    const { hero: i, choice: c, face: f, spent } = a
     if (b.wait[i][c.slot]) return 'Still resting'
+    const shieldOf = (id: number, n: number) => (shield[id] += n)
+    const times = f.repeat ?? 1
     if (isAttack(f)) {
       if (b.parts[pos[i]].hidden) return places[pos[i]] + ' is hidden'
       if (f.aim === 'side') {
@@ -308,7 +405,7 @@ export function preview(b: Battle) {
         if (b.parts[pos[i] + c.side!].hidden) return 'Second place hidden'
       }
       if (!reaches(b.parts, pos[i], f, c.side)) return 'Nothing to hit here'
-      shield[i] += f.guard ?? 0
+      shieldOf(i, (f.guard ?? 0) * times)
       return ''
     }
     const target = c.target
@@ -316,29 +413,179 @@ export function preview(b: Battle) {
     if (!['self', 'all'].includes(f.aim)) {
       if (target == null || !targets(f, i, b, pos[i]).includes(target))
         return 'Choose a valid ally'
-      if (f.effect === 'Boost' && faces[target] && !isAttack(faces[target]))
-        return heroes[target] + ' needs a strike'
+      if (f.effect === 'Boost') {
+        const theirs = acts.filter((x) => x.hero === target)
+        if (theirs.length && !theirs.some((x) => isAttack(x.face)))
+          return nameOf(b, target) + ' needs a strike'
+      }
       if (f.aim === 'pair') ids.push(target)
       else ids[0] = target
     }
-    const pool =
-      f.effect === 'Heal' ? heals : f.effect === 'Boost' ? boost : shield
-    ids.forEach((h) => (pool[h] += f.power))
+    if (f.effect === 'Heal') ids.forEach((h) => (heals[h] += f.power * times))
+    else if (f.effect === 'Boost')
+      ids.forEach((h) => (boost[h] += (f.power + sum(spent, 'boost')) * times))
+    else {
+      ids.forEach((h) => {
+        shieldOf(h, (f.power + sum(spent, 'shield')) * times)
+        carries[h] = Math.max(carries[h], sum(spent, 'carry'))
+      })
+      const beside = g ? heroGear(b, i, 'neighbors') * times : 0
+      if (beside)
+        for (const h of [order[pos[i] - 1], order[pos[i] + 1]])
+          if (h !== undefined && b.hp[h]) shieldOf(h, beside)
+    }
     return ''
+  }
+  acts.forEach((a) => (a.error = plan(a)))
+  const errors = each.map((i) => {
+    if (!b.hp[i]) return ''
+    const mine = acts.filter((a) => a.hero === i)
+    if (!choices[i]) {
+      // Tight coil, or a made-up hero with nothing to do here, sits it out.
+      const idle = (g || b.roster) && !options(b, i, kit).length
+      return idle ? '' : 'Choose an action'
+    }
+    if (!g) return mine[0].error
+    if (g.bound[i]) return nameOf(b, i) + ' cannot act'
+    if (b.locked[i] && movedLane(b, i) && !canMove(b, i))
+      return nameOf(b, i) + ' is held in place'
+    const wrong = spentOn(b, i).find((s) => !fits(s.id, faces[i]))
+    if (wrong) return itemOf(g, wrong.id).name + ' does not fit this action'
+    return mine.find((a) => a.error)?.error ?? ''
   })
+
+  // What the whole party gets before anyone strikes.
+  let partyPower = wide.power,
+    partyTimes = wide.times * (fallen(b) ? wide.fallen : 1),
+    shieldTimes = 1,
+    foesHeal = 0
+  const heroTimes = each.map(() => 1),
+    drains = zero(),
+    takes = each.map(() => 1)
+  if (g) {
+    each.forEach((i) => {
+      if (!b.hp[i]) return
+      shield[i] += g.carry[i]
+      cost[i] += wide.cost
+    })
+    for (const { use, item } of played) {
+      const { n } = item ?? { n: {} }
+      partyPower += n.power ?? 0
+      shieldTimes *= n.shields ?? 1
+      foesHeal += n.foesHeal ?? 0
+      if (item?.target === 'none' && n.shield)
+        each.forEach((i) => b.hp[i] && (shield[i] += n.shield!))
+      if (item?.target === 'hero') {
+        drains[use.at!] += n.drain ?? 0
+        takes[use.at!] *= n.takes ?? 1
+      }
+      if (item?.target === 'heroes') {
+        cost[use.at!] += n.cost ?? 0
+        heroTimes[use.to!] *= n.times ?? 1
+      }
+    }
+    for (const a of acts) cost[a.hero] += sum(a.spent, 'cost')
+    each.forEach((i) => {
+      cost[i] = up(cost[i])
+      shield[i] = up(shield[i] * shieldTimes)
+    })
+  }
+
   const before = field(b),
-    struck = before.foes.map(() => 0)
-  faces.forEach((f, i) => {
-    if (!f || !isAttack(f) || errors[i] || !b.hp[i]) return
-    strikes(b.parts, pos[i], f, boost[i], choices[i]?.side).forEach(
-      (n, lane) => {
+    struck = before.foes.map(() => 0),
+    struckBy = (a: Act, id: number) =>
+      a.hits.some((n, lane) => n > 0 && before.front[lane] === id)
+  let pieceDamage = 0
+  for (const [i, { use, item }] of played.entries()) {
+    if (!item?.n.lane || useErrors[i]) continue
+    const n = up(multiplier(b.parts[use.at!], item.as ?? '') * item.n.lane)
+    const id = before.front[use.at!]
+    if (id === null) continue
+    struck[id] += n
+    pieceDamage += n
+  }
+  // Strikes land left lane to right. That only matters to Bone, which helps
+  // every strike after it, and to a hero's first strike.
+  let after = 0
+  const used = each.map(() => false)
+  for (const h of order)
+    for (const a of acts) {
+      const { face: f, spent } = a
+      if (a.hero !== h || !isAttack(f) || errors[h]) continue
+      const at = pos[h],
+        side = f.aim === 'side' ? a.choice.side : undefined
+      const kinds = [f.effect, ...spent.flatMap((x) => x.as ?? [])]
+      const on = (lane: number) =>
+        Math.max(...kinds.map((e) => multiplier(b.parts[lane], e, f.claw)))
+      a.hits = b.parts.map(() => 0)
+      a.lanes = side ? [at, at + side] : [at]
+      const power =
+        f.power +
+        boost[h] * (f.pearl ?? 1) +
+        partyPower +
+        sum(spent, 'power') +
+        (g && !movedLane(b, h) ? heroGear(b, h, 'stayed') : 0)
+      const times = partyTimes * heroTimes[h] * product(spent, 'times')
+      for (let k = 0; k < (f.repeat ?? 1); k++) {
+        const first = !used[h]
+        const full = Math.max(0, power + after + (first && g ? g.store[h] : 0))
+        const opening =
+          first && g && !g.struck[h] ? heroGear(b, h, 'first') || 1 : 1
+        const deal = (lane: number, share = 1) =>
+          up(on(lane) * full * times * opening * share)
+        const direct = side ? [at, at + side] : [at]
+        for (const lane of direct) a.hits[lane] += deal(lane)
+        // Each Sinew takes one more lane, where it hurts most.
+        const reached = [...direct]
+        for (const x of spent) {
+          if (!x.n.beside) continue
+          const open = reached
+            .flatMap((l) => [l - 1, l + 1])
+            .filter((l) => !reached.includes(l) && b.parts[l] && on(l))
+            .sort((l, r) => on(r) - on(l) || l - r)
+          if (!open.length) continue
+          a.hits[open[0]] += deal(open[0], x.n.beside)
+          reached.push(open[0])
+        }
+        a.lanes = reached
+        used[h] = true
+        after += sum(spent, 'after')
+      }
+      a.weak = a.lanes.some((lane) => a.hits[lane] > 0 && on(lane) > 1)
+      a.hits.forEach((n, lane) => {
         const id = before.front[lane]
         if (id === null) return
-        damage[i] += n
+        damage[h] += n
         struck[id] += n
-      },
-    )
-  })
+      })
+    }
+  if (g) {
+    // Spare damage from every strike with a Spore sac, all at once.
+    const direct = [...struck]
+    for (const a of acts) {
+      const share = sum(a.spent, 'splash')
+      if (!share || !a.hits.length) continue
+      for (const id of standing(before)) {
+        const spare = direct[id] - before.foes[id].hp
+        if (spare <= 0 || !struckBy(a, id)) continue
+        const own = a.hits.reduce(
+          (n, x, lane) => n + (before.front[lane] === id ? x : 0),
+          0,
+        )
+        const beside = new Set(
+          before.front.flatMap((x, lane) =>
+            x === id ? [before.front[lane - 1], before.front[lane + 1]] : [],
+          ),
+        )
+        for (const next of beside) {
+          if (next === null || next === undefined || next === id) continue
+          const n = up(Math.min(spare, own) * share)
+          struck[next] += n
+          damage[a.hero] += n
+        }
+      }
+    }
+  }
   const hurt: Field = {
     ...before,
     foes: before.foes.map((f, id) => ({
@@ -346,39 +593,99 @@ export function preview(b: Battle) {
       hp: Math.max(0, f.hp - struck[id]),
     })),
   }
-  const scared = scare(before, hurt, struck),
+  const spareTimes = before.foes.map((_, id) =>
+    acts.reduce(
+      (n, a) => (a.spent.length && struckBy(a, id) ? n * product(a.spent, 'scare') : n),
+      1,
+    ),
+  )
+  const scared = scare(b, before, hurt, struck, spareTimes),
     { scares } = scared
-  const { foes, fed } = feed(before, { ...hurt, foes: scared.foes })
-  const after = { ...hurt, foes }
-  const total = damage.reduce((x, y) => x + y, 0),
-    left = after.foes.reduce((n, f) => n + f.hp, 0)
+  const fedFoes = feed(before, { ...hurt, foes: scared.foes }),
+    { fed } = fedFoes
+  const foes = foesHeal
+    ? fedFoes.foes.map((f) =>
+        f.hp ? { ...f, hp: Math.min(f.max, f.hp + up(foesHeal)) } : f,
+      )
+    : fedFoes.foes
+  const total = damage.reduce((x, y) => x + y, 0) + pieceDamage,
+    // A party that clears the field cancels every hit.
+    canceled = !foes.some((f) => f.hp)
   // Survivors hit back. A burst replaces the hit of a creature that falls.
   // One that runs away does neither.
   const hits = b.parts.map((part, lane) => {
     const id = before.front[lane]
-    if (!left || id === null) return 0
+    if (canceled || id === null) return 0
     if (!b.foes) return part.hit
     const { hp, fled, burst = 0 } = foes[id]
-    return hp ? hitOn(foes[id], before.front, id, lane) : fled ? 0 : burst
+    const hit = hp ? hitOn(foes[id], before.front, id, lane) : fled ? 0 : burst
+    return hit && g ? softened(b, lane, hit) : hit
   })
-  const mended = b.hp.map((v, i) => (v ? Math.min(hpMax[i], v + heals[i]) : 0))
+  if (g) {
+    for (const a of acts) {
+      if (!a.hits.length) continue
+      heals[a.hero] += up(damage[a.hero] * sum(a.spent, 'drain'))
+      if ([...standing(before)].some((id) => struckBy(a, id) && !hurt.foes[id].hp))
+        heals[a.hero] += sum(a.spent, 'mend')
+    }
+    each.forEach((i) => {
+      heals[i] = up((heals[i] + damage[i] * drains[i]) * wide.heals)
+      if (pos[i] >= 0) hits[pos[i]] = up(hits[pos[i]] * takes[i])
+    })
+  }
+  // An item never takes a hero's last health.
+  const mended = b.hp.map((v, i) =>
+    v
+      ? Math.min(
+          maxOf(b, i),
+          (cost[i] ? Math.max(1, v - cost[i]) : v) + heals[i],
+        )
+      : 0,
+  )
   const hp = mended.map((v, i) => {
     loss[i] = v ? Math.max(0, hits[pos[i]] - shield[i]) : 0
     return Math.max(0, v - loss[i])
   })
+  // Pieces that hurt a creature at the end of the round.
+  const late = before.foes.map(() => 0)
+  let final = foes
+  if (g && !canceled) {
+    for (const { use, item } of played) {
+      const id = before.front[item?.target === 'hero' ? pos[use.at!] : use.at!]
+      if (id === null || id === undefined) continue
+      if (item?.n.reflect) late[id] += up(loss[use.at!] * item.n.reflect)
+      if (item?.n.bleed) late[id] += item.n.bleed
+    }
+    for (const { id, n } of g.bleeds) late[id] += n
+    if (late.some(Boolean)) {
+      final = foes.map((f, id) =>
+        f.hp && late[id] ? { ...f, hp: Math.max(0, f.hp - up(late[id])) } : f,
+      )
+      if (final.some((f, id) => !f.hp && foes[id].hp && kinds[f.kind].heart))
+        final = final.map((f) => (f.hp ? { ...f, hp: 0, withered: true } : f))
+    }
+  }
+  const left = final.reduce((n, f) => n + f.hp, 0)
   // A creature that falls or runs holds no one.
   const locked = hp.map(
     (v, i) =>
       !!(v && loss[i] && b.parts[pos[i]].stun) &&
-      (!b.foes || !!foes[before.front[pos[i]]!].hp),
+      (!b.foes || !!final[before.front[pos[i]]!].hp),
   )
-  const next = b.foes ? settle(after, order, hp) : null
+  const next = b.foes ? settle({ ...hurt, foes: final }, order, hp) : null
   // A fully blocked charge leaves the boar dazed next round, and a coil that
   // holds someone is followed by a squeeze.
   const settled: Partial<Record<number, StanceId>> = {}
+  // Creatures that keep their stance, and what the giant's places do next
+  // round whatever it rolls.
+  const keeps: number[] = []
+  const places_: Partial<Record<number, 'asleep' | 'dazed' | 'keep'>> = {}
+  const stopped = (lane: number) =>
+    hits[lane] > 0 && shield[order[lane]] >= hits[lane]
+  const skull = !!g && does(played.flatMap((x) => x.item ?? []), 'daze')
   standing(before).forEach((id) => {
     const foe = before.foes[id]
-    if (!foes[id].hp) return
+    if (!final[id].hp || !b.foes) return
     const held = order.find((h, lane) => before.front[lane] === id && locked[h])
     if (next && holds(foe) && held !== undefined) {
       settled[id] = 'squeeze'
@@ -388,24 +695,67 @@ export function preview(b: Battle) {
         n === id ? { ...f, aim } : f,
       )
     }
+    if (skull) {
+      const hitting = before.front.flatMap((x, lane) =>
+        x === id && hits[lane] ? [lane] : [],
+      )
+      if (hitting.length && hitting.every(stopped)) settled[id] = 'dazed'
+    }
     if (foe.stance !== 'charge') return
-    const hero = order[aimedLane(foe, before.front, id)]
-    if (shield[hero] >= foe.hit) settled[id] = 'dazed'
+    const lane = aimedLane(foe, before.front, id)
+    if (g ? stopped(lane) : shield[order[lane]] >= foe.hit) settled[id] = 'dazed'
   })
+  if (g) {
+    if (skull && !b.foes)
+      b.parts.forEach((_, lane) => {
+        if (stopped(lane)) places_[lane] = 'dazed'
+      })
+    const set = (lane: number, to: 'asleep' | 'keep') => {
+      const id = before.front[lane]
+      if (id === null || !final[id].hp) return
+      if (!b.foes) {
+        if (to === 'asleep' || !places_[lane]) places_[lane] = to
+      } else if (to === 'asleep') settled[id] = 'asleep'
+      else if (settled[id] !== 'dazed' && settled[id] !== 'asleep') {
+        delete settled[id]
+        if (!keeps.includes(id)) keeps.push(id)
+      }
+    }
+    for (const a of acts)
+      for (const lane of a.lanes) {
+        if (does(a.spent, 'keep')) set(lane, 'keep')
+        if (does(a.spent, 'sleep')) set(lane, 'asleep')
+      }
+    for (const { use, item } of played)
+      if (item?.target === 'creature') {
+        if (does([item], 'keep')) set(use.at!, 'keep')
+        if (does([item], 'sleep')) set(use.at!, 'asleep')
+      }
+  }
   return {
     faces,
     pos,
     errors,
-    valid: errors.every((x) => !x),
+    useErrors,
+    gearError,
+    valid: errors.every((x) => !x) && !gearError,
+    // Heroes still without an action.
+    todo: errors.filter((x, i) => x && !choices[i]).length,
+    acts,
     hp,
     mended,
     heals,
     shield,
+    carries,
     boost,
     damage,
+    // Health an item takes from each hero as the round starts.
+    cost,
     loss,
     total,
     left,
+    // The party cleared the field before anything could hit back.
+    canceled,
     // Health actually removed by attacks, without the spare damage or the
     // health of creatures that ran.
     dealt: hurt.foes.reduce((n, f, id) => n + before.foes[id].hp - f.hp, 0),
@@ -413,8 +763,12 @@ export function preview(b: Battle) {
     // Who feeds the heart this round and how much. foes already counts it.
     fed,
     settled,
+    keeps,
+    places: places_,
     struck,
-    foes,
+    // Health lost at the very end of the round, after the creatures hit.
+    late,
+    foes: final,
     hits,
     next,
     locked,
@@ -427,15 +781,21 @@ export function nerveTest(p: Forecast, id: number) {
     .filter((s) => s.id === id)
     .sort((a, b) => b.spare - a.spare)[0]
 }
-export function resolve(b: Battle) {
+export function resolve(b: Battle): Battle {
   const p = preview(b)
   if (!p.valid) throw new Error('Incomplete plan')
+  const rest = new Map<string, number>()
+  for (const { hero, choice, face, spent, weak } of p.acts) {
+    const eased = spent.filter((x) => x.n.restOnWeak !== undefined)
+    let n = face.rest + up(sum(spent, 'rest'))
+    if (weak && eased.length)
+      n = Math.min(n, ...eased.map((x) => up(x.n.restOnWeak!)))
+    rest.set(hero + ':' + choice.slot, face.tireless ? 0 : n)
+  }
   const wait = b.wait.map((row, i) =>
-    row.map((n, slot) =>
-      b.plan.choices[i]?.slot === slot ? p.faces[i]!.rest : Math.max(0, n - 1),
-    ),
+    row.map((n, slot) => rest.get(i + ':' + slot) ?? Math.max(0, n - 1)),
   )
-  const plan = fresh(p.next?.order ?? b.plan.order)
+  const plan = fresh(p.next?.order ?? b.plan.order, b.hp.length)
   return {
     ...b,
     ...p.next?.field,
@@ -447,5 +807,71 @@ export function resolve(b: Battle) {
     start: plan,
     history: [],
     wait,
+    ...(b.gear && { gear: spentGear(b, p) }),
+  }
+}
+// The party's gear after a round.
+function spentGear(b: Battle, p: Forecast): Gear {
+  const g = b.gear!,
+    { uses = [], order } = b.plan
+  const s = arrange(b)
+  const wide = partyGear(b)
+  const readied = usesWith(b, 'ready').length > 0
+  const struckNow = b.hp.map((_, h) =>
+    p.acts.some((a) => a.hero === h && a.hits.length),
+  )
+  const spare = b.hp.map((_, h) =>
+    p.hp[h] ? Math.max(0, p.shield[h] - p.hits[p.pos[h]]) : 0,
+  )
+  const grown = { ...g.grown }
+  for (const { hero, choice } of p.acts) {
+    const at = hero + ':' + choice.slot
+    grown[at] = (grown[at] ?? 0) + 1
+  }
+  const played = uses.map((use) => ({ use, item: acting(g, use)! }))
+  const bleeds = [...g.bleeds],
+    bound = g.bound.map((n) => Math.max(0, n - 1)),
+    glow = new Set<number>()
+  for (const { use, item } of played) {
+    if (item.n.bleed)
+      bleeds.push({ id: s.front?.[use.at!] ?? 0, n: item.n.bleed })
+    if (item.n.bind) bound[order[use.at!]] = up(item.n.bind)
+  }
+  for (const a of p.acts)
+    if (does(a.spent, 'glimpse'))
+      for (const lane of a.lanes) {
+        const at = s.front ? s.front[lane] : lane
+        if (at !== null) glow.add(at)
+      }
+  const used = uses.filter((u) => !does([itemOf(g, u.id)], 'echo')).at(-1)
+  return {
+    ...g,
+    bag: usesWith(b, 'saved').length ? g.bag : unspent(b),
+    pieces: g.pieces.map(({ id, wait }) => ({
+      id,
+      wait: uses.some((u) => u.id === id)
+        ? up(itemOf(g, id).recharge!)
+        : readied
+          ? 0
+          : Math.max(0, wait - 1),
+    })),
+    last: used ? used.id : g.last,
+    carry: spare.map((n, h) => up(n * Math.max(p.carries[h], wide.carry))),
+    store: spare.map(
+      (n, h) =>
+        (struckNow[h] ? 0 : g.store[h]) +
+        up(
+          n *
+            sum(
+              p.acts.flatMap((a) => (a.hero === h ? a.spent : [])),
+              'store',
+            ),
+        ),
+    ),
+    struck: g.struck.map((x, h) => x || struckNow[h]),
+    bound,
+    grown,
+    bleeds: bleeds.filter(({ id }) => p.foes[id].hp),
+    glow: [...glow].filter((id) => !b.foes || p.foes[id].hp),
   }
 }

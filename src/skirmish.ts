@@ -40,9 +40,16 @@ export const fights = {
     name: 'Beating Floor',
     roster: [root(11), orchid(28), root(11), root(11)],
   },
+  // Only part of a full run, so it has no button of its own.
+  bank: {
+    name: 'Slipped Bank',
+    roster: [beetle(18), root(14), puffcap(16), beetle(18)],
+  },
 }
 export type FightId = keyof typeof fights
-export const fightIds = Object.keys(fights) as FightId[]
+export const fightIds = (Object.keys(fights) as FightId[]).filter(
+  (id) => id !== 'bank',
+)
 // Each fight saves on its own, next to the journey.
 // Low Boughs changed shape, so its earlier saves are left behind.
 export const fightKey = (id: FightId) =>
@@ -53,6 +60,7 @@ export function startSkirmish(
   seed: number,
   fight: FightId = 'hollow',
   sleep = sleepOdds,
+  who = party,
 ): Run {
   const r = random(seed + 77291)
   const foes: Foe[] = fights[fight].roster.map((f) => ({
@@ -68,7 +76,7 @@ export function startSkirmish(
       const j = Math.floor(r() * (i + 1))
       ;[foes[i], foes[j]] = [foes[j], foes[i]]
     }
-  const awake = setupSkirmish(party, rollStances(foes, seed, 1))
+  const awake = setupSkirmish(who, rollStances(foes, seed, 1))
   // Only creatures in front can be found asleep.
   const found = doze(awake.foes!, seed, awake.front!, sleep)
   const b = {

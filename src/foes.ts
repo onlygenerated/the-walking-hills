@@ -1,4 +1,5 @@
 import type { Weapon } from './faces.ts'
+import type { ItemId } from './items.ts'
 import { random } from './random.ts'
 
 export type Kind =
@@ -198,6 +199,8 @@ export type Foe = Numbers & {
   wide?: number
   // The lane a charge or a squeeze goes to, counted from its left side.
   aim?: number
+  // Resources it leaves if it is beaten rather than scared off. Full runs only.
+  loot?: ItemId[]
 }
 // The formation lane a creature in front has aimed at. A creature squeezed into
 // fewer lanes keeps aiming at one it still fills.
@@ -258,6 +261,8 @@ export function rollStances(
   turn: number,
   ids: (number | null)[] = foes.map((_, id) => id),
   settled: Partial<Record<number, StanceId>> = {},
+  // Creatures that keep the stance they have.
+  keeps: number[] = [],
 ) {
   const r = random(seed + Math.imul(turn, 51137) + 30211)
   // A separate draw for aim leaves the other creatures' luck alone.
@@ -266,6 +271,9 @@ export function rollStances(
     let ball = r()
     const side = aims() < 0.5 ? 0 : 1
     if (!f.hp || !ids.includes(id)) return f
+    // Posed again, in case an item changed its weakness for the round.
+    if (keeps.includes(id) && f.stance)
+      return { ...pose(f, f.stance), aim: f.aim, dozed: f.dozed }
     const open = (Object.keys(stances) as StanceId[]).filter(
       (s) =>
         stances[s].kind === f.kind &&
