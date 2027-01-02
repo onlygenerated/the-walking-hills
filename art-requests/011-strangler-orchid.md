@@ -45,7 +45,7 @@ Center each pose in its cell with at least 10 transparent pixels on every side. 
 
 ### Hooking it up
 - Export it in `src/assets.ts`.
-- In `src/screen/Sprite.tsx`, replace the orchid and root placeholders. Keep each `<svg>` with its `sprite orchid` or `sprite root` class and `viewBox="0 0 100 72"`, and draw the whole sheet inside it as an `<image>` 300 wide and 144 tall, at `x="0"`, `x="-100"` or `x="-200"` and `y="0"` or `y="-72"`. `Sprite` is already told the stance, including `asleep`.
+- In `src/screen/Sprite.tsx`, replace the orchid and root placeholders. Keep each `<svg>` with its `sprite orchid` or `sprite root` class and `viewBox="0 0 100 72"`, and draw the whole sheet inside it as an `<image>` 300 wide and 144 tall, at `x="0"`, `x="-100"` or `x="-200"` and `y="0"` or `y="-72"`. `Sprite` is already told the stance, including `asleep`. Take out the fade `Sprite` puts on a sleeping orchid or root, which is the stand-in for those poses.
 - The end screen in `src/App.tsx` passes no stance and gets the first pose of each row.
 
 ## Look

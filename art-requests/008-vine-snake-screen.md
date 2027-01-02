@@ -14,6 +14,7 @@ Phil said on 2027-01-02, after playing an earlier version: "anytime a monster is
 | --- | --- |
 | Always | The snake is one creature across all lanes, with one health bar |
 | Always | Its stance this round: lash, coil or squeeze, and its weakness |
+| First round, sometimes | It is asleep: it does nothing this round and every weapon does 2x |
 | While planning a lash | It hits 6 in the left and right lanes |
 | While planning a coil | It hits 6 in the middle lane |
 | While planning a coil | Only if this plan leaves that hero held: they will be held |
@@ -29,7 +30,7 @@ Say only what will happen, here and in every fight. Nothing reports "no hit", "s
 | Value | In the code |
 | --- | --- |
 | Is it a snake | `b.foes[id].kind === 'vine'` |
-| Stance | `b.foes[id].stance`: `lash`, `coil` or `squeeze`. Numbers are in `src/foes.ts` |
+| Stance | `b.foes[id].stance`: `lash`, `coil`, `squeeze` or `asleep`. Numbers are in `src/foes.ts` |
 | Lanes it hits | `hitOn(foe, b.front, id, lane)` in `src/foes.ts`, and `p.hits[lane]` after this plan |
 | This plan leads to a hold | `p.locked[hero]` |
 | Held or stunned now | `b.locked[hero]` |
@@ -48,6 +49,9 @@ Say only what will happen, here and in every fight. Nothing reports "no hit", "s
 The field notes do not mention the snake.
 
 Shared files it may touch: `src/App.tsx`, `src/Board.tsx` and `tools/touch/boughs.mjs`. See [File owners](../AGENTS.md#file-owners).
+
+## Art for the hero marks
+The vine loop and stun stars can be drawn in code or painted; Phil has only asked for a light effect on the hero's picture. If painted art is wanted, it is part of this request: draft the two marks together on one small sheet for Phil to pick, then deliver `src/art/hero-marks.png`, 880 × 700 pixels on a transparent background, with the vine loop in the left 440 × 700 and the stun stars in the right, each matching the 44 × 70 view box in `src/screen/Bind.tsx`.
 
 ## Limits
 - Everything fits a 360 × 640 phone with no overflow, and rows do not jump when a line is blank.

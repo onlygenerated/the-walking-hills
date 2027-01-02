@@ -19,7 +19,7 @@ Phil has said that the game should say only what will happen, and that he dislik
 | When the turn plays | The healing arrives after the damage |
 | First turn | The intro line: "Feel that through your boots? That is a pulse. Slow, and very big." |
 
-A feeding root that will not heal says nothing. A waiting root neither feeds nor hits.
+A feeding root that will not heal says nothing. A waiting root neither feeds nor hits. In a fight's first round a creature can be asleep (`b.foes[id].stance === 'asleep'`): it does nothing, and a sleeping root does not feed.
 
 ## Values and where they are
 `b` is the battle, `p` is `preview(b)` from `src/combat.ts`.
