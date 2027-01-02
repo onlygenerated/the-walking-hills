@@ -29,7 +29,7 @@ const open = [{ slot: 0 }, { slot: 0 }, { slot: 0 }]
 it('opens with one snake across all three lanes', () => {
   const seen = new Set<string>()
   for (let seed = 0; seed < 40; seed++) {
-    const { b } = startSkirmish(seed, 'boughs')
+    const { b } = startSkirmish(seed, 'boughs', 0)
     expect(b.foes).toHaveLength(1)
     expect(b.foes![0].max).toBe(50)
     expect(b.front).toEqual([0, 0, 0])

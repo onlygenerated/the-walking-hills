@@ -2,6 +2,7 @@
 // idle lanes.
 // Players see only the current turn. The careful one weighs every legal plan.
 import { startSkirmish, fights, fightIds } from '../src/skirmish.ts'
+import { sleepOdds } from '../src/foes.ts'
 import { commit } from '../src/run.ts'
 import { preview } from '../src/combat.ts'
 import { heroes, kits, isAttack } from '../src/faces.ts'
@@ -148,8 +149,10 @@ export function emptyLanes(b, plan) {
     ]
   })
 }
+// AWAKE=1 plays every fight with nobody asleep, for comparison.
+const sleep = process.env.AWAKE ? 0 : sleepOdds
 export function play(seed, habit, fight) {
-  let run = startSkirmish(seed, fight)
+  let run = startSkirmish(seed, fight, sleep)
   const r = random(seed)
   const empty = [],
     uses = {},

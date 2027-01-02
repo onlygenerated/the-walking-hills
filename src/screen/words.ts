@@ -92,6 +92,7 @@ const stanceText: Partial<Record<StanceId, string>> = {
   lash: 'hits 6 in its left and right lanes',
   coil: 'hits 6 in its middle lane · holds if it gets through',
   squeeze: 'hits 8 on the held hero',
+  asleep: 'no hit · wakes next round',
   feeding: 'no hit · heals the orchid 4 if left standing',
 }
 export function foeText(f: Foe) {

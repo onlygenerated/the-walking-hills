@@ -2,10 +2,12 @@ import { hollowCreatures, mossBoar } from '../assets'
 import type { Kind, StanceId } from '../foes'
 
 export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
+  // Until the sleeping poses are painted, a sleeper is its usual picture, faded.
+  const opacity = stance === 'asleep' ? 0.55 : undefined
   if (kind === 'boar') {
     const y = stance === 'dazed' ? -144 : stance === 'charge' ? -72 : 0
     return (
-      <svg className="sprite boar" viewBox="0 0 150 72" aria-hidden="true">
+      <svg className="sprite boar" viewBox="0 0 150 72" opacity={opacity} aria-hidden="true">
         <image href={mossBoar} y={y} width="150" height="216" />
       </svg>
     )
@@ -14,7 +16,7 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
   // with its head over the middle one.
   if (kind === 'vine')
     return (
-      <svg className="sprite vine" viewBox="0 0 324 72" aria-hidden="true">
+      <svg className="sprite vine" viewBox="0 0 324 72" opacity={opacity} aria-hidden="true">
         <path
           d={
             stance === 'lash'
@@ -37,7 +39,7 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
   // Placeholders until the orchid and its roots are painted.
   if (kind === 'orchid')
     return (
-      <svg className="sprite orchid" viewBox="0 0 100 72" aria-hidden="true">
+      <svg className="sprite orchid" viewBox="0 0 100 72" opacity={opacity} aria-hidden="true">
         <path d="M50 70V36" stroke="#b9d65a" strokeWidth="6" />
         <g fill="#f08ac0">
           {stance === 'bloom' ? (
@@ -64,7 +66,7 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
     )
   if (kind === 'root')
     return (
-      <svg className="sprite root" viewBox="0 0 100 72" aria-hidden="true">
+      <svg className="sprite root" viewBox="0 0 100 72" opacity={opacity} aria-hidden="true">
         <path
           d={
             stance === 'feeding'
@@ -79,7 +81,7 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
       </svg>
     )
   return (
-    <svg className={'sprite ' + kind} viewBox="0 0 100 72" aria-hidden="true">
+    <svg className={'sprite ' + kind} viewBox="0 0 100 72" opacity={opacity} aria-hidden="true">
       <image
         href={hollowCreatures}
         x={kind === 'beetle' ? 0 : -100}

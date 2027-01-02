@@ -37,7 +37,7 @@ const open = [{ slot: 0 }, { slot: 0 }, { slot: 0 }]
 it('opens with the orchid between two roots and a third waiting', () => {
   const seen = new Set<string>()
   for (let seed = 0; seed < 40; seed++) {
-    const { b } = startSkirmish(seed, 'floor')
+    const { b } = startSkirmish(seed, 'floor', 0)
     expect(b.foes!.map((f) => [f.kind, f.max])).toEqual([
       ['root', 11],
       ['orchid', 28],

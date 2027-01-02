@@ -1,5 +1,11 @@
-import { setupSkirmish } from './combat.ts'
-import { rollStances, type Foe, type Kind } from './foes.ts'
+import { lanes, setupSkirmish } from './combat.ts'
+import {
+  doze,
+  rollStances,
+  sleepOdds,
+  type Foe,
+  type Kind,
+} from './foes.ts'
 import { random } from './random.ts'
 import { key, type Run } from './run.ts'
 
@@ -41,8 +47,13 @@ export const fightIds = Object.keys(fights) as FightId[]
 // Low Boughs changed shape, so its earlier saves are left behind.
 export const fightKey = (id: FightId) =>
   key + '.' + (id === 'boughs' ? 'boughs.2' : id)
-// The seed decides who stands where, who waits and every stance.
-export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
+// The seed decides who stands where, who waits, every stance and who is found
+// asleep. Only the balance tool changes the odds of sleep.
+export function startSkirmish(
+  seed: number,
+  fight: FightId = 'hollow',
+  sleep = sleepOdds,
+): Run {
   const r = random(seed + 77291)
   const foes: Foe[] = fights[fight].roster.map((f) => ({
     ...f,
@@ -57,11 +68,19 @@ export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
       const j = Math.floor(r() * (i + 1))
       ;[foes[i], foes[j]] = [foes[j], foes[i]]
     }
+  const awake = setupSkirmish(party, rollStances(foes, seed, 1))
+  // Only creatures in front can be found asleep.
+  const found = doze(awake.foes!, seed, awake.front!, sleep)
+  const b = {
+    ...awake,
+    foes: found,
+    parts: lanes({ foes: found, front: awake.front!, queue: awake.queue! }),
+  }
   return {
     kind: fight,
     seed,
     stage: 0,
-    b: setupSkirmish(party, rollStances(foes, seed, 1)),
+    b,
     mode: 'fight',
     lengths: [],
     offers: [],
