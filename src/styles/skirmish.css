@@ -228,3 +228,7 @@
   box-shadow: inset 0 4px #216458;
 }
 .creatureCard > .boarRule { flex: 1.6; }
+/* The vine snake spans the board, whatever lanes are left. */
+.foe.vine { width: 344px; }
+.foe.vine .sprite { width: 333px; }
+.end .hollow .sprite.vine { width: 300px; }

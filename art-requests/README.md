@@ -28,6 +28,11 @@ grep '^Status: \(todo\|draft\|picked\)' art-requests/[0-9]*.md
 
 A screen request covers how the game looks and reads: layout, labels, icons, wording. Start it from [SCREEN-TEMPLATE.md](SCREEN-TEMPLATE.md). It has `Type: screen` under its status and follows the same numbers and statuses, with these differences.
 
+Every screen follows these two:
+
+- Say only what will happen. Leave out lines such as "no hit", "safe" or "no hold". Screen reader text keeps the full details.
+- Anything that limits a hero's moves, such as a hold or a stun, shows on their picture.
+
 1. **Draft.** Build a quick working version on `codex` and take a screenshot of it at 360 × 640. Do not generate an image. Save the screenshot as `art-requests/drafts/NNN-short-name.png`, label it A (B for a second option, only if it is worth building), set `Status: draft`, commit and push to `codex`, and show it to Phil. A draft needs no tests or HANDOFF.md update.
 2. **Phil picks.** Stop there until Phil approves. Then set `Status: picked A` (or the letter Phil named).
 3. **Finish.** Complete the screen, update the tests that read it, run `npm test`, `npm run build` and `npm run touch`, then set `Status: done` and open a PR into `develop`.

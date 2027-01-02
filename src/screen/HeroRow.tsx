@@ -3,6 +3,7 @@ import type { Battle, Forecast } from '../combat'
 import type { useFormationDrag } from '../useFormationDrag'
 import { Icon } from '../Icon'
 import { laneName } from './words'
+import { Bind } from './Bind'
 
 type Props = Pick<
   ReturnType<typeof useFormationDrag>,
@@ -93,6 +94,9 @@ export function HeroRow({
                         : undefined,
                   }}
                 >
+                  {!!lock && (
+                    <Bind vine={!!b.foes} soft={lock === 'Next'} />
+                  )}
                   {!!delta && <em key={phase}>{delta}</em>}
                 </div>
                 <strong>{heroes[h]}</strong>

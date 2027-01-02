@@ -1,4 +1,4 @@
-// Low Boughs and the vine snakes.
+// Low Boughs and the one big vine snake.
 import { it, expect } from 'vitest'
 import {
   setupSkirmish,
@@ -9,132 +9,124 @@ import {
   type Battle,
 } from '../src/combat'
 import { pose, rollStances, stances, type Foe, type StanceId } from '../src/foes'
-import { startSkirmish } from '../src/skirmish'
+import { startSkirmish, fightKey } from '../src/skirmish'
 import { commit, type Run } from '../src/run'
+import { laneThreat, quiet } from '../src/screen/words'
 import { random } from '../src/random'
-import { foe, plan, team } from './helpers'
+import { foe, guard, plan, team } from './helpers'
 
-const vine = (stance: StanceId, hp = 40): Foe =>
-  pose({ kind: 'vine', hp, max: hp, hit: 0 }, stance)
-// A creature that does nothing, to fill a lane.
-const idler = () => foe('puffcap', 40, { hit: 0 })
-const field = (...foes: Foe[]) => setupSkirmish(team, foes)
+const snake = (stance: StanceId, hp = 54): Foe =>
+  pose({ kind: 'vine', hp, max: 54, hit: 0, wide: 3 }, stance)
+const field = (stance: StanceId, hp?: number) =>
+  setupSkirmish(team, [snake(stance, hp)])
 const run = (b: Battle, seed = 1): Run => ({
   ...startSkirmish(seed, 'boughs'),
   b,
 })
 // Jab, Knock and Spark. Nobody shields.
 const open = [{ slot: 0 }, { slot: 0 }, { slot: 0 }]
-// Brace, Root and Smother. Everyone shields themselves.
-const guard = [{ slot: 2 }, { slot: 4 }, { slot: 3 }]
 
-it('opens with two snakes and a puffcap, one per lane', () => {
-  const lanes = new Set<number>()
-  for (let seed = 0; seed < 60; seed++) {
+it('opens with one snake across all three lanes', () => {
+  const seen = new Set<string>()
+  for (let seed = 0; seed < 40; seed++) {
     const { b } = startSkirmish(seed, 'boughs')
-    expect(b.foes!.map((f) => f.kind).sort()).toEqual([
-      'puffcap',
-      'vine',
-      'vine',
-    ])
+    expect(b.foes).toHaveLength(1)
+    expect(b.foes![0].max).toBe(54)
+    expect(b.front).toEqual([0, 0, 0])
     expect(b.queue).toEqual([])
-    expect(b.plan.order).toEqual(team)
-    expect(b.foes!.map((f) => f.max).sort()).toEqual([14, 18, 18])
-    lanes.add(b.front!.findIndex((id) => b.foes![id!].kind === 'puffcap'))
-    for (const f of b.foes!)
-      if (f.kind === 'vine') expect(['lash', 'coil']).toContain(f.stance)
+    seen.add(b.foes![0].stance!)
   }
-  expect([...lanes].sort()).toEqual([0, 1, 2])
+  expect([...seen].sort()).toEqual(['coil', 'lash'])
+  // Saves from the two-snake version are not picked up.
+  expect(fightKey('boughs')).toMatch(/boughs\.2$/)
 })
-it('a lash hits beside itself and not in front', () => {
-  const edge = field(vine('lash'), idler(), idler())
-  expect(preview(edge).hits).toEqual([0, 5, 0])
-  const middle = field(idler(), vine('lash'), idler())
-  expect(preview(middle).hits).toEqual([5, 0, 5])
-  const two = field(vine('lash'), idler(), vine('lash'))
-  expect(preview(two).hits).toEqual([0, 10, 0])
-  expect(preview(plan(two, open)).loss.slice(0, 3)).toEqual([0, 10, 0])
+it('lashes the outer lanes and coils the middle one', () => {
+  expect(preview(field('lash')).hits).toEqual([6, 0, 6])
+  expect(preview(field('coil')).hits).toEqual([0, 6, 0])
 })
-it('a lash reaches into a cleared lane', () => {
-  const b = field(vine('lash'), foe('puffcap', 1), idler())
-  b.front = [0, null, 2]
-  b.foes![1].hp = 0
-  b.parts[1] = { hit: 5, empty: true }
-  expect(preview(b).hits).toEqual([0, 5, 0])
-  expect(preview(plan(b, [{ slot: 0 }, { slot: 4 }, { slot: 0 }])).loss[1]).toBe(
-    0,
+it('follows the lanes as they close', () => {
+  for (const [stance, two, one] of [
+    ['lash', [6, 6], [6]],
+    ['coil', [6, 0], [6]],
+  ] as const) {
+    const b = field(stance)
+    b.front = [0, 0]
+    b.plan = { ...b.plan, order: [0, 1] }
+    b.parts = [{ hit: 0 }, { hit: 0 }]
+    expect(preview(b).hits).toEqual(two)
+    b.front = [0]
+    b.plan = { ...b.plan, order: [0] }
+    b.parts = [{ hit: 0 }]
+    expect(preview(b).hits).toEqual(one)
+  }
+})
+it('takes both lanes of a two-lane attack', () => {
+  // Wildfire is 3 Burn, and a coil is weak to Burn.
+  const p = preview(
+    plan(field('coil'), [null, null, { slot: 4, side: -1 }]),
   )
-  // The same through a turn: the lane clears and the next lash still lands.
-  const s = plan(field(vine('lash'), foe('puffcap', 1)), [
-    { slot: 2 },
-    { slot: 0 },
-    { slot: 3 },
-  ])
-  const next = resolve(s)
-  expect(next.front).toEqual([0, null, null])
-  expect(next.parts[1]).toEqual({ hit: 5, empty: true })
+  expect(p.struck).toEqual([12])
 })
-it('a lash adds to a burst in the same lane', () => {
-  const b = field(vine('lash'), foe('puffcap', 1))
-  expect(preview(plan(b, open)).hits[1]).toBe(4 + 5)
-})
-it('a coil that gets through holds the hero, and a squeeze follows', () => {
-  const b = plan(field(vine('coil'), idler(), idler()), open)
+it('holds the middle hero only when the coil gets through', () => {
+  const b = plan(field('coil'), open)
   const p = preview(b)
-  expect(p.loss[0]).toBe(4)
-  expect(p.locked.slice(0, 3)).toEqual([true, false, false])
+  expect(p.locked.slice(0, 3)).toEqual([false, true, false])
   expect(p.settled[0]).toBe('squeeze')
+  expect(laneThreat(b, p, 1)).toBe('Hits 6 · holds')
+  // Warden's Root is 5, one short.
+  const short = plan(field('coil'), [{ slot: 0 }, { slot: 4 }, { slot: 0 }])
+  expect(preview(short).locked[1]).toBe(true)
+  // In the middle, Pike braces for 3 and Warden's Bulwark adds 4.
+  const safe = plan(
+    field('coil'),
+    [{ slot: 2 }, { slot: 2, target: 0 }, { slot: 3 }],
+    [1, 0, 2],
+  )
+  const q = preview(safe)
+  expect(q.loss[0]).toBe(0)
+  expect(q.locked[0]).toBe(false)
+  expect(q.settled).toEqual({})
+  expect(laneThreat(safe, q, 1)).toBe('Hits 6')
+})
+it('squeezes the held hero and no one else', () => {
   for (let seed = 0; seed < 20; seed++) {
-    const next = commit(run(b, seed)).b
+    const next = commit(run(plan(field('coil'), open), seed)).b
     expect(next.foes![0].stance).toBe('squeeze')
     expect(next.foes![0].weak).toBe('All')
-    expect(next.locked[0]).toBe(true)
-    expect(next.parts[0].hit).toBe(6)
-    // The held hero stays put, and the others may still trade places.
-    expect(swap(next, 0, 1)).toBe(next)
-    expect(swap(next, 1, 2)).not.toBe(next)
+    expect(next.locked.slice(0, 3)).toEqual([false, true, false])
+    expect(next.parts.map((p) => p.hit)).toEqual([0, 8, 0])
+    expect(swap(next, 1, 0)).toBe(next)
+    expect(swap(next, 0, 2)).not.toBe(next)
     const after = commit(run(plan(next, guard), seed)).b
     expect(['lash', 'coil']).toContain(after.foes![0].stance)
-    // Squeezing holds no one.
     expect(after.locked.slice(0, 3)).toEqual([false, false, false])
   }
 })
-it('a blocked coil holds no one', () => {
-  // Brace is 3 and Warden's Bulwark beside Pike adds 4.
-  const s = plan(field(vine('coil'), idler(), idler()), [
-    { slot: 2 },
-    { slot: 2, target: 0 },
-    { slot: 3 },
-  ])
-  const p = preview(s)
-  expect(p.loss[0]).toBe(0)
-  expect(p.locked[0]).toBe(false)
-  expect(p.settled).toEqual({})
-  expect(['lash', 'coil']).toContain(commit(run(s)).b.foes![0].stance)
+it('keeps squeezing the held hero when their lane number shifts', () => {
+  // Pike falls to something else in the round the coil holds Warden.
+  const b = field('coil')
+  b.hp[0] = 1
+  b.parts[0] = { hit: 3 }
+  b.foes!.push(foe('puffcap', 40, { hit: 3 }))
+  b.front = [1, 0, 0]
+  b.foes![0].wide = 2
+  const s = plan(b, open)
+  expect(preview(s).hp.slice(0, 2)).toEqual([0, 6])
+  const next = commit(run(s)).b
+  expect(next.plan.order[next.parts.findIndex((p) => p.hit === 8)]).toBe(1)
+  expect(next.locked[1]).toBe(true)
 })
-it('a snake that falls or runs deals nothing and holds no one', () => {
-  const falls = preview(plan(field(vine('coil', 1), idler(), idler()), open))
-  expect(falls.foes[0].hp).toBe(0)
-  expect(falls.hits).toEqual([0, 0, 0])
-  expect(falls.locked[0]).toBe(false)
-  expect(falls.settled).toEqual({})
-  expect(
-    preview(plan(field(idler(), vine('lash', 1), idler()), open)).hits[0],
-  ).toBe(0)
-  // Thrust leaves 4 spare, which is a snake's nerve.
-  const runs = preview(
-    plan(field(foe('puffcap', 1), vine('coil'), idler()), [
-      { slot: 5 },
-      { slot: 4 },
-      { slot: 3 },
-    ]),
-  )
-  expect(runs.foes[1].fled).toBe(true)
-  expect(runs.hits[1]).toBe(0)
+it('holds no one once it falls, and never runs', () => {
+  const p = preview(plan(field('coil', 1), open))
+  expect(p.left).toBe(0)
+  expect(p.hits).toEqual([0, 0, 0])
+  expect(p.locked.slice(0, 3)).toEqual([false, false, false])
+  expect(p.settled).toEqual({})
+  expect(p.scares).toEqual([])
 })
 it('never rolls a squeeze on its own, and may repeat a stance', () => {
   const seen: string[] = []
-  let foes = [vine('lash')]
+  let foes = [snake('lash')]
   for (let turn = 2; turn < 200; turn++) {
     foes = rollStances(foes, 7, turn)
     seen.push(foes[0].stance!)
@@ -143,17 +135,11 @@ it('never rolls a squeeze on its own, and may repeat a stance', () => {
   expect(seen.some((s, i) => s === seen[i - 1])).toBe(true)
   expect(stances.squeeze.odds).toBe(0)
 })
-it('keeps the held hero with the snake when another lane closes', () => {
-  // Pike falls while the snake in the middle coils Warden.
-  const b = field(foe('puffcap', 40, { hit: 3 }), vine('coil'), idler())
-  b.hp[0] = 1
-  const next = commit(run(plan(b, open))).b
-  expect(next.plan.order).toEqual([1, 2])
-  expect(next.front![0]).toBe(1)
-  expect(next.locked[1]).toBe(true)
-  expect(next.foes![1].stance).toBe('squeeze')
-  expect(next.parts[0].hit).toBe(6)
-  expect(swap(next, 1, 2)).toBe(next)
+it('says only what will happen, and keeps the rest for screen readers', () => {
+  expect(quiet('No hit')).toBe('')
+  expect(quiet('No hit · burst 7')).toBe('Burst 7')
+  expect(quiet('Blocked · dazed')).toBe('Blocked · dazed')
+  expect(quiet('Hits 6 · holds')).toBe('Hits 6 · holds')
 })
 it('shows before committing everything that commit does', () => {
   let holds = 0,
@@ -182,20 +168,19 @@ it('shows before committing everything that commit does', () => {
       expect(game.b.hp).toEqual(p.hp)
       expect(game.b.giant).toBe(p.left)
       expect(game.b.locked).toEqual(p.locked)
+      expect(resolve(b).locked).toEqual(p.locked)
       if (game.mode !== 'fight') break
       const c = game.b
-      c.plan.order.forEach((h, lane) => {
-        const id = c.front![lane]
-        const squeezing = id !== null && c.foes![id].stance === 'squeeze'
-        // A squeeze happens exactly where a hero is held.
-        expect(squeezing).toBe(c.locked[h])
-        if (squeezing) squeezes++
-      })
-      for (const id in p.settled) {
-        expect(c.foes![id].stance).toBe('squeeze')
-        holds++
+      const squeezing = c.foes![0].stance === 'squeeze'
+      expect(squeezing).toBe(c.locked.some(Boolean))
+      if (squeezing) {
+        squeezes++
+        c.plan.order.forEach((h, lane) =>
+          expect(c.parts[lane].hit).toBe(c.locked[h] ? 8 : 0),
+        )
       }
-      if (c.plan.order.length < 3 && c.locked.some(Boolean)) closed++
+      if (p.settled[0] === 'squeeze') holds++
+      if (c.plan.order.length < 3) closed++
       expect(c.turn).toBeLessThan(200)
     }
   }

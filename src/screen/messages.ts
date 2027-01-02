@@ -45,8 +45,7 @@ export function chosen(h: number, f: Face, q: Forecast) {
 export function moved(from: number, d: number, q: Forecast) {
   const stuck = q.locked.indexOf(true)
   return (
-    (d > 0 ? '+' + d : d < 0 ? String(d) : 'Same') +
-    ' damage · ' +
+    (d ? (d > 0 ? '+' : '') + d + ' damage · ' : '') +
     heroes[from] +
     ' at ' +
     q.hp[from] +
@@ -59,11 +58,7 @@ export function laneNote(b: Battle, lane: number) {
   const h = b.plan.order[lane],
     id = b.front![lane]
   return id === null
-    ? 'Cleared lane · ' +
-        heroes[h] +
-        (b.parts[lane].hit
-          ? ' is still hit from beside.'
-          : ' takes no hit here.')
+    ? 'Cleared lane · ' + heroes[h] + ' takes no hit here.'
     : id
 }
 // Tapping one of the giant's places.
@@ -174,7 +169,7 @@ export function planHint({
   if (count) return 'Tap a square to choose · drag a hero to move'
   if (held >= 0)
     return dealt + ' damage · ' + heroes[held] + ' locked next turn'
-  return dealt + ' damage · ' + (ran || 'everyone survives')
+  return dealt + ' damage' + (ran && ' · ' + ran)
 }
 // While a hero is dragged over `over`.
 export function dragHint(

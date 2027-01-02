@@ -8,7 +8,7 @@ export const party = [0, 1, 2]
 const beetle = (hp: number) => ({ kind: 'beetle' as Kind, hp })
 const puffcap = (hp: number) => ({ kind: 'puffcap' as Kind, hp })
 const boar = (hp: number) => ({ kind: 'boar' as Kind, hp, wide: 2 })
-const vine = (hp: number) => ({ kind: 'vine' as Kind, hp })
+const vine = (hp: number) => ({ kind: 'vine' as Kind, hp, wide: 3 })
 export const fights = {
   edge: {
     name: 'Hollow’s Edge',
@@ -25,13 +25,15 @@ export const fights = {
   },
   boughs: {
     name: 'Low Boughs',
-    roster: [vine(18), vine(18), puffcap(14)],
+    roster: [vine(54)],
   },
 }
 export type FightId = keyof typeof fights
 export const fightIds = Object.keys(fights) as FightId[]
 // Each fight saves on its own, next to the journey.
-export const fightKey = (id: FightId) => key + '.' + id
+// Low Boughs changed shape, so its earlier saves are left behind.
+export const fightKey = (id: FightId) =>
+  key + '.' + (id === 'boughs' ? 'boughs.2' : id)
 // The seed decides who stands where, who waits and every stance.
 export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
   const r = random(seed + 77291)

@@ -1,4 +1,4 @@
-import { aimedLane, kinds, stances } from '../foes'
+import { aimedLane, hitOn, kinds, stances } from '../foes'
 import { stanceName, weakText } from './words'
 import { Mark } from './Nerve'
 
@@ -19,6 +19,14 @@ export function CreatureCard({
   const target = charging ? aimedLane(foe, b.front!, id) : -1
   const blocked = p.settled[id] === 'dazed'
   const kind = kinds[foe.kind]
+  // The lanes a snake's stance goes to, counted as the board shows them.
+  const struck =
+    foe.kind === 'vine'
+      ? b.front!.flatMap((_, lane) =>
+          hitOn(foe, b.front!, id, lane) ? [lane + 1] : [],
+        )
+      : []
+  const where = (struck.length > 1 ? 'lanes ' : 'lane ') + struck.join(' + ')
   return (
     <span className="creatureCard">
       <span>
@@ -32,25 +40,27 @@ export function CreatureCard({
           {foe.tough ? foe.tough + ' 1x' : weakText(foe)}
         </b>
       </span>
-      <span>
-        <small>
-          {charging
-            ? 'Lane ' + (target + 1)
-            : foe.stance === 'swing'
-              ? 'Each lane'
-              : foe.stance === 'lash'
-                ? 'Beside it'
-                : foe.stance === 'coil'
-                  ? 'Hit + hold'
-                  : foe.stance === 'squeeze'
-                    ? 'Held hero'
-                    : 'Hit'}
-        </small>
-        <b>
-          <Mark name="hit" />
-          {foe.hit}
-        </b>
-      </span>
+      {!!foe.hit && (
+        <span>
+          <small>
+            {charging
+              ? 'Lane ' + (target + 1)
+              : foe.stance === 'swing'
+                ? 'Each lane'
+                : foe.stance === 'lash'
+                  ? 'L' + where.slice(1)
+                  : foe.stance === 'coil'
+                    ? 'Grabs ' + where
+                    : foe.stance === 'squeeze'
+                      ? 'Held hero'
+                      : 'Hit'}
+          </small>
+          <b>
+            <Mark name="hit" />
+            {foe.hit}
+          </b>
+        </span>
+      )}
       {foe.kind === 'boar' && (
         <span className="boarRule">
           <small>

@@ -18,12 +18,12 @@ Open the downloaded **Walking-Hills.html** in a current browser. It contains its
 
 ## Skirmish
 
-Four skirmishes are on the title screen for Pike, Warden and Cinder. **Hollow's Edge** has one glow beetle and two puffcaps. **Glowcap Hollow** is harder, with two of each. **Mossback Wallow** has a moss boar that fills two lanes, a beetle and a puffcap. **Low Boughs** has two vine snakes and a puffcap. Each saves separately from the journey. The controls are the same, with these rules on top.
+Four skirmishes are on the title screen for Pike, Warden and Cinder. **Hollow's Edge** has one glow beetle and two puffcaps. **Glowcap Hollow** is harder, with two of each. **Mossback Wallow** has a moss boar that fills two lanes, a beetle and a puffcap. **Low Boughs** has one great vine snake across all three lanes. Each saves separately from the journey. The controls are the same, with these rules on top.
 
 - You only hit the lane in front, and a creature only hits the hero in front of it. Extra creatures wait behind the front row and step into the first lane that opens. They act from the next turn.
-- A cleared lane has nothing to attack, and only a vine snake's lash can hit it. Shield, heal, boost, strike two lanes or swap. If a hero falls, their lane closes.
+- A cleared lane is safe and has nothing to attack. Shield, heal, boost, strike two lanes or swap. If a hero falls, their lane closes.
 - Each creature takes a stance every round, which sets its hit and weakness. Tap one for details. A puffcap bursts on the hero in front when it falls.
-- A vine snake lashes the two lanes beside it for 5, or coils the lane in front for 4. A coil that takes any health holds that hero in place and squeezes them for 6 next round. It runs at 4 spare damage.
+- The vine snake lashes its left and right lanes for 6, or coils the middle one for 6. A coil that takes any health holds that hero in place and squeezes them for 8 next round.
 - The moss boar never runs. Each round it tusk swings for 2 in both lanes or charges one of them for 7. Block all 7 and it is dazed next round, when it does no harm and takes 2x from everything.
 - Damage past a creature's last HP can scare off the next one waiting, or the weakest in front. Beetles run at 3 spare damage, puffcaps at 5. The forecast shows who will run.
 

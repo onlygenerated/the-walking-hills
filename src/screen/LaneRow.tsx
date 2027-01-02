@@ -1,6 +1,7 @@
 import { aimedLane } from '../foes'
 import type { Battle, Forecast } from '../combat'
-import { laneThreat, laneTitle, partText, placeThreat } from './words'
+import { kinds } from '../foes'
+import { laneThreat, laneTitle, partText, placeThreat, quiet } from './words'
 
 type Props = {
   b: Battle
@@ -22,6 +23,17 @@ export function LaneRow({ b, p, active, tap }: Props) {
           foe?.stance === 'charge' &&
           aimedLane(foe, b.front!, id) === j
         const blocked = target && p.settled[id] === 'dazed'
+        const stopped = Math.min(p.hits[j], p.shield[h])
+        const threat =
+          target && !blocked && p.hits[j]
+            ? 'Hits ' +
+              p.hits[j] +
+              (stopped ? ' · ' + stopped + ' blocked' : '')
+            : b.foes
+              ? laneThreat(b, p, j)
+              : placeThreat(b, p, j)
+        const part = partText(r)
+        const unsaid = [part, threat].filter((t) => quiet(t) !== t)
         return (
           <button
             key={j}
@@ -31,16 +43,17 @@ export function LaneRow({ b, p, active, tap }: Props) {
               (target ? (blocked ? ' chargeBlocked' : ' chargeTarget') : '')
             }
             onClick={() => tap(j)}
+            aria-description={unsaid.join(', ') || undefined}
           >
             <strong>
               {target && (
                 <span aria-hidden="true">{blocked ? '✓ ' : '▾ '}</span>
               )}
               {foe?.stance === 'charge' && !target
-                ? 'Clear of charge'
+                ? kinds.boar.name
                 : laneTitle(b, j)}
             </strong>
-            <span>{partText(r)}</span>
+            <span>{quiet(part) || '\u00a0'}</span>
             <b
               className={
                 p.left && b.hp[h] && p.hits[j]
@@ -50,15 +63,7 @@ export function LaneRow({ b, p, active, tap }: Props) {
                   : 'safe'
               }
             >
-              {target && !blocked && p.hits[j]
-                ? 'Hits ' +
-                  p.hits[j] +
-                  ' · ' +
-                  Math.min(p.hits[j], p.shield[h]) +
-                  ' blocked'
-                : b.foes
-                  ? laneThreat(b, p, j)
-                  : placeThreat(b, p, j)}
+              {quiet(threat) || '\u00a0'}
             </b>
           </button>
         )

@@ -35,22 +35,21 @@ export function partText(p: Part) {
 }
 // The bottom line of a lane card in a skirmish.
 export function laneThreat(b: Battle, p: Forecast, lane: number) {
-  const id = b.front![lane],
-    hit = p.hits[lane]
-  // A lash can reach a lane with no creature left in it.
-  if (id === null) return hit ? 'Hits ' + hit : 'No hit'
+  const id = b.front![lane]
+  if (id === null) return 'No hit'
   if (!p.left) return 'Canceled'
-  const { hp, fled, burst } = p.foes[id]
-  if (fled) return hit ? 'Hits ' + hit : 'No hit'
-  if (!hp) return hit ? (burst ? 'Bursts ' : 'Hits ') + hit : 'Falls'
+  const { hp, fled, burst } = p.foes[id],
+    hit = p.hits[lane]
+  if (fled) return 'No hit'
+  if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
   if (
     p.settled[id] === 'dazed' &&
     lane === aimedLane(b.foes![id], b.front!, id)
   )
     return 'Blocked · dazed'
   const hero = b.plan.order[lane]
-  if (b.foes![id].stance === 'coil' && hit)
-    return 'Hits ' + hit + (p.locked[hero] ? ' · holds' : ' · no hold')
+  if (b.foes![id].stance === 'coil' && p.locked[hero])
+    return 'Hits ' + hit + ' · holds'
   return (hit ? 'Hits ' + hit : 'No hit') + (burst ? ' · burst ' + burst : '')
 }
 // The same line for one of the giant's places.
@@ -68,6 +67,15 @@ export function placeThreat(b: Battle, p: Forecast, lane: number) {
             ? 'Sweep ' + r.hit
             : 'Hits ' + r.hit
 }
+// The board shows only what will happen. Screen readers still get the words
+// for what will not.
+export function quiet(text: string) {
+  const rest = text.replace(
+    /^(No hit|No target|All 1x|Safe|Miss|Canceled)( · |$)/,
+    '',
+  )
+  return rest && rest[0].toUpperCase() + rest.slice(1)
+}
 export const hitText = (f: Foe) => (f.hit ? 'hits ' + f.hit : 'no hit')
 export const stanceName = (f: Foe) =>
   f.stance ? stances[f.stance].name : kinds[f.kind].name
@@ -76,9 +84,9 @@ const stanceText: Partial<Record<StanceId, string>> = {
   swing: 'hits 2 in both lanes',
   charge: 'hits 7 in one lane · block all 7 to daze',
   dazed: 'no hit',
-  lash: 'hits 5 in the lanes beside it',
-  coil: 'hits 4 · holds if it gets through',
-  squeeze: 'hits 6 on the held hero',
+  lash: 'hits 6 in its left and right lanes',
+  coil: 'hits 6 in its middle lane · holds if it gets through',
+  squeeze: 'hits 8 on the held hero',
 }
 export function foeText(f: Foe) {
   const { name, nerve } = kinds[f.kind]

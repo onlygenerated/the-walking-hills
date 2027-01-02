@@ -302,7 +302,7 @@ export function App() {
           {(boar
             ? (['boar'] as const)
             : boughs
-              ? (['vine', 'puffcap'] as const)
+              ? (['vine'] as const)
               : (['beetle', 'puffcap'] as const)
           ).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>

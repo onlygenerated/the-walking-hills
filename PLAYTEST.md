@@ -99,16 +99,15 @@ An earlier version had the boar paw for a round, showing where it would charge. 
 
 ### Low Boughs, the fourth fight
 
-Two vine snakes with 18 HP and a puffcap with 14. "Seeks a grab" and "Avoids a grab" are careful play that counts a coming squeeze as worth 5 or minus 5.
+One vine snake with 54 HP across all three lanes. "Avoids a grab" is careful play that counts a coming squeeze as worth minus 5.
 
-| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Won within 3 rounds | Fights with a hold | Coils that held |
-|---|---:|---:|---|---:|---:|---:|---:|
-| Careful | 300 / 300 | 2 to 5 | 2: 7%, 3: 42%, 4: 50%, 5: 1% | 16.8 | 49% | 73% | 283 of 381 |
-| Seeks a grab | 300 / 300 | 2 to 5 | 2: 11%, 3: 46%, 4: 43% | 16.3 | 57% | 92% | 392 of 395 |
-| Avoids a grab | 300 / 300 | 2 to 5 | 2: 4%, 3: 36%, 4: 59%, 5: 1% | 17.5 | 40% | 46% | 140 of 408 |
-| Most damage now | 266 / 300 | 2 to 8 | 2: 11%, 3: 41%, 4: 33%, 5+: 15% | 11.7 | 46% | 74% | 287 of 411 |
-| Careless | 208 / 300 | 3 to 11 | 3: 13%, 4: 52%, 5: 20%, 6+: 15% | 6.6 | 9% | 83% | 403 of 560 |
-| Random | 55 / 300 | 3 to 16 | mostly 5 to 9 | 5.1 | 0% | 93% | 563 of 960 |
-| Basic attack only | 4 / 300 | 10 to 15 | 10 to 15 | 2.5 | 0% | 88% | 446 of 664 |
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Coils that held |
+|---|---:|---:|---|---:|---:|
+| Careful | 300 / 300 | 3 to 4 | 3: 29%, 4: 71% | 15.1 | 345 of 345 |
+| Avoids a grab | 300 / 300 | 4 | 4: 100% | 15.3 | 139 of 397 |
+| Most damage now | 225 / 300 | 3 to 4 | 3: 73%, 4: 27% | 11.5 | 267 of 281 |
+| Careless | 225 / 300 | 3 to 4 | 3: 35%, 4: 65% | 9.2 | 267 of 281 |
+| Random | 50 / 300 | 3 to 9 | mostly 5 or 6 | 9.0 | 391 of 625 |
+| Basic attack only | 0 / 300 | 4 to 6 | none | none | 383 of 525 |
 
-Going for the grab wins sooner and costs about 1 more HP than avoiding it. The balance tool keeps held heroes in their lane when it tries other formations.
+The careful player always takes the grab. Avoiding it costs a round and saves almost no HP, so the hold is not yet a hard choice in simulation.

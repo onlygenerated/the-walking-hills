@@ -15,7 +15,7 @@ export const kinds: Record<Kind, Traits> = {
   beetle: { name: 'Glow beetle', nerve: 3 },
   puffcap: { name: 'Puffcap', nerve: 5 },
   boar: { name: 'Moss boar', repeats: true },
-  vine: { name: 'Vine snake', nerve: 4, repeats: true },
+  vine: { name: 'Vine snake', repeats: true },
 }
 // What a stance decides for one round.
 type Numbers = {
@@ -96,12 +96,13 @@ export const stances = {
     hit: 0,
     weak: 'All',
   },
-  // Hits the lanes on either side of it and not its own.
+  // A snake only hits lanes it fills: a lash its two outer ones, a coil the
+  // middle one.
   lash: {
     kind: 'vine',
     name: 'Lash',
     odds: 1,
-    hit: 5,
+    hit: 6,
     weak: 'Crush',
   },
   // A coil that takes any health holds that hero, and a squeeze follows.
@@ -109,14 +110,14 @@ export const stances = {
     kind: 'vine',
     name: 'Coil',
     odds: 1,
-    hit: 4,
+    hit: 6,
     weak: 'Burn',
   },
   squeeze: {
     kind: 'vine',
     name: 'Squeeze',
     odds: 0,
-    hit: 6,
+    hit: 8,
     weak: 'All',
   },
 } satisfies Record<string, Stance>
@@ -130,7 +131,7 @@ export type Foe = Numbers & {
   fled?: boolean
   // Lanes this enemy needs side by side. One if left out.
   wide?: number
-  // The lane a charging boar runs down, counted from its left side.
+  // The lane a charge or a squeeze goes to, counted from its left side.
   aim?: number
 }
 // The formation lane a creature in front has aimed at. A creature squeezed into
@@ -139,27 +140,31 @@ export function aimedLane(f: Foe, front: (number | null)[], id: number) {
   const width = front.filter((x) => x === id).length
   return front.indexOf(id) + Math.min(f.aim ?? 0, width - 1)
 }
-// What a creature in front deals to one lane. A charge only runs down the lane
-// it aimed at, and a lash only reaches the lanes beside the creature.
+// What a creature in front deals to one lane. It never reaches a lane it does
+// not fill. A charge and a squeeze go to one lane, a coil to the middle one, or
+// the left of two, and a lash to the outer ones.
 export function hitOn(
   f: Foe,
   front: (number | null)[],
   id: number,
   lane: number,
 ) {
-  const own = front[lane] === id
-  if (f.stance === 'lash')
-    return !own && (front[lane - 1] === id || front[lane + 1] === id)
-      ? f.hit
-      : 0
-  if (!own) return 0
-  return f.stance === 'charge' && lane !== aimedLane(f, front, id) ? 0 : f.hit
+  if (front[lane] !== id) return 0
+  const at = lane - front.indexOf(id),
+    width = front.filter((x) => x === id).length
+  const reached =
+    f.stance === 'charge' || f.stance === 'squeeze'
+      ? lane === aimedLane(f, front, id)
+      : f.stance === 'coil'
+        ? at === Math.floor((width - 1) / 2)
+        : f.stance !== 'lash' || at === 0 || at === width - 1
+  return reached ? f.hit : 0
 }
 // A stance that keeps the hero it hurts from changing lanes.
 export const holds = (f: Foe) => f.stance === 'coil'
 export function pose(f: Foe, id: StanceId): Foe {
   const { hit, weak, tough, burst }: Stance = stances[id]
-  const aim = id === 'charge' ? f.aim : undefined
+  const aim = id === 'charge' || id === 'squeeze' ? f.aim : undefined
   return { ...f, stance: id, hit, weak, tough, burst, aim }
 }
 // Roll a stance for the listed creatures, never the one they just had unless

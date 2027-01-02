@@ -10,17 +10,18 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
       </svg>
     )
   }
-  // A placeholder until the vine snake has painted art.
+  // A placeholder until the vine snake has painted art. It spans three lanes,
+  // with its head over the middle one.
   if (kind === 'vine')
     return (
-      <svg className="sprite vine" viewBox="0 0 100 72" aria-hidden="true">
+      <svg className="sprite vine" viewBox="0 0 324 72" aria-hidden="true">
         <path
           d={
             stance === 'lash'
-              ? 'M50 2v20q0 20-20 20T6 58M50 22q0 20 20 20t24 16'
+              ? 'M162 2v14q-80-6-118 46M162 16q80-6 118 46'
               : stance === 'squeeze'
-                ? 'M50 2v12q-26 6 0 14t0 14q-26 6 0 14t6 12'
-                : 'M50 2v26q28 4 22 22T36 62q-16-8 2-18t20 2'
+                ? 'M162 2v14c-60 0-60 18 0 18s60 16 0 16s-60 16 10 18'
+                : 'M162 2v8q46 4 30 24t-54 18q-22 14 24 16t62-14'
           }
           fill="none"
           stroke="#b9d65a"
@@ -28,8 +29,8 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
           strokeLinecap="round"
         />
         <g fill="#ffd36b">
-          <circle cx="47" cy="12" r="3" />
-          <circle cx="55" cy="12" r="3" />
+          <circle cx="157" cy="12" r="3" />
+          <circle cx="167" cy="12" r="3" />
         </g>
       </svg>
     )

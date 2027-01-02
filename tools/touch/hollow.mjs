@@ -37,7 +37,7 @@ export async function hollowOpening({
     const values = await card.locator('b').allTextContents()
     assert.deepEqual(values, [
       foe.tough ? foe.tough + ' 1x' : foe.weak + ' 2x',
-      String(foe.hit),
+      ...(foe.hit ? [String(foe.hit)] : []),
       ...(foe.burst ? [String(foe.burst)] : []),
       String(nerve),
     ])
