@@ -16,6 +16,7 @@ import {
   pieceErrors,
   softened,
   spentOn,
+  throwError,
   unspent,
   up,
   usesWith,
@@ -24,7 +25,7 @@ import {
   type Spend,
   type Use,
 } from './gear.ts'
-import type { Tuned } from './items.ts'
+import type { ItemId, Tuned } from './items.ts'
 import {
   heroes,
   hpMax,
@@ -34,13 +35,22 @@ import {
   type Weapon,
 } from './faces.ts'
 import {
-  aimedLane,
+  basics,
   hitOn,
   holds,
-  kinds,
+  stanceOf,
   type Foe,
   type StanceId,
 } from './foes.ts'
+import {
+  comeBack,
+  endRound,
+  insideOf,
+  shove,
+  special,
+  traitOf,
+  type Mark,
+} from './traits.ts'
 
 export type Part = {
   weak?: Weapon | 'All'
@@ -53,6 +63,11 @@ export type Part = {
   hit: number
   stun?: boolean
   from?: number
+  // Set by creature traits only. Out of reach of a strike on one lane, the
+  // share of damage that gets past a neighbor, and a weapon it has hardened to.
+  under?: boolean
+  less?: number
+  hard?: { as: Weapon; times: number }
 }
 export type Posture = 'Charge' | 'Sweep' | 'Curl' | 'Stumble'
 export type Roll = { posture: Posture; parts: Part[] }
@@ -63,6 +78,8 @@ export type Plan = {
   // Resources spent on a hero's action, and boss pieces used this round.
   spends?: Spend[]
   uses?: Use[]
+  // Resources thrown to greedy creatures, by creature.
+  throws?: { id: ItemId; foe: number }[]
 }
 // A skirmish lists its creatures by id. front[lane] holds the id facing that
 // lane, or null once cleared. A creature in several lanes repeats its id.
@@ -89,6 +106,10 @@ export type Battle = Roll &
     gear?: Gear
     roster?: Hero[]
     maxHp?: number[]
+    // Health each hero loses a round until healed. Set by a creature's sting.
+    stung?: number[]
+    // Multiplies the giant's hits. Only the lab sets it.
+    hitTimes?: number
     // The battle arrange() in gear.ts started from. Never saved.
     arranged?: Battle
   }
@@ -155,55 +176,92 @@ function scare(
   after: Field,
   struck: number[],
   spareTimes: number[],
+  marks: Mark[],
 ) {
   const foes = [...after.foes],
     scares: Scare[] = []
   for (const id of standing(before)) {
     if (after.foes[id].hp) continue
     const now = { ...after, foes }
-    const shy = (n: number) => !!kinds[foes[n].kind].nerve
+    const shy = (n: number) => !!basics(foes[n]).nerve
     const next =
       after.queue.find((n) => foes[n].hp && shy(n)) ??
       [...standing(now)].filter(shy).sort((a, c) => foes[a].hp - foes[c].hp)[0]
     if (next === undefined) break
     const spare = up((struck[id] - before.foes[id].hp) * spareTimes[id]),
-      nerve = nerveOf(b, foes[next].kind)!,
+      nerve = nerveOf(b, foes[next])!,
       runs = spare >= nerve
     scares.push({ id: next, spare, nerve, runs })
-    if (runs) foes[next] = { ...foes[next], hp: 0, fled: true }
+    if (!runs) continue
+    foes[next] = { ...foes[next], hp: 0, fled: true }
+    if (!traitOf(foes[next], 'herd')) continue
+    const { name } = basics(foes[next])
+    let n = 0
+    foes.forEach((f, id) => {
+      if (!f.hp || basics(f).name !== name) return
+      foes[id] = { ...f, hp: 0, fled: true }
+      n++
+    })
+    if (n) marks.push({ trait: 'herd', foe: next, n })
   }
   return { foes, scares }
 }
 export type Fed = { from: number; to: number; amount: number }
 // After all damage. A fallen heart takes the rest with it. A standing one is
-// fed by every creature in front that is still standing, up to its maximum.
-function feed(before: Field, after: Field) {
+// fed by every creature in front that is still standing, up to its maximum. In
+// a fight with no heart, a made-up creature feeds whichever other lacks the most.
+function feed(before: Field, after: Field, rose: number[]) {
   let foes = after.foes
   const fed: Fed[] = []
-  const to = foes.findIndex((f) => kinds[f.kind].heart)
-  if (to < 0) return { foes, fed }
-  if (!foes[to].hp)
-    return {
-      foes: foes.map((f) => (f.hp ? { ...f, hp: 0, withered: true } : f)),
-      fed,
-    }
+  const hearts = foes.flatMap((f, id) => (basics(f).heart ? [id] : []))
+  const heart = hearts.find((id) => foes[id].hp)
+  if (hearts.length && heart === undefined) return { foes: wither(foes), fed }
   for (const from of standing(before)) {
     const { hp, feeds = 0 } = foes[from]
-    const amount = Math.min(feeds, foes[to].max - foes[to].hp)
-    if (!hp || !amount) continue
+    if (!hp || !feeds || rose.includes(from)) continue
+    const lacks = (id: number) => foes[id].max - foes[id].hp
+    const to =
+      heart ??
+      // Slipped Bank's root has nobody to feed.
+      (foes[from].made ? foes : [])
+        .flatMap((f, id) => (f.hp && id !== from ? [id] : []))
+        .sort((x, y) => lacks(y) - lacks(x) || x - y)[0]
+    if (to === undefined) continue
+    const amount = Math.min(feeds, lacks(to))
+    if (!amount) continue
     foes = foes.map((f, id) => (id === to ? { ...f, hp: f.hp + amount } : f))
     fed.push({ from, to, amount })
   }
   return { foes, fed }
 }
+const wither = (foes: Foe[]) =>
+  foes.map((f) => (f.hp ? { ...f, hp: 0, withered: true } : f))
 export function lanes(f: Field): Part[] {
+  const made = f.foes.some((x) => x.made)
   return f.front.map((id, lane) => {
     if (id === null) return { hit: 0, empty: true }
     const { weak, tough } = f.foes[id]
     const hit = hitOn(f.foes[id], f.front, id, lane)
     const stun = hit > 0 && holds(f.foes[id])
-    return { weak, tough, hit, ...(stun && { stun }) }
+    const part = { weak, tough, hit, ...(stun && { stun }) }
+    return made ? { ...part, ...guarded(f, id) } : part
   })
+}
+// What traits put between a strike and this creature.
+function guarded(f: Field, id: number): Partial<Part> {
+  const foe = f.foes[id],
+    harden = foe.hard && traitOf(foe, 'harden')
+  const shares = f.front.flatMap((x, lane) => {
+    if (x === null || x === id) return []
+    const beside = f.front[lane - 1] === id || f.front[lane + 1] === id
+    const t = beside && traitOf(f.foes[x], 'shelter')
+    return t ? [t.times] : []
+  })
+  return {
+    ...(stanceOf(foe)?.under && { under: true }),
+    ...(shares.length && { less: Math.min(...shares) }),
+    ...(harden && { hard: { as: foe.hard!, times: harden.times } }),
+  }
 }
 // Fill open lanes from the left with the first waiting creature that fits.
 function stepIn(f: Field): Field {
@@ -239,9 +297,9 @@ function settle(f: Field, order: number[], hp: number[]) {
     foes: f.foes,
     front,
     queue: [
-      ...[...sentBack].filter((id) => kinds[f.foes[id].kind].heart),
+      ...[...sentBack].filter((id) => basics(f.foes[id]).heart),
       ...f.queue.filter((id) => f.foes[id].hp),
-      ...[...sentBack].filter((id) => !kinds[f.foes[id].kind].heart),
+      ...[...sentBack].filter((id) => !basics(f.foes[id]).heart),
     ],
   })
   return {
@@ -291,6 +349,9 @@ export function multiplier(p: Part, e: string, claw = 2) {
   if (p.weak === e || p.weak === 'All') return claw
   return p.tough && p.tough !== e ? 0.5 : 1
 }
+// The same, with any trait that makes this weapon or this creature weaker.
+export const through = (p: Part, e: string, claw = 2) =>
+  multiplier(p, e, claw) * (p.hard?.as === e ? p.hard.times : 1)
 export function targets(f: Face, who: number, b: Battle, position: number) {
   return b.hp
     .map((_, i) => i)
@@ -309,7 +370,7 @@ export function targets(f: Face, who: number, b: Battle, position: number) {
 export function reaches(parts: Part[], at: number, face: Face, side?: number) {
   const here = parts[at]
   if (!here || here.hidden) return false
-  if (face.aim !== 'side') return !here.empty
+  if (face.aim !== 'side') return !here.empty && !here.under
   const next = side ? parts[at + side] : undefined
   return !!next && !next.hidden && !(here.empty && next.empty)
 }
@@ -341,6 +402,8 @@ export type Act = {
   face: Face
   spent: Tuned[]
   error: string
+  // The creature this hero is inside, or -1.
+  inside: number
   // Lanes the strike reaches, and its damage to each of them.
   lanes: number[]
   hits: number[]
@@ -357,7 +420,10 @@ const does = (items: Tuned[], trait: NonNullable<Tuned['does']>[number]) =>
 export function preview(raw: Battle) {
   const b = arrange(raw),
     g = b.gear,
-    wide = partyGear(b)
+    wide = partyGear(b),
+    // Whether any creature trait is in play.
+    odd = special(b)
+  const marks: Mark[] = []
   const kit = kitOf(b),
     { choices, order } = b.plan
   const each = b.hp.map((_, i) => i)
@@ -376,13 +442,15 @@ export function preview(raw: Battle) {
   const uses = g ? (b.plan.uses ?? []) : [],
     played = uses.map((use) => ({ use, item: acting(g!, use)! }))
   const useErrors = g ? pieceErrors(b) : []
-  const gearError = useErrors.find(Boolean) ?? ''
+  const throws = (g && b.plan.throws) || []
+  const gearError = useErrors.find(Boolean) || (throws.length ? throwError(b) : '')
   const act = (hero: number, choice: Choice, main: boolean): Act => ({
     hero,
     choice,
     face: kit[hero][choice.slot],
     spent: g && main ? spentOn(b, hero).map((s) => itemOf(g, s.id)) : [],
     error: '',
+    inside: odd ? insideOf(b, hero) : -1,
     lanes: [],
     hits: [],
     weak: false,
@@ -397,6 +465,11 @@ export function preview(raw: Battle) {
     if (b.wait[i][c.slot]) return 'Still resting'
     const shieldOf = (id: number, n: number) => (shield[id] += n)
     const times = f.repeat ?? 1
+    if (a.inside >= 0) {
+      if (!isAttack(f)) return 'Can only strike from inside'
+      shieldOf(i, (f.guard ?? 0) * times)
+      return ''
+    }
     if (isAttack(f)) {
       if (b.parts[pos[i]].hidden) return places[pos[i]] + ' is hidden'
       if (f.aim === 'side') {
@@ -498,7 +571,10 @@ export function preview(raw: Battle) {
   let pieceDamage = 0
   for (const [i, { use, item }] of played.entries()) {
     if (!item?.n.lane || useErrors[i]) continue
-    const n = up(multiplier(b.parts[use.at!], item.as ?? '') * item.n.lane)
+    const part = b.parts[use.at!]
+    const n = part.under
+      ? 0
+      : up(through(part, item.as ?? '') * item.n.lane * (part.less ?? 1))
     const id = before.front[use.at!]
     if (id === null) continue
     struck[id] += n
@@ -507,6 +583,9 @@ export function preview(raw: Battle) {
   // Strikes land left lane to right. That only matters to Bone, which helps
   // every strike after it, and to a hero's first strike.
   let after = 0
+  // Creatures a strike has already reached, for bark plates, and new cracks.
+  const plated = new Set<number>(),
+    cracks = before.foes.map((f) => f.cracks ?? 0)
   const used = each.map(() => false)
   for (const h of order)
     for (const a of acts) {
@@ -515,10 +594,20 @@ export function preview(raw: Battle) {
       const at = pos[h],
         side = f.aim === 'side' ? a.choice.side : undefined
       const kinds = [f.effect, ...spent.flatMap((x) => x.as ?? [])]
+      const inside = a.inside >= 0
       const on = (lane: number) =>
-        Math.max(...kinds.map((e) => multiplier(b.parts[lane], e, f.claw)))
+        inside
+          ? traitOf(before.foes[a.inside], 'swallow')!.times
+          : Math.max(...kinds.map((e) => through(b.parts[lane], e, f.claw)))
+      const soft = (lane: number) =>
+        !inside && kinds.some((e) => multiplier(b.parts[lane], e, f.claw) > 1)
       a.hits = b.parts.map(() => 0)
-      a.lanes = side ? [at, at + side] : [at]
+      // From inside, a strike always lands on that creature, once.
+      const own = inside
+        ? before.front[at] === a.inside ? at : before.front.indexOf(a.inside)
+        : at
+      const direct = side && !inside ? [at, at + side] : [own]
+      a.lanes = direct
       const power =
         f.power +
         boost[h] * (f.pearl ?? 1) +
@@ -531,14 +620,27 @@ export function preview(raw: Battle) {
         const full = Math.max(0, power + after + (first && g ? g.store[h] : 0))
         const opening =
           first && g && !g.struck[h] ? heroGear(b, h, 'first') || 1 : 1
-        const deal = (lane: number, share = 1) =>
-          up(on(lane) * full * times * opening * share)
-        const direct = side ? [at, at + side] : [at]
+        const plain = (lane: number, share: number) =>
+          on(lane) * full * times * opening * share
+        // Creatures this strike reaches, for traits that count strikes.
+        const met = new Set<number>()
+        const deal = (lane: number, share = 1) => {
+          const id = before.front[lane]
+          if (!odd || id === null) return up(plain(lane, share))
+          const foe = before.foes[id]
+          const bark = plated.has(id) ? undefined : traitOf(foe, 'bark')
+          const all = plain(lane, share),
+            n = up(all * (b.parts[lane].less ?? 1) * (bark?.times ?? 1))
+          if (!n) return 0
+          if (bark) marks.push({ trait: 'bark', foe: id, hero: h, n: up(all) - n })
+          met.add(id)
+          return n + up((traitOf(foe, 'cracks')?.n ?? 0) * cracks[id])
+        }
         for (const lane of direct) a.hits[lane] += deal(lane)
         // Each Sinew takes one more lane, where it hurts most.
         const reached = [...direct]
         for (const x of spent) {
-          if (!x.n.beside) continue
+          if (!x.n.beside || inside) continue
           const open = reached
             .flatMap((l) => [l - 1, l + 1])
             .filter((l) => !reached.includes(l) && b.parts[l] && on(l))
@@ -549,15 +651,55 @@ export function preview(raw: Battle) {
         }
         a.lanes = reached
         used[h] = true
+        for (const id of met) {
+          const foe = before.foes[id],
+            thorns = traitOf(foe, 'thorny')
+          plated.add(id)
+          if (thorns?.n) {
+            cost[h] += up(thorns.n)
+            marks.push({ trait: 'thorny', foe: id, hero: h, n: up(thorns.n) })
+          }
+          if (
+            traitOf(foe, 'cracks') &&
+            reached.some((l) => before.front[l] === id && soft(l))
+          ) {
+            cracks[id]++
+            marks.push({ trait: 'cracks', foe: id, hero: h, n: 1 })
+          }
+        }
         after += sum(spent, 'after')
       }
-      a.weak = a.lanes.some((lane) => a.hits[lane] > 0 && on(lane) > 1)
+      a.weak = a.lanes.some((lane) => a.hits[lane] > 0 && soft(lane))
       a.hits.forEach((n, lane) => {
         const id = before.front[lane]
         if (id === null) return
         damage[h] += n
         struck[id] += n
       })
+    }
+  const besides = (id: number) =>
+    new Set(
+      before.front.flatMap((x, lane) =>
+        x === id ? [before.front[lane - 1], before.front[lane + 1]] : [],
+      ),
+    )
+  const onto = (a: Act, id: number) =>
+    a.hits.reduce((n, x, lane) => n + (before.front[lane] === id ? x : 0), 0)
+  if (odd)
+    for (const a of acts) {
+      if (a.face.effect !== 'Burn' && !a.spent.some((x) => x.as === 'Burn'))
+        continue
+      for (const id of standing(before)) {
+        const t = traitOf(before.foes[id], 'tinder')
+        if (!t || !onto(a, id)) continue
+        for (const next of besides(id)) {
+          if (next === null || next === undefined || next === id) continue
+          const n = up(onto(a, id) * t.share)
+          struck[next] += n
+          damage[a.hero] += n
+          marks.push({ trait: 'tinder', foe: id, hero: a.hero, n })
+        }
+      }
     }
   if (g) {
     // Spare damage from every strike with a Spore sac, all at once.
@@ -568,16 +710,8 @@ export function preview(raw: Battle) {
       for (const id of standing(before)) {
         const spare = direct[id] - before.foes[id].hp
         if (spare <= 0 || !struckBy(a, id)) continue
-        const own = a.hits.reduce(
-          (n, x, lane) => n + (before.front[lane] === id ? x : 0),
-          0,
-        )
-        const beside = new Set(
-          before.front.flatMap((x, lane) =>
-            x === id ? [before.front[lane - 1], before.front[lane + 1]] : [],
-          ),
-        )
-        for (const next of beside) {
+        const own = onto(a, id)
+        for (const next of besides(id)) {
           if (next === null || next === undefined || next === id) continue
           const n = up(Math.min(spare, own) * share)
           struck[next] += n
@@ -599,9 +733,13 @@ export function preview(raw: Battle) {
       1,
     ),
   )
-  const scared = scare(b, before, hurt, struck, spareTimes),
+  const { foes: back, rose } = odd
+    ? comeBack(hurt.foes, before.foes)
+    : { foes: hurt.foes, rose: [] }
+  for (const id of rose) marks.push({ trait: 'shed', foe: id, n: back[id].hp })
+  const scared = scare(b, before, { ...hurt, foes: back }, struck, spareTimes, marks),
     { scares } = scared
-  const fedFoes = feed(before, { ...hurt, foes: scared.foes }),
+  const fedFoes = feed(before, { ...hurt, foes: scared.foes }, rose),
     { fed } = fedFoes
   const foes = foesHeal
     ? fedFoes.foes.map((f) =>
@@ -617,9 +755,14 @@ export function preview(raw: Battle) {
     const id = before.front[lane]
     if (canceled || id === null) return 0
     if (!b.foes) return part.hit
+    // It fell this round, even though it is back.
+    if (rose.includes(id)) return 0
     const { hp, fled, burst = 0 } = foes[id]
     const hit = hp ? hitOn(foes[id], before.front, id, lane) : fled ? 0 : burst
-    return hit && g ? softened(b, lane, hit) : hit
+    const left = hit && g ? softened(b, lane, hit) : hit
+    if (!hp || !throws.some((x) => x.foe === id)) return left
+    if (left) marks.push({ trait: 'greedy', foe: id, hero: order[lane], n: left })
+    return 0
   })
   if (g) {
     for (const a of acts) {
@@ -633,6 +776,13 @@ export function preview(raw: Battle) {
       if (pos[i] >= 0) hits[pos[i]] = up(hits[pos[i]] * takes[i])
     })
   }
+  // A sting wears off with any healing, and like an item it never takes a
+  // hero's last health.
+  const stung = b.stung ? b.stung.map((n, i) => (b.hp[i] && !heals[i] ? n : 0)) : zero()
+  stung.forEach((n, i) => {
+    cost[i] += n
+    if (n) marks.push({ trait: 'sting', foe: -1, hero: i, n })
+  })
   // An item never takes a hero's last health.
   const mended = b.hp.map((v, i) =>
     v
@@ -643,7 +793,15 @@ export function preview(raw: Battle) {
       : 0,
   )
   const hp = mended.map((v, i) => {
-    loss[i] = v ? Math.max(0, hits[pos[i]] - shield[i]) : 0
+    const hit = hits[pos[i]]
+    loss[i] = v ? Math.max(0, hit - shield[i]) : 0
+    const id = odd && hit ? before.front[pos[i]] : null
+    const needle = id !== null && foes[id].hp && traitOf(foes[id], 'needle')
+    if (v && needle && loss[i] < Math.min(hit, up(needle.n))) {
+      const least = Math.min(hit, up(needle.n))
+      marks.push({ trait: 'needle', foe: id, hero: i, n: least - loss[i] })
+      loss[i] = least
+    }
     return Math.max(0, v - loss[i])
   })
   // Pieces that hurt a creature at the end of the round.
@@ -661,21 +819,62 @@ export function preview(raw: Battle) {
       final = foes.map((f, id) =>
         f.hp && late[id] ? { ...f, hp: Math.max(0, f.hp - up(late[id])) } : f,
       )
-      if (final.some((f, id) => !f.hp && foes[id].hp && kinds[f.kind].heart))
-        final = final.map((f) => (f.hp ? { ...f, hp: 0, withered: true } : f))
+      if (odd) {
+        const again = comeBack(final, foes)
+        final = again.foes
+        for (const id of again.rose)
+          marks.push({ trait: 'shed', foe: id, n: final[id].hp })
+      }
+      if (
+        final.some((f, id) => !f.hp && foes[id].hp && basics(f).heart) &&
+        !final.some((f) => f.hp && basics(f).heart)
+      )
+        final = wither(final)
     }
   }
+  final = odd
+    ? final.map((f, id) => (cracks[id] ? { ...f, cracks: cracks[id] } : f))
+    : final
+  const kept = g ? (usesWith(b, 'saved').length ? g.bag : unspent(b)) : []
+  const ending = odd
+    ? endRound(final, { before, order, acts, struck, loss, hp, bag: kept, stung })
+    : undefined
+  if (ending) {
+    final = ending.foes
+    marks.push(...ending.marks)
+    ending.marks.length = 0
+  }
   const left = final.reduce((n, f) => n + f.hp, 0)
-  // A creature that falls or runs holds no one.
-  const locked = hp.map(
-    (v, i) =>
+  // A creature that falls, runs or splits holds no one.
+  const gripped = hp.map((v, i) => {
+    const id = before.front[pos[i]]
+    return (
       !!(v && loss[i] && b.parts[pos[i]].stun) &&
-      (!b.foes || !!final[before.front[pos[i]]!].hp),
+      (!b.foes || (!!final[id!].hp && !ending?.parted.includes(id!)))
+    )
+  })
+  const locked = gripped.map(
+    (x, i) => x || (!!ending && final.some((f) => f.hp && f.ate?.hero === i)),
   )
-  const next = b.foes ? settle({ ...hurt, foes: final }, order, hp) : null
-  // A fully blocked charge leaves the boar dazed next round, and a coil that
-  // holds someone is followed by a squeeze.
+  const next = b.foes
+    ? settle(
+        {
+          foes: final,
+          front: ending?.front ?? before.front,
+          queue: ending?.queue ?? before.queue,
+        },
+        order,
+        hp,
+      )
+    : null
+  if (next && ending) {
+    next.order = shove(next.order, ending, locked)
+    marks.push(...ending.marks)
+  }
+  // Stances that follow for certain, such as a daze after a blocked charge or
+  // a squeeze after a hold, and creatures whose next hit is on a hero they hold.
   const settled: Partial<Record<number, StanceId>> = {}
+  const gripping: number[] = []
   // Creatures that keep their stance, and what the giant's places do next
   // round whatever it rolls.
   const keeps: number[] = []
@@ -686,25 +885,27 @@ export function preview(raw: Battle) {
   standing(before).forEach((id) => {
     const foe = before.foes[id]
     if (!final[id].hp || !b.foes) return
-    const held = order.find((h, lane) => before.front[lane] === id && locked[h])
-    if (next && holds(foe) && held !== undefined) {
-      settled[id] = 'squeeze'
-      // The squeeze stays on that hero, whichever lane they end up in.
+    const then = stanceOf(foe)?.then,
+      to = then?.to as StanceId
+    if (then?.when === 'always') settled[id] = to
+    const held = order.find((h, lane) => before.front[lane] === id && gripped[h])
+    if (next && then?.when === 'held' && held !== undefined) {
+      settled[id] = to
+      gripping.push(id)
+      // The next hit stays on that hero, whichever lane they end up in.
       const aim = next.order.indexOf(held) - next.field.front.indexOf(id)
       next.field.foes = next.field.foes.map((f, n) =>
         n === id ? { ...f, aim } : f,
       )
     }
-    if (skull) {
-      const hitting = before.front.flatMap((x, lane) =>
-        x === id && hits[lane] ? [lane] : [],
-      )
-      if (hitting.length && hitting.every(stopped)) settled[id] = 'dazed'
-    }
-    if (foe.stance !== 'charge') return
-    const lane = aimedLane(foe, before.front, id)
-    if (g ? stopped(lane) : shield[order[lane]] >= foe.hit) settled[id] = 'dazed'
+    const hitting = before.front.flatMap((x, lane) =>
+      x === id && hits[lane] ? [lane] : [],
+    )
+    const blocked = hitting.length > 0 && hitting.every(stopped)
+    if (skull && blocked) settled[id] = 'dazed'
+    if (then?.when === 'blocked' && blocked) settled[id] = to
   })
+  Object.assign(settled, ending?.settled)
   if (g) {
     if (skull && !b.foes)
       b.parts.forEach((_, lane) => {
@@ -770,8 +971,18 @@ export function preview(raw: Battle) {
     // Who feeds the heart this round and how much. foes already counts it.
     fed,
     settled,
+    gripping,
     keeps,
     places: places_,
+    // Everything a creature trait did this round.
+    marks,
+    // Who will be stung, extra rest, and the bag after any resource is taken.
+    stung: ending?.stung ?? stung,
+    sapped: ending?.sapped ?? zero(),
+    bag: ending?.bag ?? kept,
+    // Creatures a split has just made.
+    born: ending?.born ?? [],
+    odd,
     struck,
     // Health lost at the very end of the round, after the creatures hit.
     late,
@@ -797,7 +1008,7 @@ export function resolve(b: Battle): Battle {
     let n = face.rest + up(sum(spent, 'rest'))
     if (weak && eased.length)
       n = Math.min(n, ...eased.map((x) => up(x.n.restOnWeak!)))
-    rest.set(hero + ':' + choice.slot, face.tireless ? 0 : n)
+    rest.set(hero + ':' + choice.slot, face.tireless ? 0 : n + p.sapped[hero])
   }
   const wait = b.wait.map((row, i) =>
     row.map((n, slot) => rest.get(i + ':' + slot) ?? Math.max(0, n - 1)),
@@ -814,6 +1025,7 @@ export function resolve(b: Battle): Battle {
     start: plan,
     history: [],
     wait,
+    ...(p.odd && { stung: p.stung }),
     ...(b.gear && { gear: spentGear(b, p) }),
   }
 }
@@ -853,7 +1065,7 @@ function spentGear(b: Battle, p: Forecast): Gear {
   const used = uses.filter((u) => !does([itemOf(g, u.id)], 'echo')).at(-1)
   return {
     ...g,
-    bag: usesWith(b, 'saved').length ? g.bag : unspent(b),
+    bag: p.bag,
     pieces: g.pieces.map(({ id, wait }) => ({
       id,
       wait: uses.some((u) => u.id === id)

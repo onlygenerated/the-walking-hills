@@ -11,7 +11,7 @@ import {
   multiplier,
 } from './combat.ts'
 import { rollStances, type StanceId } from './foes.ts'
-import { kitOf, shifted } from './gear.ts'
+import { kitOf, shifted, up } from './gear.ts'
 import type { FightId } from './skirmish.ts'
 import { random } from './random.ts'
 import { heroes, upgrades, weapons } from './faces.ts'
@@ -134,6 +134,8 @@ export function roll(seed: number, stage: number, b: Battle): Roll {
     for (const part of parts)
       if (!part.hit && !part.hidden) part.hit = range(2, 4)
   }
+  if (b.hitTimes !== undefined)
+    for (const part of parts) part.hit = up(part.hit * b.hitTimes)
   // A locked survivor always has a usable basic strike in their lane.
   const kit = kitOf(b)
   b.plan.order.forEach((h, i) => {
@@ -191,9 +193,10 @@ const nextFoes = (run: Run, p: Forecast, foes = p.foes) =>
     foes,
     run.seed,
     run.b.turn + 1,
-    shifted(run.b).front,
+    [...shifted(run.b).front!, ...p.born],
     p.settled,
     p.keeps,
+    p.gripping,
   )
 export function commit(run: Run): Run {
   if (run.mode !== 'fight') throw Error('No turn to commit')

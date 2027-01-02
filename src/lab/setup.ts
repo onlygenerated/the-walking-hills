@@ -1,9 +1,19 @@
 // A lab setup: everything a batch of runs is played with. It is plain JSON, so
 // it saves in the browser and moves between devices as text.
+import type { Creature } from '../creatures.ts'
 import { heroes } from '../faces.ts'
 import type { Hero } from '../gear.ts'
 import { itemIds, items, type Amount, type ItemId, type Tuning } from '../items.ts'
-import type { Settings } from '../trip.ts'
+import { stopName, stops, toughness, usualStages, type Settings, type Stage, type Stop } from '../trip.ts'
+import {
+  fightError,
+  memberOf,
+  mine,
+  nameOfMine,
+  readCreature,
+  readFight,
+  type LabFight,
+} from './creatures.ts'
 import { builtin, readHero, whole } from './heroes.ts'
 import { habits, type Habit } from './player.ts'
 
@@ -17,7 +27,22 @@ export type Setup = {
   heroes: Hero[]
   habit: Habit
   runs: number
+  // Made-up creatures and fights that the run uses.
+  creatures: Creature[]
+  fights: LabFight[]
+  // The fights in order: a built-in one by id, or 'my:' and a saved one's name.
+  // times multiplies the health of its creatures.
+  layout: Row[]
+  giantHits: number
+  // One fight alone, with this many random items in hand.
+  alone: { on: boolean; items: number } & Row
+  // Leave each trait off in half of the runs, to compare.
+  mix: boolean
 }
+export type Row = { fight: string; times: number }
+export const usualLayout = (): Row[] =>
+  stops.map((fight) => ({ fight, times: toughness[fight] }))
+export const maxFights = 12
 export const freshSetup = (): Setup => ({
   off: [],
   tuning: {},
@@ -26,8 +51,18 @@ export const freshSetup = (): Setup => ({
   heroes: [],
   habit: 'usual',
   runs: 200,
+  creatures: [],
+  fights: [],
+  layout: usualLayout(),
+  giantHits: 1,
+  alone: { on: false, fight: 'edge', times: 1, items: 0 },
+  mix: false,
 })
 export const maxRuns = 5000
+const twoPlaces = (n: number, low: number) =>
+  Number.isFinite(n) ? Math.min(20, Math.max(low, Math.round(n * 100) / 100)) : 1
+export const healthTimes = (n: number) => twoPlaces(n, 0.1)
+export const hitTimes = (n: number) => twoPlaces(n, 0)
 
 export type Side = 'good' | 'bad' | 'recharge'
 export const defaultOf = (id: ItemId, side: Side, k?: Amount) => {
@@ -82,6 +117,40 @@ export function partyError(s: Setup) {
   }
   return ''
 }
+export const fightName = (fight: string) =>
+  nameOfMine(fight) || (stops.includes(fight as Stop) ? stopName(fight as Stop) : fight)
+// The rows this setup plays.
+export const playing = (s: Setup): Row[] => (s.alone.on ? [s.alone] : s.layout)
+// What is wrong with the fights, or ''.
+export function layoutError(s: Setup) {
+  const rows = playing(s)
+  if (!rows.length) return 'The run has no fights. Add one on the Fights tab.'
+  for (const [i, { fight }] of rows.entries()) {
+    if (fight === 'giant' && i < rows.length - 1) return 'The giant can only come last.'
+    if (stops.includes(fight as Stop)) continue
+    const made = s.fights.find((f) => mine(f.name) === fight)
+    if (!made) return 'Fight ' + (i + 1) + ' is gone. Choose another on the Fights tab.'
+    const wrong = fightError(made, s.creatures)
+    if (wrong) return made.name + ': ' + wrong
+  }
+  return ''
+}
+export const setupError = (s: Setup) => partyError(s) || layoutError(s)
+function stagesFor(s: Setup): Stage[] {
+  return playing(s).map(({ fight, times }) => {
+    const made = s.fights.find((f) => mine(f.name) === fight)
+    return {
+      name: fightName(fight),
+      tough: times,
+      ...(made
+        ? { foes: made.foes.flatMap((x) => memberOf(x, s.creatures) ?? []) }
+        : { stop: fight as Stop }),
+    }
+  })
+}
+const plainLayout = (s: Setup) =>
+  !s.alone.on && JSON.stringify(s.layout) === JSON.stringify(usualLayout())
+export const stagesIn = (s: Setup) => (plainLayout(s) ? usualStages : stagesFor(s))
 export function toSettings(s: Setup): Settings {
   const used = s.heroes.filter(
     (h) => s.party.includes(h.name) || s.giant.includes(h.name),
@@ -94,6 +163,9 @@ export function toSettings(s: Setup): Settings {
     ...(used.length && { roster: all }),
     party: s.party.map(index),
     giantParty: s.giant.map(index),
+    ...(!plainLayout(s) && { stages: stagesFor(s) }),
+    ...(s.giantHits !== 1 && { giantHits: s.giantHits }),
+    ...(s.alone.on && s.alone.items && { random: s.alone.items }),
   }
 }
 
@@ -131,6 +203,24 @@ export function readSetup(text: string): Setup {
     const taken = [...heroes, ...made.map((m) => m.name)]
     if (h && !taken.includes(h.name)) made.push(h)
   }
+  const creatures: Creature[] = []
+  for (const row of Array.isArray(x.creatures) ? x.creatures : []) {
+    const c = readCreature(row)
+    if (c && !creatures.some((m) => m.name === c.name)) creatures.push(c)
+  }
+  const fights: LabFight[] = []
+  for (const row of Array.isArray(x.fights) ? x.fights : []) {
+    const f = readFight(row)
+    if (f && !fights.some((m) => m.name === f.name)) fights.push(f)
+  }
+  const times = (n: unknown, or: number) =>
+    typeof n === 'number' && Number.isFinite(n) ? healthTimes(n) : or
+  const known = (fight: unknown): fight is string =>
+    typeof fight === 'string' && (stops.includes(fight as Stop) || !!nameOfMine(fight))
+  const layout = (Array.isArray(x.layout) ? x.layout : base.layout)
+    .filter((row: any) => known(row?.fight))
+    .slice(0, maxFights)
+    .map((row: any) => ({ fight: row.fight, times: times(row.times, 1) }))
   const names = (row: unknown, or: string[]) =>
     Array.isArray(row) ? row.map(String).slice(0, or.length) : or
   return {
@@ -141,5 +231,16 @@ export function readSetup(text: string): Setup {
     heroes: made,
     habit: Object.keys(habits).includes(x.habit) ? x.habit : base.habit,
     runs: whole(x.runs, 1, maxRuns, base.runs),
+    creatures,
+    fights,
+    layout,
+    giantHits: typeof x.giantHits === 'number' ? hitTimes(x.giantHits) : 1,
+    alone: {
+      on: x.alone?.on === true,
+      fight: known(x.alone?.fight) ? x.alone.fight : base.alone.fight,
+      times: times(x.alone?.times, 1),
+      items: whole(x.alone?.items, 0, 30, 0),
+    },
+    mix: x.mix === true,
   }
 }

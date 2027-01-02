@@ -36,7 +36,7 @@ const withBruiser = (): Setup => ({
   giant: ['Bruiser', 'Warden', 'Cinder', 'Stitch', 'Caller'],
   heroes: [bruiser()],
 })
-const library = (): Library => ({ draft: freshSetup(), heroes: [], setups: [], results: [] })
+const library = (): Library => ({ draft: freshSetup(), heroes: [], creatures: [], fights: [], setups: [], results: [] })
 
 describe('built heroes', () => {
   it('need a name of their own and an action that always works', () => {

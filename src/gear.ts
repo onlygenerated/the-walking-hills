@@ -21,7 +21,8 @@ import {
   type Face,
   type Weapon,
 } from './faces.ts'
-import { kinds, type Foe, type Kind } from './foes.ts'
+import { basics, kinds, type Foe, type Kind } from './foes.ts'
+import { insideOf, traitOf } from './traits.ts'
 import {
   items,
   tuned,
@@ -166,8 +167,8 @@ export function heroGear(b: Battle, h: number, amount: Amount) {
       n += itemOf(b.gear!, a.id).n[amount] ?? 0
   return n
 }
-export const nerveOf = (b: Battle, kind: Kind) => {
-  const nerve = kinds[kind].nerve
+export const nerveOf = (b: Battle, who: Kind | Foe) => {
+  const { nerve } = typeof who === 'string' ? kinds[who] : basics(who)
   return nerve && Math.max(1, nerve - partyGear(b).nerve)
 }
 export const movedLane = (b: Battle, h: number) =>
@@ -243,7 +244,7 @@ export const fits = (id: ItemId, f?: Face) => {
 // What is left in the bag with this plan.
 export function unspent(b: Battle) {
   const bag = [...b.gear!.bag]
-  for (const s of b.plan.spends ?? []) {
+  for (const s of [...(b.plan.spends ?? []), ...(b.plan.throws ?? [])]) {
     const i = bag.indexOf(s.id)
     if (i >= 0) bag.splice(i, 1)
   }
@@ -266,6 +267,28 @@ export function spend(b: Battle, id: ItemId, hero: number): Battle {
 export function unspend(b: Battle, index: number): Battle {
   const spends = (b.plan.spends ?? []).filter((_, i) => i !== index)
   return change(b, { spends })
+}
+
+// Greedy creatures. One resource each keeps them eating for the round.
+export const canThrow = (b: Battle) =>
+  [...new Set(b.front)].filter(
+    (id): id is number =>
+      id !== null &&
+      !!traitOf(b.foes![id], 'greedy') &&
+      !b.plan.throws?.some((x) => x.foe === id),
+  )
+export function throwTo(b: Battle, id: ItemId, foe: number): Battle {
+  if (!unspent(b).includes(id) || !canThrow(b).includes(foe)) return b
+  return change(b, { throws: [...(b.plan.throws ?? []), { id, foe }] })
+}
+// What is wrong with the throws in this plan, on the board as it stands.
+export function throwError(b: Battle) {
+  const all = b.plan.throws ?? []
+  const open = canThrow({ ...b, plan: { ...b.plan, throws: [] } })
+  const fine = all.every(
+    (x, i) => open.includes(x.foe) && all.findIndex((y) => y.foe === x.foe) === i,
+  )
+  return fine ? '' : 'Throw it to a greedy creature in front'
 }
 
 // Boss pieces.
@@ -498,9 +521,13 @@ export function useError(s: Battle, use: Use, b = s): string {
 // Every legal choice for one hero where they stand.
 export function options(b: Battle, h: number, kit = kitOf(b)): Choice[] {
   if (!b.hp[h] || b.gear?.bound[h]) return []
-  const at = b.plan.order.indexOf(h)
+  const at = b.plan.order.indexOf(h),
+    inside = insideOf(b, h) >= 0
   return kit[h].flatMap((f, slot): Choice[] => {
     if (b.wait[h][slot]) return []
+    if (inside)
+      return !isAttack(f) ? []
+        : [f.aim === 'side' ? { slot, side: at ? -1 : 1 } : { slot }]
     if (isAttack(f))
       return f.aim === 'side'
         ? sides(b.parts, at, f).map((side) => ({ slot, side }))

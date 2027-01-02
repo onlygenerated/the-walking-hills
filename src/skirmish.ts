@@ -1,6 +1,7 @@
 import { lanes, setupSkirmish } from './combat.ts'
 import {
   doze,
+  kinds,
   rollStances,
   sleepOdds,
   type Foe,
@@ -11,12 +12,13 @@ import { key, type Run } from './run.ts'
 
 // Pike, Warden and Cinder.
 export const party = [0, 1, 2]
-const beetle = (hp: number) => ({ kind: 'beetle' as Kind, hp })
-const puffcap = (hp: number) => ({ kind: 'puffcap' as Kind, hp })
-const boar = (hp: number) => ({ kind: 'boar' as Kind, hp, wide: 2 })
-const vine = (hp: number) => ({ kind: 'vine' as Kind, hp, wide: 3 })
-const orchid = (hp: number) => ({ kind: 'orchid' as Kind, hp })
-const root = (hp: number) => ({ kind: 'root' as Kind, hp })
+const some = (kind: Kind) => (hp: number) => ({ kind, hp, wide: kinds[kind].wide })
+const beetle = some('beetle')
+const puffcap = some('puffcap')
+const boar = some('boar')
+const vine = some('vine')
+const orchid = some('orchid')
+const root = some('root')
 export const fights = {
   edge: {
     name: 'Hollow’s Edge',
@@ -76,6 +78,18 @@ export function startSkirmish(
       const j = Math.floor(r() * (i + 1))
       ;[foes[i], foes[j]] = [foes[j], foes[i]]
     }
+  return begin(foes, seed, fight, sleep, who)
+}
+// A fight against these creatures in this order: the first ones that fit are in
+// front and the rest wait.
+export function begin(
+  foes: Foe[],
+  seed: number,
+  // A fight built in the lab is never shown, so its kind is only a label.
+  kind = 'made' as FightId,
+  sleep = sleepOdds,
+  who = party,
+): Run {
   const awake = setupSkirmish(who, rollStances(foes, seed, 1))
   // Only creatures in front can be found asleep.
   const found = doze(awake.foes!, seed, awake.front!, sleep)
@@ -85,7 +99,7 @@ export function startSkirmish(
     parts: lanes({ foes: found, front: awake.front!, queue: awake.queue! }),
   }
   return {
-    kind: fight,
+    kind,
     seed,
     stage: 0,
     b,

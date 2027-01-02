@@ -1,19 +1,22 @@
 // The simulated player. It is the only place that decides how a run is played,
 // so a better player can replace it without touching the lab or the report.
 //
-// It sees one round at a time. It starts from strong strikes, improves one hero
+// It sees one round at a time, plus a rough price for what a creature's trait
+// leaves behind, such as a sting or a growing hit. It starts from strong strikes, improves one hero
 // at a time, then adds boss pieces and resources that help enough. It takes
 // boss pieces and artifacts at random, keeps the newest things in the bag, and
 // never saves anything for a later fight on purpose.
-import { preview, type Battle, type Choice } from '../combat.ts'
+import { preview, type Battle, type Choice, type Forecast } from '../combat.ts'
 import { isAttack } from '../faces.ts'
 import {
   arrange,
   canMove,
+  canThrow,
   fits,
   kitOf,
   options,
   spend,
+  throwTo,
   unspent,
   usePiece,
   useOptions,
@@ -21,6 +24,7 @@ import {
 import { items } from '../items.ts'
 import { random } from '../random.ts'
 import { commit } from '../run.ts'
+import type { TraitId } from '../traits.ts'
 import {
   afterRound,
   artifactHomes,
@@ -97,6 +101,28 @@ function score(b: Battle) {
   p.hp.forEach((hp, h) => {
     if (b.hp[h]) v += 0.8 * (hp - b.hp[h]) - (hp ? (hp < 3 ? 2 : 0) : 12)
   })
+  return p.odd ? v + foresight(b, p) : v
+}
+// What creature traits leave for later rounds, which this round's health does
+// not show. A creature that comes back was still worth felling.
+const worth: Partial<Record<TraitId, number>> = {
+  swallow: -6,
+  pluck: -3,
+  sap: -1,
+  shove: -0.5,
+  simmer: -1.5,
+  shed: 1,
+  cracks: 1,
+}
+function foresight(b: Battle, p: Forecast) {
+  let v = 0
+  for (const { trait, n } of p.marks) v += (worth[trait] ?? 0) * n
+  for (const n of p.stung) v -= 2.5 * n
+  b.foes?.forEach((f, id) => {
+    if (!f.ate) return
+    const left = p.foes[id].hp ? (p.foes[id].ate?.left ?? 0) : 0
+    v += 0.4 * (f.ate.left - left) + (left ? 0 : 4)
+  })
   return v
 }
 const set = (b: Battle, plan: Partial<Battle['plan']>): Battle => ({
@@ -162,13 +188,17 @@ export function think(b: Battle, habit: Habit = 'usual'): Battle {
     more = false
     let best = win,
       high = top + price.resource
-    for (const id of new Set(unspent(win)))
-      for (const h of win.plan.order) {
-        const t = spend(win, id, h)
+    for (const id of new Set(unspent(win))) {
+      const ways = [
+        ...win.plan.order.map((h) => spend(win, id, h)),
+        ...(win.foes ? canThrow(win).map((foe) => throwTo(win, id, foe)) : []),
+      ]
+      for (const t of ways) {
         if (t === win) continue
         const v = score(t)
         if (v > high) [best, high] = [t, v]
       }
+    }
     if (best !== win) [win, top, more] = [best, high, true]
   }
   use()
