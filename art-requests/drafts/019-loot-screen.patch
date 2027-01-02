@@ -1,0 +1,39 @@
+diff --git a/src/TripView.tsx b/src/TripView.tsx
+index a32d1d9..1e95d6a 100644
+--- a/src/TripView.tsx
++++ b/src/TripView.tsx
+@@ -75,9 +75,9 @@ export function TripView({
+             </p>
+           ) : (
+             <>
+-              <h3>What they carry</h3>
++              <h3>What they carry</h3><p className="fleeNote">Fleeing creatures take their loot with them.</p>
+               {loot.map((f, i) => (
+-                <div key={i}>
++                <div key={i} className="haul">
+                   <p>{f.name}</p>
+                   {f.loot.map((id, j) => row(id, j))}
+                 </div>
+@@ -192,7 +192,7 @@ export function TripView({
+       <div className="list">
+         <div className="results">
+           {t.lengths.map((n, i) => (
+-            <div key={i}>
++            <div key={i} className="haul">
+               {stopName(stops[i])}
+               <span>
+                 {n} {n === 1 ? 'turn' : 'turns'}
+diff --git a/src/styles/gear.css b/src/styles/gear.css
+index 0e142c6..e9aba16 100644
+--- a/src/styles/gear.css
++++ b/src/styles/gear.css
+@@ -69,3 +69,9 @@
+ footer:has(.bag) button {
+   width: 66px;
+ }
++.trip .fleeNote {color:#883b17;font-size:15px;margin-bottom:12px}
++.trip .haul > p {background:#224938;color:ivory;padding:5px 10px;font-weight:bold;margin:0}
++.trip .gearRow {border-radius:0; border-width:0 0 1px; margin:0; padding:8px 8px 8px 52px;position:relative}
++.trip .gearRow:not(.spot)::before {content:"◆";position:absolute;left:12px;top:8px;color:#a45720;font-size:26px}
++.trip .gearRow[aria-pressed=true]::before {content:"✓"}
++.trip .haul {margin-bottom:10px}
