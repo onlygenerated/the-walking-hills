@@ -1,54 +1,112 @@
-diff --git a/src/App.tsx b/src/App.tsx
-index 604b9ef..7996799 100644
---- a/src/App.tsx
-+++ b/src/App.tsx
-@@ -499,19 +499,19 @@ export function App() {
-           <button
-             className="go"
-             onClick={() =>
--              live ? resume('journey') : begin(undefined, 'journey')
-+              tripLive ? resume('trip') : begin(undefined, 'trip')
-             }
-           >
--            {live ? 'Continue journey' : 'Begin journey'} <Icon id="arrow" />
-+            {tripLive ? "Continue Full run" : "Full run"} <Icon id="arrow" />
-           </button>
-           <div className="pair">
-             <button
-               className="second"
--              aria-label={(tripLive ? 'Continue ' : '') + 'Full run'}
--              onClick={() => (tripLive ? resume('trip') : begin(undefined, 'trip'))}
-+              aria-label={live ? "Continue journey" : "Begin journey"}
-+              onClick={() => (live ? resume("journey") : begin(undefined, "journey"))}
-             >
--              Full run
--              <small>{tripLive ? 'Continue' : 'Seven fights'}</small>
-+              Journey
-+              <small>{live ? "Continue" : "Three fights"}</small>
-             </button>
-             {fightIds.map((id, i) => {
-               const live = runs[id]?.mode === 'fight'
 diff --git a/src/TripView.tsx b/src/TripView.tsx
-index a32d1d9..69bdadb 100644
+index a32d1d9..b9844d0 100644
 --- a/src/TripView.tsx
 +++ b/src/TripView.tsx
-@@ -66,6 +66,7 @@ export function TripView({
+@@ -1,3 +1,4 @@
++import { basics } from "./foes"
+ // Plain placeholders for the pages between fights of a full run: what is ahead,
+ // the bag, and the choice of boss pieces and artifacts. Codex designs these.
+ import { useState } from 'react'
+@@ -10,7 +11,8 @@ import {
+   bagRoom,
+   bosses,
+   enter,
+-  lootAhead,
++  stagesOf,
++  stageOf,
+   packBag,
+   stopLine,
+   stopName,
+@@ -56,35 +58,32 @@ export function TripView({
+     </button>
+   )
+   const names = (ids: ItemId[]) => ids.map((id) => item(id).name).join(', ')
++  const found = t.found.length > 0 && (
++    <div className="finds">
++      <h3>Found in {stagesOf(t.settings)[t.at - (t.mode === 'ahead' ? 1 : 0)]?.name}</h3>
++      {t.found.map((id,i) => <span key={i}>{item(id).name}</span>)}
++    </div>
++  )
+   const back = (
+     <div className="bar">
+       <button onClick={home}>Title</button>
+     </div>
+   )
+   if (t.mode === 'ahead') {
+-    const loot = lootAhead(t)
++    const route = stagesOf(t.settings)
      return (
        <section className="paper trip">
          <hgroup>{stopLine(t)}</hgroup>
-+        <div className="trail">{stops.map((s,i)=><span key={s} aria-current={i===t.at?"step":undefined} aria-label={stopName(s)}>{i+1}{bosses[s] || s==="giant" ? <small>Boss</small> : null}</span>)}</div>
-         <h2>{stopName(stop)}</h2>
+-        <h2>{stopName(stop)}</h2>
++        <h2>{stageOf(t).name}</h2>
++        <div className="trail">{route.map(({stop},i) =>
++          <span key={i} aria-current={i===t.at?'step':undefined}>
++            {i<t.at?'✓':i+1}
++            {stop && (bosses[stop] || stop==='giant') && <small>Boss</small>}
++          </span>)}</div>
          <div className="list">
-           {stop === 'giant' ? (
+-          {stop === 'giant' ? (
+-            <p>
+-              Stitch and Caller come running out of the ferns. The giant walked
+-              over the place they lived.
+-            </p>
+-          ) : (
+-            <>
+-              <h3>What they carry</h3>
+-              {loot.map((f, i) => (
+-                <div key={i}>
+-                  <p>{f.name}</p>
+-                  {f.loot.map((id, j) => row(id, j))}
+-                </div>
+-              ))}
+-            </>
+-          )}
+-          {!!t.found.length && <p>Found: {names(t.found)}</p>}
++          {!!t.run.b.foes?.length && <div className="opponents"><h3>Up ahead</h3>{t.run.b.foes.map((f,i)=><span key={i}>{basics(f).name}</span>)}</div>}
++          {stageOf(t).stop === 'giant' && <p>Stitch and Caller come running out of the ferns. The giant walked over the place they lived.</p>}
++          {found}
+           {!!t.bag.length && (
+             <p>
+               Bag {t.bag.length}/{bagRoom(t)}: {names(t.bag)}
+@@ -110,6 +109,7 @@ export function TripView({
+         <hgroup>The bag holds {room}</hgroup>
+         <h2>Leave {t.bag.length - room} behind</h2>
+         <div className="list">
++          {found}
+           {t.bag.map((id, i) =>
+             row(id, i, () =>
+               choose(
+@@ -144,6 +144,7 @@ export function TripView({
+         <hgroup>{stopName(stop)} is behind you</hgroup>
+         <h2>{pieces ? 'Take one piece' : 'Take one artifact'}</h2>
+         <div className="list">
++          {found}
+           {t.offers.map((x, i) =>
+             row(x, i, () => {
+               choose([i])
 diff --git a/src/styles/gear.css b/src/styles/gear.css
-index 0e142c6..13af082 100644
+index 644114d..e61d02c 100644
 --- a/src/styles/gear.css
 +++ b/src/styles/gear.css
-@@ -69,3 +69,7 @@
- footer:has(.bag) button {
-   width: 66px;
+@@ -78,3 +78,20 @@ footer:has(.bag) button {
+   padding: 0 14px;
+   border-left: 1px solid var(--line);
  }
-+.trail {display:flex;justify-content:space-between; margin:9px 0 14px;background:linear-gradient(transparent 13px,#ae9261 13px 15px,transparent 15px)}
-+.trail span {width:32px;height:29px;background:var(--paper);border:1px solid #ae9261;border-radius:50%; font:bold 17px/27px var(--body)}
++
++.trail {display:flex;justify-content:space-around;margin:12px 0 30px;background:linear-gradient(transparent 14px,#b89462 14px 16px,transparent 16px)}
++.trail span {width:30px;height:30px;background:var(--paper);border:1px solid #ae9261;border-radius:50%;font:bold 16px/28px var(--body)}
 +.trail span[aria-current] {color:ivory;background:#20533e}
 +.trail small {display:block;color:#8e3919;font:bold 12px/18px var(--body)}
++.opponents,.finds {padding:12px 10px;margin-bottom:12px;border-top:1px solid #bc9665}
++.trip :is(.opponents,.finds) h3 {margin:0 0 8px}
++.opponents span,.finds span {display:inline-block;margin:3px 10px 3px 0;font: bold 15px/21px var(--body)}
++.finds {background:#f3ddb0;border-left:4px solid #b65a20}
++.finds span:before {content:'◆ ';color:#98421a}
++.discovery {background:#174538;color:ivory;z-index:3}
++.discovery strong {color:#ffcf76;text-transform:uppercase;font: bold 12px var(--body);letter-spacing:1px}
++.discovery strong:before {content:'◆ '}
++@media(prefers-reduced-motion:no-preference) {
++ .discovery {animation:collect .25s ease-out}
++ @keyframes collect {from {opacity:0;transform:translateY(-12px)}}
++}

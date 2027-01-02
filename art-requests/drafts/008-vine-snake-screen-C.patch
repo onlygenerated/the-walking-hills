@@ -1,0 +1,86 @@
+diff --git a/src/screen/Bind.tsx b/src/screen/Bind.tsx
+index 2301e69..aa23c15 100644
+--- a/src/screen/Bind.tsx
++++ b/src/screen/Bind.tsx
+@@ -8,13 +8,11 @@ export function Bind({ vine, soft }: { vine: boolean; soft: boolean }) {
+       aria-hidden="true"
+     >
+       {vine ? (
+-        <path
+-          d="M6 32c4 10 28 12 32 2M5 44c6 10 30 8 34-4M8 55c8 6 24 4 28-5"
+-          fill="none"
+-          stroke="#3f7d2a"
+-          strokeWidth="4"
+-          strokeLinecap="round"
+-        />
++        <g strokeLinecap="round">
++          <path d="M5 29 C-4 43 46 47 39 30 M38 40 C48 51 0 61 5 44" stroke="#234228" strokeWidth="6"/>
++          <path d="M5 29 C-4 43 46 47 39 30 M38 40 C48 51 0 61 5 44" stroke="#accc49" strokeWidth="3"/>
++          <path d="M6 33Q-1 27 4 20Q12 23 6 33M37 45Q32 35 43 34Q44 43 37 45" fill="#789b32" stroke="#234228"/>
++        </g>
+       ) : (
+         <path
+           d="M8 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1zM35 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z"
+diff --git a/src/screen/LaneRow.tsx b/src/screen/LaneRow.tsx
+index b75d297..df0f44a 100644
+--- a/src/screen/LaneRow.tsx
++++ b/src/screen/LaneRow.tsx
+@@ -1,6 +1,6 @@
+ import { aimedLane } from '../foes'
+ import type { Battle, Forecast } from '../combat'
+-import { kinds } from '../foes'
++
+ import { laneThreat, laneTitle, partText, placeThreat, quiet } from './words'
+
+ type Props = {
+@@ -18,6 +18,12 @@ export function LaneRow({ b, p, active, tap }: Props) {
+         const h = order[j]
+         const id = b.front?.[j]
+         const foe = id == null ? undefined : b.foes?.[id]
++        // Draft labels until the creature data includes body parts.
++        const start = id == null ? j : b.front!.indexOf(id)
++        const wide = id != null && b.front!.lastIndexOf(id) !== start
++        const partName = wide && foe?.kind === 'vine'
++          ? ['Tail','Head','Body'][j-start]
++          : wide && foe?.kind === 'boar' ? ['Tusks','Flank'][j-start] : undefined
+         const target =
+           id != null &&
+           foe?.stance === 'charge' &&
+@@ -36,7 +42,8 @@ export function LaneRow({ b, p, active, tap }: Props) {
+         const unsaid = [part, threat].filter((t) => quiet(t) !== t)
+         return (
+           <button
+-            key={j}
++            key={j} data-body={partName}
++            data-strike={foe?.kind === "vine" && p.hits[j] > 0 || undefined}
+             className={
+               (r.hidden ? 'hidden ' : '') +
+               (active === h ? 'facing' : '') +
+@@ -49,9 +56,7 @@ export function LaneRow({ b, p, active, tap }: Props) {
+               {target && (
+                 <span aria-hidden="true">{blocked ? '✓ ' : '▾ '}</span>
+               )}
+-              {foe?.stance === 'charge' && !target
+-                ? kinds.boar.name
+-                : laneTitle(b, j)}
++              {partName ?? laneTitle(b, j)}
+             </strong>
+             <span>{quiet(part) || '\u00a0'}</span>
+             <b
+diff --git a/src/styles/skirmish.css b/src/styles/skirmish.css
+index 7488ea1..402bd93 100644
+--- a/src/styles/skirmish.css
++++ b/src/styles/skirmish.css
+@@ -232,3 +232,12 @@
+ .foe.vine { width: 344px; }
+ .foe.vine .sprite { width: 333px; }
+ .end .hollow .sprite.vine { width: 300px; }
++.parts button[data-strike] b.hit {
++  background: #8a321a;
++  color: #fff7de;
++  border-radius: 2px 2px 12px 12px;
++  padding: 1px 5px;
++}
++.parts button[data-strike] b.hit::before { content: '↓ '; }
++.parts button[data-body] strong {color:#713514;letter-spacing:1px;text-transform:uppercase;font: bold 14px/20px var(--body)}
++.parts button[data-body] strong:before {content:'◆ ';font-size:10px}

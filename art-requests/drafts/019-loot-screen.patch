@@ -1,39 +1,70 @@
-diff --git a/src/TripView.tsx b/src/TripView.tsx
-index a32d1d9..1e95d6a 100644
---- a/src/TripView.tsx
-+++ b/src/TripView.tsx
-@@ -75,9 +75,9 @@ export function TripView({
-             </p>
-           ) : (
-             <>
--              <h3>What they carry</h3>
-+              <h3>What they carry</h3><p className="fleeNote">Fleeing creatures take their loot with them.</p>
-               {loot.map((f, i) => (
--                <div key={i}>
-+                <div key={i} className="haul">
-                   <p>{f.name}</p>
-                   {f.loot.map((id, j) => row(id, j))}
-                 </div>
-@@ -192,7 +192,7 @@ export function TripView({
-       <div className="list">
-         <div className="results">
-           {t.lengths.map((n, i) => (
--            <div key={i}>
-+            <div key={i} className="haul">
-               {stopName(stops[i])}
-               <span>
-                 {n} {n === 1 ? 'turn' : 'turns'}
-diff --git a/src/styles/gear.css b/src/styles/gear.css
-index 0e142c6..e9aba16 100644
---- a/src/styles/gear.css
-+++ b/src/styles/gear.css
-@@ -69,3 +69,9 @@
- footer:has(.bag) button {
-   width: 66px;
- }
-+.trip .fleeNote {color:#883b17;font-size:15px;margin-bottom:12px}
-+.trip .haul > p {background:#224938;color:ivory;padding:5px 10px;font-weight:bold;margin:0}
-+.trip .gearRow {border-radius:0; border-width:0 0 1px; margin:0; padding:8px 8px 8px 52px;position:relative}
-+.trip .gearRow:not(.spot)::before {content:"◆";position:absolute;left:12px;top:8px;color:#a45720;font-size:26px}
-+.trip .gearRow[aria-pressed=true]::before {content:"✓"}
-+.trip .haul {margin-bottom:10px}
+diff --git a/src/App.tsx b/src/App.tsx
+index b6e8c75..31b8a77 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -272,7 +272,7 @@ export function App() {
+     const delay =
+       speed || matchMedia('(prefers-reduced-motion: reduce)').matches
+         ? 115
+-        : 560
++        : phase === 3 && playing.b.gear && playing.b.foes?.some((f,i) => f.hp && !preview(playing.b).foes[i].hp && !preview(playing.b).foes[i].fled && f.loot?.length) ? 1100 : 560
+     const timer = setTimeout(
+       () => (phase === 3 ? skip() : step(phase + 1)),
+       delay,
+@@ -499,19 +499,19 @@ export function App() {
+           <button
+             className="go"
+             onClick={() =>
+-              live ? resume('journey') : begin(undefined, 'journey')
++              tripLive ? resume('trip') : begin(undefined, 'trip')
+             }
+           >
+-            {live ? 'Continue journey' : 'Begin journey'} <Icon id="arrow" />
++            {tripLive ? "Continue Full run" : "Full run"} <Icon id="arrow" />
+           </button>
+           <div className="pair">
+             <button
+               className="second"
+-              aria-label={(tripLive ? 'Continue ' : '') + 'Full run'}
+-              onClick={() => (tripLive ? resume('trip') : begin(undefined, 'trip'))}
++              aria-label={live ? "Continue journey" : "Begin journey"}
++              onClick={() => (live ? resume("journey") : begin(undefined, "journey"))}
+             >
+-              Full run
+-              <small>{tripLive ? 'Continue' : 'Seven fights'}</small>
++              Journey
++              <small>{live ? "Continue" : "Three fights"}</small>
+             </button>
+             {fightIds.map((id, i) => {
+               const live = runs[id]?.mode === 'fight'
+diff --git a/src/Board.tsx b/src/Board.tsx
+index faaf023..3bfd40c 100644
+--- a/src/Board.tsx
++++ b/src/Board.tsx
+@@ -1,3 +1,4 @@
++import { items } from './items'
+ import { stances } from './foes'
+ import { useState, type CSSProperties } from 'react'
+ import { heroes, isAttack, type Face } from './faces'
+@@ -156,6 +157,10 @@ export function Board({
+     setPending(n)
+     tell('')
+   }
++  // The draft only reads drops during resolution, after damage lands.
++  const finds = phase === 3 && b.gear ? b.foes?.flatMap((f,i) =>
++    f.hp && !p.foes[i].hp && !p.foes[i].fled && !p.foes[i].withered
++      ? (f.loot ?? []).map(id => items[id].name) : []) : []
+   const hint = () => planHint({ b, p, phase, active, open, waiting, dealt })
+   const old = b.history.at(-1)
+   return (
+@@ -201,7 +206,9 @@ export function Board({
+           waiting?.aim === 'side' ? tapHero(order[lane]) : inspect(lane)
+         }
+       />
+-      {!compared ? (
++      {finds?.length ? <div className="action-label discovery" role="status">
++        <strong>Found</strong> {finds.join(' · ')}
++      </div> : !compared ? (
+         <div className="action-label">
+           {open ? heroes[active] + '’s actions' : count + ' to plan'}
+         </div>
