@@ -10,5 +10,6 @@
 - [014 resources](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/014-resources.png) — A, B or C
 - [017 bag screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/017-bag-screen.png) — A
 - [019 loot screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/019-loot-screen.png) — A
+- [018 boss pieces screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/018-boss-pieces-screen.png) — A
 
-**Not done** 018, 020 pending.
+**Not done** 020 pending.
