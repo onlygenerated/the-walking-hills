@@ -19,6 +19,13 @@ In queue order. Update this table when a request is added or its status changes.
 | [011](011-strangler-orchid.md) | Painted orchid and feeding root, sleeping poses included | todo | Yes |
 | [012](012-orchid-healing-screen.md) | Screen: the orchid being fed | todo | Yes, from a screenshot |
 | [013](013-skirmish-backgrounds.md) | Backgrounds for four skirmishes | todo | Yes |
+| [014](014-resources.md) | Resources, 20 small pictures | todo | Yes, one look for 014 to 016 |
+| [015](015-boss-pieces.md) | Boss pieces, 20 small pictures | todo | Uses 014's look |
+| [016](016-artifacts.md) | Artifacts, 20 small pictures | todo | Uses 014's look |
+| [017](017-bag-screen.md) | Screen: the bag and spending a resource | todo | Yes, from a screenshot |
+| [018](018-boss-pieces-screen.md) | Screen: using boss pieces | todo | Yes, from a screenshot |
+| [019](019-loot-screen.md) | Screen: loot, and choosing what to take | todo | Yes, from a screenshot |
+| [020](020-full-run-screen.md) | Screen: the full run | todo | Yes, from a screenshot |
 
 ## Status
 
