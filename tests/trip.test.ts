@@ -7,6 +7,7 @@ import {
   afterRound,
   artifactHomes,
   bagRoom,
+  dropsOf,
   enter,
   packBag,
   playRound,
@@ -147,4 +148,11 @@ describe('random runs never break', () => {
       wander(seed, { roster, party, giantParty, tuning, bag: inCategory('resource'), pieces: inCategory('piece').filter(() => r() < 0.3) }, seed % 2 === 0)
     }
   }, 60000)
+})
+
+it('drops nothing until a creature falls', () => {
+  const [alive, ran, felled] = startTrip(3).run.b.foes!
+  expect(dropsOf(alive)).toEqual([])
+  expect(dropsOf({ ...ran, hp: 0, fled: true })).toEqual([])
+  expect(dropsOf({ ...felled, hp: 0 })).toEqual(felled.loot)
 })

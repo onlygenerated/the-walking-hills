@@ -4,7 +4,9 @@ Status: draft
 Type: screen
 
 ## Problem
-Before each fight of a full run the player sees what the creatures carry. Afterwards they may have to leave things behind, then choose a boss piece and an artifact. These are plain lists of text today.
+A creature's drop is a surprise. Phil said on 2027-01-02: "we shouldn't say in advance what an enemy drops. that should be the surprising dopamine rush after you kill it." The draft of this screen made before that shows loot ahead of a fight, so take that part out.
+
+When a creature falls in a full run, the player should get that rush. Afterwards they may have to leave things behind, then choose a boss piece and an artifact. These are plain lists of text today.
 
 Phil has said that the game should say only what will happen, that text belongs on tap and never over the creatures, and that anything limiting a hero shows on their picture.
 
@@ -12,8 +14,9 @@ Phil has said that the game should say only what will happen, that text belongs 
 
 | When | Fact |
 | --- | --- |
-| Before a fight | Which creatures wait there, and what each carries |
-| Before a fight | That a creature scared off takes its loot with it |
+| Before a fight | Which creatures wait there. Never what they drop |
+| The moment a creature falls | What it dropped, as a reveal. It joins the bag when the fight ends |
+| After the fight | Everything found, on the first page that follows |
 | Before a fight | What the party already has |
 | When the bag is too full | How many to leave, and what each one is worth keeping for |
 | After a boss | Up to 3 of its pieces, and how long each rests |
@@ -28,7 +31,7 @@ Phil has said that the game should say only what will happen, that text belongs 
 | --- | --- |
 | An item's name and text | `tuned(t.settings.tuning)[id].name`, `itemText(...)` |
 | Which page | `t.mode`: `ahead`, `bag`, `piece` or `artifact` |
-| Creatures and their loot | `lootAhead(t)` |
+| What a fallen creature dropped | `dropsOf(foe)` in `src/trip.ts`, empty until it falls and for one that ran |
 | What the last fight left | `t.found` |
 | Bag and its room | `t.bag`, `bagRoom(t)` |
 | On offer | `t.offers` |
@@ -38,7 +41,8 @@ Phil has said that the game should say only what will happen, that text belongs 
 
 ## What draws it today
 - `src/TripView.tsx`: every page. `src/styles/gear.css`: its styles.
-- Nothing says yet that a runner takes its loot with it.
+- The reveal is a placeholder: a "Dropped:" line in the hint at the bottom of the board, made in `src/App.tsx`.
+- `lootAhead(t)` is for the test lab's report. No player screen reads it.
 
 Shared files it may touch: `src/App.tsx`.
 

@@ -12,7 +12,8 @@ import {
   upgrade,
   type Run,
 } from './run'
-import { afterRound, startTrip, tripKey, type Trip } from './trip'
+import { afterRound, dropsOf, startTrip, tripKey, type Trip } from './trip'
+import { tuned } from './items'
 import { TripView } from './TripView'
 import { heardOf } from './screen/words'
 import { heroes, kits, upgrades, description, type Face } from './faces'
@@ -26,6 +27,13 @@ import {
   type FightId,
 } from './skirmish'
 import { Sprite } from './screen/Sprite'
+
+// What the creatures felled so far in this fight have dropped.
+function droppedOf(r: Run, t: Trip) {
+  const ids = (r.b.foes ?? []).flatMap(dropsOf),
+    all = tuned(t.settings.tuning)
+  return ids.length ? ['Dropped: ' + ids.map((id) => all[id].name).join(', ')] : []
+}
 
 type Page = 'title' | 'game' | 'menu' | 'guide' | 'restart'
 // The journey and each skirmish save side by side. None replaces another.
@@ -463,7 +471,8 @@ export function App() {
         menu={() => show('menu')}
         phase={phase}
         skip={skip}
-        seen={full ? heardOf(r, foretell(r)) : undefined}
+        // A placeholder until request 019 designs the reveal.
+        seen={full ? [...droppedOf(r, trip!), ...heardOf(r, foretell(r))] : undefined}
       />
     )
   }

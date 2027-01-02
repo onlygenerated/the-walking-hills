@@ -316,11 +316,12 @@ function begun(seed: number, settings: Settings): Trip {
 }
 export const enter = (t: Trip): Trip => ({ ...t, mode: 'fight' })
 
+// What a creature has dropped. Nothing until it falls, and a runner keeps it.
+// The screen never says sooner.
+export const dropsOf = (f: Foe): ItemId[] => (f.hp || f.fled ? [] : (f.loot ?? []))
 // The loot a fight left: everything carried by creatures that did not run.
 export function spoils(t: Trip): ItemId[] {
-  const won = (t.run.b.foes ?? []).flatMap((f) =>
-    f.hp || f.fled ? [] : (f.loot ?? []),
-  )
+  const won = (t.run.b.foes ?? []).flatMap(dropsOf)
   const extra = t.run.kind ? sumOf(t, 'loot') : 0
   const r = draw(t, 91033),
     any = resourcesOf(t.settings)
@@ -426,6 +427,7 @@ export function takeArtifact(
 }
 export const stopLine = (t: Trip) =>
   'Fight ' + (t.at + 1) + ' of ' + stagesOf(t.settings).length
-// The creatures of the next fight and what each carries.
+// The creatures of the next fight and what each carries. For the test lab's
+// report only: the player is never told.
 export const lootAhead = (t: Trip) =>
   (t.run.b.foes ?? []).map((f) => ({ name: basics(f).name, loot: f.loot ?? [] }))

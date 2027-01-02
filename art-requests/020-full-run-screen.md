@@ -8,6 +8,8 @@ The full run is meant to become the main way to play, but on the title screen it
 
 Phil has said that the game should say only what will happen, that text belongs on tap and never over the creatures, and that anything limiting a hero shows on their picture.
 
+Phil said on 2027-01-02: "we shouldn't say in advance what an enemy drops. that should be the surprising dopamine rush after you kill it." No page of the run shows a drop before its creature falls. Request 019 has the reveal.
+
 ## What the player needs to know, and when
 
 | When | Fact |

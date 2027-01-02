@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { holder } from './GearSheet'
 import { heroes } from './faces'
+import { basics } from './foes'
 import { kitOf } from './gear'
 import { itemText, tuned, type ItemId } from './items'
 import {
@@ -10,7 +11,6 @@ import {
   bagRoom,
   bosses,
   enter,
-  lootAhead,
   packBag,
   stopLine,
   stopName,
@@ -61,8 +61,9 @@ export function TripView({
       <button onClick={home}>Title</button>
     </div>
   )
+  // A plain placeholder for the reveal, until request 019.
+  const found = !!t.found.length && <p>Found: {names(t.found)}</p>
   if (t.mode === 'ahead') {
-    const loot = lootAhead(t)
     return (
       <section className="paper trip">
         <hgroup>{stopLine(t)}</hgroup>
@@ -74,17 +75,9 @@ export function TripView({
               over the place they lived.
             </p>
           ) : (
-            <>
-              <h3>What they carry</h3>
-              {loot.map((f, i) => (
-                <div key={i}>
-                  <p>{f.name}</p>
-                  {f.loot.map((id, j) => row(id, j))}
-                </div>
-              ))}
-            </>
+            <p>{(t.run.b.foes ?? []).map((f) => basics(f).name).join(', ')}</p>
           )}
-          {!!t.found.length && <p>Found: {names(t.found)}</p>}
+          {found}
           {!!t.bag.length && (
             <p>
               Bag {t.bag.length}/{bagRoom(t)}: {names(t.bag)}
@@ -110,6 +103,7 @@ export function TripView({
         <hgroup>The bag holds {room}</hgroup>
         <h2>Leave {t.bag.length - room} behind</h2>
         <div className="list">
+          {found}
           {t.bag.map((id, i) =>
             row(id, i, () =>
               choose(
@@ -144,6 +138,7 @@ export function TripView({
         <hgroup>{stopName(stop)} is behind you</hgroup>
         <h2>{pieces ? 'Take one piece' : 'Take one artifact'}</h2>
         <div className="list">
+          {found}
           {t.offers.map((x, i) =>
             row(x, i, () => {
               choose([i])
