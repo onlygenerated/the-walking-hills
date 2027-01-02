@@ -1,6 +1,6 @@
 # 006 · The moss boar
 
-Status: todo
+Status: draft
 
 ## Subject
 The moss boar of Mossback Wallow, painted in its three stances on one sheet. It is a heavy old wild boar with living moss grown over its back in uneven clumps. The moss should look like a separate living thing riding on the boar, because the end screen says "The boar lies still. Its moss keeps moving."
