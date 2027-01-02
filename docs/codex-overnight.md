@@ -6,7 +6,7 @@ Nobody can answer questions during this run. If a job is unclear or blocked, wri
 
 ## Set up
 1. `git fetch origin`, then check out `codex` and merge `origin/develop` into it.
-2. Read the requests from the `claude` branch, because the newest are only there: `git show origin/claude:art-requests/011-strangler-orchid.md`. Read [art-requests/README.md](../art-requests/README.md) the same way. To see a picture or file a request names that is not on `codex`, use a second folder: `git worktree add --detach ../hills-claude origin/claude`.
+2. Read the requests from the `claude` branch, because the newest (014 to 020) are only there: `git show origin/claude:art-requests/014-resources.md`. Read [art-requests/README.md](../art-requests/README.md) the same way. To see a picture or file a request names that is not on `codex`, use a second folder: `git worktree add --detach ../hills-claude origin/claude`.
 3. Do not merge `claude` into `codex`.
 
 ## Rules for this run
@@ -20,16 +20,22 @@ Nobody can answer questions during this run. If a job is unclear or blocked, wri
 - If your allowance is running low, finish the job in hand, write the summary and stop.
 
 ## Jobs, most useful first
+For 017 to 020, tap **Full run** on the title screen to reach the screen. Use plain shapes where the item pictures will go.
 
 | Order | Request | Draft to make |
 | --- | --- | --- |
 | 1 | [007](../art-requests/007-vine-snake.md) Vine snake | One sheet, looks A, B, C |
 | 2 | [011](../art-requests/011-strangler-orchid.md) Strangler orchid and roots | One sheet, looks A, B, C |
 | 3 | [013](../art-requests/013-skirmish-backgrounds.md) Four fight backgrounds | One sheet, looks A, B, C |
-| 4 | [009](../art-requests/009-facing-beetle-puffcap.md) Beetle and puffcap, facing the player | One sheet, one version, A |
-| 5 | [010](../art-requests/010-facing-moss-boar.md) Moss boar, facing the player | One sheet, one version, A |
-| 6 | [012](../art-requests/012-orchid-healing-screen.md) Screen: the orchid being fed | One screenshot, A, and its patch |
-| 7 | [008](../art-requests/008-vine-snake-screen.md) Screen: the vine snake | One screenshot, A, and its patch |
+| 4 | [014](../art-requests/014-resources.md) The run's items | One sheet, looks A, B, C. It sets the look for 015 and 016, which get no draft |
+| 5 | [009](../art-requests/009-facing-beetle-puffcap.md) Beetle and puffcap, facing the player | One sheet, one version, A |
+| 6 | [010](../art-requests/010-facing-moss-boar.md) Moss boar, facing the player | One sheet, one version, A |
+| 7 | [017](../art-requests/017-bag-screen.md) Screen: the bag and spending a resource | One screenshot, A, and its patch |
+| 8 | [019](../art-requests/019-loot-screen.md) Screen: loot, and choosing what to take | One screenshot, A, and its patch |
+| 9 | [018](../art-requests/018-boss-pieces-screen.md) Screen: using boss pieces | One screenshot, A, and its patch |
+| 10 | [020](../art-requests/020-full-run-screen.md) Screen: the full run | One screenshot, A, and its patch |
+| 11 | [012](../art-requests/012-orchid-healing-screen.md) Screen: the orchid being fed | One screenshot, A, and its patch |
+| 12 | [008](../art-requests/008-vine-snake-screen.md) Screen: the vine snake | One screenshot, A, and its patch |
 
 ## Finish with a summary
 Write `art-requests/drafts/README.md` on `codex`, update it after each job, and repeat it as your last message. Keep it short:

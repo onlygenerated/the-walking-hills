@@ -3,8 +3,55 @@ The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Moss
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
+## The full run and the 60 items
+Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. The gear lab, hero builder and balance pass come next and can start from here.
+
+### Where things are
+| File | What it holds |
+| --- | --- |
+| `src/items.ts` | All 60 items as plain data: text, source, good and bad numbers. `tuned(tuning)` applies changed numbers |
+| `src/gear.ts` | The engine: who can spend what, legal targets for boss pieces, artifacts on actions. No screen |
+| `src/combat.ts` | `preview` and `resolve` count gear when `b.gear` is there. Without it, every rule is as before |
+| `src/trip.ts` | The run: loot, bag, offers, the seven fights and how tough each is. No screen |
+| `src/GearSheet.tsx`, `src/TripView.tsx` | Plain placeholders, requests 017 to 020 |
+| `tools/trip.mjs` | A simple player for whole runs: `node --experimental-strip-types tools/trip.mjs 60`, and `bare` for no gear |
+
+### Running it without a screen
+```ts
+let t = startTrip(seed, settings)
+// t.mode says what is next:
+//   ahead: enter(t)            fight: playRound({ ...t, run: { ...t.run, b } })
+//   bag: packBag(t, keep)      piece: takePiece(t, id?)
+//   artifact: takeArtifact(t, { id, ...artifactHomes(t, id)[n] })   won, lost: done
+```
+- `settings` takes `off` (items left out), `tuning` (numbers, with `good`, `bad` and `recharge` apart), `roster` (made-up heroes: name, hp, six actions), `party`, `giantParty`, `tough` (all creature health) and starting `bag`, `pieces` and `artifacts`. All of it is plain JSON.
+- To plan a round: `options(arrange(b), hero)`, `useOptions(b, id)`, `spend`, `usePiece`, then `preview(b)`. `p.acts` has each strike with its damage and the resources on it, for counting combos.
+- Use `kitOf(b)`, `maxOf(b, h)` and `nameOf(b, h)`, never `kits`, `hpMax` or `heroes`, or artifacts and made-up heroes are missed.
+- Add an item by adding data. New code is only needed for an effect that no item has yet.
+
+### Settled while building, for Phil to overrule
+- **Changed from the list:** Long tail could never work, because an empty lane always fills at once. It now swaps a waiting creature with one in front, and on the giant it uncovers a hidden place.
+- **Glow gland** shows, next round, the stance after that one. Showing it while planning would let you look and take it back.
+- **Spore sac, Puffcap skin and Petal** do nothing useful against the giant, which has no one beside it and is only felled once.
+- **Sinew** picks the lane where it hurts most. **Skull** needs every hit from a creature blocked.
+- **Seed pod, Loose heartstring and Empty shell:** any number of ready pieces can be used in one round, once each. Empty shell remembers the last piece across fights. Both pieces any boss can leave are only offered once you own another.
+- **Tendril's** second action is a different one, and resources stay with the first.
+- **Curled quill** repeats everything, including resources on the action. Long tooth and Moss count for the first hit only.
+- **Amber bead** never rests, even with Black sap or Curled quill. That is meant to be a find.
+- **Hungry seed** counts bosses and fights from when you take it. **Knotted root** starts the round after a hero falls.
+- **Loot:** small creatures carry 1 resource and bosses 2. Creatures that wither still leave theirs. Small fights offer artifacts 1 time in 3, and 2 offers in 3 hold a mixed or cursed one for certain.
+- Artifacts can only go on Pike, Warden or Cinder, since the last choice comes before Stitch and Caller join.
+- **Slipped Bank** is the new fifth fight: two beetles, a root and a puffcap. It uses Glowcap Hollow's background.
+- Creature health grows from 1x in the first fight to 2x at the giant (`toughness` in src/trip.ts). Hits do not grow.
+
+### Balance so far
+A first guess only. The simple player wins 53 of 60 runs with gear. Without gear it wins 38 of 60, with some games unfinished after 60 rounds. The giant takes it about 9 rounds and is where most runs end. Its biggest damage from one hero in a round is usually about 80 and once reached 384.
+
+### Checks
+142 tests, the build, `npm run touch` with a whole run at 360 x 640, and the single fights' balance output identical to develop.
+
 ## Art still needed
-- art-requests/README.md lists the open requests, 007 to 013.
+- art-requests/README.md lists the open requests, 007 to 020.
 - The giant is painted side-on in all its poses. Its five places run head to tail across the lanes, so facing it forward would break the fight's layout. No request exists; Phil decides.
 
 ## Sleeping start

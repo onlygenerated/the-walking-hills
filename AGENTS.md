@@ -11,8 +11,8 @@ When telling Phil a PR is ready for review, include a playable preview link or a
 When a Claude Code feature needs something new on screen, Claude Code does not design it. It makes the values available, shows them in the plainest way that lets the feature be tested, and adds a screen request for Codex in the same PR. The request says what the player needs to know and when, and leaves the look to Codex. Claude Code can still fix something on screen that is broken.
 
 ## File owners
-- **Codex:** `src/screen/` (the parts of the board, with labels in `words.ts` and hints and tap messages in `messages.ts`), `src/styles/`, `src/ActionStrip.tsx`, `src/Icon.tsx`, `src/useFormationDrag.ts`, `src/assets.ts` and art.
-- **Claude Code:** `src/combat.ts`, `src/foes.ts`, `src/faces.ts`, `src/skirmish.ts`, `src/run.ts`, `src/random.ts`, `tests/`, and `tools/` apart from the touch checks.
+- **Codex:** `src/screen/` (the parts of the board, with labels in `words.ts` and hints and tap messages in `messages.ts`), `src/styles/`, `src/ActionStrip.tsx`, `src/Icon.tsx`, `src/useFormationDrag.ts`, `src/assets.ts` and art. Also `src/GearSheet.tsx`, `src/TripView.tsx` and `src/styles/gear.css`, which hold plain placeholders until requests 017 to 020.
+- **Claude Code:** `src/combat.ts`, `src/foes.ts`, `src/faces.ts`, `src/skirmish.ts`, `src/run.ts`, `src/random.ts`, `src/items.ts`, `src/gear.ts`, `src/trip.ts`, `tests/`, and `tools/` apart from the touch checks.
 - **Shared:** `src/Board.tsx`, `src/App.tsx`, the touch checks (`tools/touch.mjs`, `tools/touch-skirmish.mjs`, `tools/touch/`) and anything not listed here. The workflow docs are shared too, but small edits to them do not need to wait.
 
 Rules for both:

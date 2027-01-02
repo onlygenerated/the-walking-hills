@@ -27,6 +27,14 @@ Five skirmishes are on the title screen for Pike, Warden and Cinder. **Hollow's 
 - The moss boar never runs. Each round it tusk swings for 2 in both lanes or charges one of them for 7. Block all 7 and it is dazed next round, when it does no harm and takes 2x from everything.
 - Damage past a creature's last HP can scare off the next one waiting, or the weakest in front. Beetles run at 3 spare damage, puffcaps at 5. The forecast shows who will run.
 
+## Full run
+
+**Full run** on the title screen is seven fights in a row, with everyone healed between them: Hollow's Edge, Mossback Wallow, Glowcap Hollow, Low Boughs, Slipped Bank, Beating Floor and Longbarrow. Stitch and Caller join for the last. Losing a fight ends the run.
+
+- Each fight shows what its creatures carry. Beaten creatures leave it behind, and scared ones take it with them. The bag holds six.
+- Tap **Bag** in a fight to spend a resource on a planned action, use a boss piece or read your artifacts. The forecast counts all of it.
+- Each boss leaves a choice of its pieces, then a choice of artifacts. Some small fights offer artifacts too.
+
 ## Source and verification
 
 Use Node 24 and npm. In the project directory run these commands.

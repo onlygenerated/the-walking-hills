@@ -28,6 +28,11 @@
 - The forecast shows the orchid's health with the healing, and which root gives it.
 - In every skirmish, each creature in front at the start has its own 1 in 3 chance to be asleep for the first round, shown before planning like any stance. Asleep, it has no hit and no burst, a root does not feed, and every weapon does 2x. Scaring works as usual. All wake at the end of round 1 and nothing falls asleep later. Waiting creatures are never asleep. The giant is unchanged.
 - Sleep has its own draw. A waking creature skips the stance it would have opened with, as if it had shown it, so the rest of a seed's luck is unchanged.
+- Full run: seven fights, full healing between them, and losing ends it. Three kinds of gear: resources are spent on one action, boss pieces are a party move that recharges, artifacts last. Numbers are in src/items.ts.
+- With gear, every +N goes on before the weakness, like a boost, and every multiplier after it. Multipliers multiply each other. Halves round up.
+- A strike is a hero's attack. What adds to strikes does not add to a boss piece such as Tusk.
+- Health an item costs is paid as the round starts and never takes a hero below 1.
+- On the giant, a place counts as a creature: it can sleep, be dazed, keep its stance or trade with another place.
 - Winning a skirmish leads on to the next one.
 - Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
 - Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.
