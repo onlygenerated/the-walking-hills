@@ -3,6 +3,10 @@ The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Moss
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
+## Art still needed
+- art-requests/README.md lists the open requests, 007 to 013.
+- The giant is painted side-on in all its poses. Its five places run head to tail across the lanes, so facing it forward would break the fight's layout. No request exists; Phil decides.
+
 ## Sleeping start
 - Creatures in front can be found asleep in round 1 of every skirmish. DECISIONS.md has the rule, `doze` in src/foes.ts the code.
 - The placeholder is the usual picture, faded, with "Asleep" as the stance name. Painted poses are in requests 007, 009, 010 and 011.

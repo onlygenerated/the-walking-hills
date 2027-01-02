@@ -35,7 +35,7 @@ Four cells of 1500 × 720 stacked top to bottom. Each matches the 150 × 72 view
 | 1 | 0 to 719 | Tusk swing |
 | 2 | 720 to 1439 | Charge |
 | 3 | 1440 to 2159 | Dazed |
-| 4 | 2160 to 2879 | Asleep, not hooked up |
+| 4 | 2160 to 2879 | Asleep |
 
 Center each pose in its cell with at least 20 transparent pixels on every side. Nothing crosses from one cell into another. The asleep cell is not used until a sleeping rule exists.
 

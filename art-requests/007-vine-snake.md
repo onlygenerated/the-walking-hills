@@ -12,7 +12,7 @@ It faces the player, as if looking down at the heroes below it (see [the art rul
 | Lash (`lash`) | Body swept out to the far left and far right, the middle clear below its head | It hits the two outer lanes. The middle is safe |
 | Coil (`coil`) | Reared up in the middle, head drawn back, aimed at the player | It is about to strike straight ahead and grab |
 | Squeeze (`squeeze`) | Wound tight in the middle around an empty space where a hero would be | It has someone and is crushing them |
-| Asleep (no stance yet) | Hanging still in long straight loops, eyes shut | Easily taken for vines |
+| Asleep (`asleep`) | Hanging still in long straight loops, eyes shut | Easily taken for vines |
 
 Tell the poses apart by outline and height.
 
@@ -39,13 +39,13 @@ Four cells of 1620 × 360 stacked top to bottom. Each matches the 324 × 72 view
 | 1 | 0 to 359 | Lash | `lash` |
 | 2 | 360 to 719 | Coil | `coil` |
 | 3 | 720 to 1079 | Squeeze | `squeeze` |
-| 4 | 1080 to 1439 | Asleep | none yet, do not hook up |
+| 4 | 1080 to 1439 | Asleep | `asleep` |
 
 Center each pose in its cell with at least 10 transparent pixels on every side. Nothing crosses from one cell into another.
 
 ### Hooking it up
 - Export it in `src/assets.ts`.
-- In `src/screen/Sprite.tsx`, replace the vine placeholder. Keep the `<svg>` with its `sprite vine` class and `viewBox="0 0 324 72"`, and draw the whole sheet inside it as an `<image>` 324 wide and 288 tall, at `y="0"`, `y="-72"` or `y="-144"` for the stance. `Sprite` is already told the stance.
+- In `src/screen/Sprite.tsx`, replace the vine placeholder. Keep the `<svg>` with its `sprite vine` class and `viewBox="0 0 324 72"`, and draw the whole sheet inside it as an `<image>` 324 wide and 288 tall, at `y="0"`, `y="-72"`, `y="-144"` or `y="-216"` for the stance, including `asleep`. `Sprite` is already told the stance. Take out the fade `Sprite` puts on a sleeping snake, which is the stand-in for this pose.
 - The end screen in `src/App.tsx` passes no stance and gets the coil.
 
 ## Look
@@ -62,5 +62,5 @@ Open these before drawing.
 - [ ] It faces the player, fills the three lanes and sits well beside the references at its size on a phone.
 - [ ] The four poses can be told apart at game size without reading a label.
 - [ ] No text, signature or border is painted into it.
-- [ ] `npm test`, `npm run build` and `npm run touch` pass, and you have looked at it in the game at 360 × 640 in all three stances and on the end screen.
+- [ ] `npm test`, `npm run build` and `npm run touch` pass, and you have looked at it in the game at 360 × 640 in all four poses and on the end screen. In about 1 new Low Boughs fight in 3, the snake starts asleep.
 - [ ] `Status:` in this file is `done`.
