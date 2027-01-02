@@ -1,0 +1,35 @@
+diff --git a/src/GearSheet.tsx b/src/GearSheet.tsx
+index 51e959b..b945e7f 100644
+--- a/src/GearSheet.tsx
++++ b/src/GearSheet.tsx
+@@ -157,7 +157,7 @@ export function GearSheet({
+         )
+       })}
+       <h3>
+-        Resources · {left.length} in the bag
++        Bag · {left.length} left
+       </h3>
+       {spends.map((s, i) => (
+         <button
+@@ -188,7 +188,7 @@ export function GearSheet({
+                 {item.name}
+                 {count > 1 && ' ×' + count}
+               </strong>
+-              <small>{itemText(item)}</small>
++              {open === id && <small>{itemText(item)}</small>}
+             </button>
+             {open === id &&
+               (who.length ? (
+diff --git a/src/styles/gear.css b/src/styles/gear.css
+index 0e142c6..546a711 100644
+--- a/src/styles/gear.css
++++ b/src/styles/gear.css
+@@ -69,3 +69,8 @@
+ footer:has(.bag) button {
+   width: 66px;
+ }
++.gearSheet { top: 291px; border-top: 4px solid #b97939; padding-top:0; }
++.gearSheet .sum { position:sticky; top:0; background:#174537; color:ivory; padding:7px 12px; margin:0 -14px; font-weight:bold }
++.gearSheet .gearRow:has(strong)::before {content:"◆"; float:left; color:#ad591a; font-size:22px; margin-right:12px}
++.gearSheet .way { background:#d8e6ca; font-weight:bold; text-align:center }
++.gearSheet .close {box-shadow:0 10px 0 14px var(--paper)}

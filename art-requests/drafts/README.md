@@ -8,5 +8,6 @@
 - [012 orchid healing screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/012-orchid-healing-screen.png) — A
 - [008 vine snake screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/008-vine-snake-screen.png) — A
 - [014 resources](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/014-resources.png) — A, B or C
+- [017 bag screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/017-bag-screen.png) — A
 
-**Not done** 017, 019, 018, 020 pending.
+**Not done** 019, 018, 020 pending.
