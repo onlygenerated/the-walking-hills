@@ -1,0 +1,143 @@
+/* The gear lab is a plain testing page that scrolls, unlike the game. */
+html:has(body.lab),
+html:has(body.lab) body,
+body.lab #root {
+  display: block;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+body.lab {
+  overscroll-behavior: auto;
+  user-select: text;
+  background: var(--paper) !important; /* over the inline one in index.html */
+}
+body.lab::before {
+  content: none;
+}
+.labPage {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 12px 60px;
+  font: 16px/1.3 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.labPage h1,
+.labPage h2,
+.labPage h3 {
+  margin: 12px 0 6px;
+}
+.labPage h1 {
+  font-size: 24px;
+}
+.labPage h2 {
+  font-size: 20px;
+}
+.labPage h3 {
+  font-size: 18px;
+}
+.labPage p {
+  margin: 6px 0;
+}
+.labPage nav,
+.labPage .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.labPage button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #8a7a52;
+  border-radius: 6px;
+  background: #fff9ea;
+}
+.labPage nav button {
+  padding: 6px 10px;
+}
+.labPage button[aria-pressed='true'],
+.labPage button.main {
+  background: var(--accent);
+  color: #fff;
+}
+.labPage label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.labPage input,
+.labPage select,
+.labPage textarea {
+  font: inherit;
+  min-height: 40px;
+  padding: 4px 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+.labPage input[type='number'] {
+  width: 80px;
+  flex-shrink: 0;
+}
+.labPage input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+}
+.labPage label.check {
+  justify-content: flex-start;
+}
+.labPage textarea {
+  display: block;
+  width: 100%;
+}
+.labPage label:has(textarea) {
+  display: block;
+}
+.labPage summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+  border-top: 1px solid #8a7a52;
+}
+.labPage .item,
+.labPage .entry {
+  padding: 6px 0;
+  border-top: 1px solid #d8c9a0;
+}
+.labPage .entry span {
+  display: block;
+}
+.labPage .item.off p {
+  opacity: 0.55;
+}
+.labPage .changed,
+.labPage .mark {
+  background: #f6d78c;
+}
+.labPage .error {
+  color: var(--rust);
+  font-weight: 700;
+}
+.labPage table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.labPage th,
+.labPage td {
+  border: 1px solid #d8c9a0;
+  padding: 3px 4px;
+  text-align: right;
+}
+.labPage th:first-child {
+  text-align: left;
+}
+.labPage ol {
+  padding-left: 22px;
+}
+.labPage progress {
+  width: 120px;
+}

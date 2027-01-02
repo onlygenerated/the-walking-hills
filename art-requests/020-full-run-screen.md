@@ -32,6 +32,8 @@ Phil has said that the game should say only what will happen, that text belongs 
 - `src/App.tsx`: the title button. `src/TripView.tsx`: the page before each fight and the end page. Their words are placeholders.
 - `src/screen/Creatures.tsx`: Slipped Bank, the fifth fight, shows Glowcap Hollow's background. If request 013's look suits it, paint it one too.
 
+- `src/App.tsx` and `src/styles/gear.css`: a "Test lab" link beside Field notes and Sound, which opens the testing page at `?lab`. It is for Phil, not for players. It can move or shrink, and stays reachable.
+
 Shared files it may touch: `src/App.tsx`.
 
 ## Limits

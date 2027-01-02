@@ -35,6 +35,10 @@ Five skirmishes are on the title screen for Pike, Warden and Cinder. **Hollow's 
 - Tap **Bag** in a fight to spend a resource on a planned action, use a boss piece or read your artifacts. The forecast counts all of it.
 - Each boss leaves a choice of its pieces, then a choice of artifacts. Some small fights offer artifacts too.
 
+## Test lab
+
+**Test lab** on the title screen is a testing page, not part of the game. Switch items on and off, change their numbers, build heroes, then let runs play themselves and read the report. Setups copy and paste as text, and everything saved stays in that browser.
+
 ## Source and verification
 
 Use Node 24 and npm. In the project directory run these commands.

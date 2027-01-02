@@ -69,3 +69,12 @@
 footer:has(.bag) button {
   width: 66px;
 }
+.labLink {
+  text-decoration: none;
+  color: inherit;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 1px solid var(--line);
+}

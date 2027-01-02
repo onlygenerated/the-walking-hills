@@ -1,0 +1,169 @@
+// Play one run and note what happened, for the report.
+import { preview, multiplier, type Act, type Battle, type Forecast } from '../combat.ts'
+import { kitFor, isAttack } from '../faces.ts'
+import { acting, fallen, itemOf, movedLane, maxOf, shifted } from '../gear.ts'
+import type { ItemId } from '../items.ts'
+import { stops, type Settings } from '../trip.ts'
+import { playTrip, type Habit } from './player.ts'
+
+// One strike by one hero that at least one item changed.
+export type Strike = {
+  stop: number
+  hero: number
+  slot: number
+  damage: number
+  // Damage against the same action with the same boosts and no items.
+  ratio: number
+  items: ItemId[]
+}
+export type RunRecord = {
+  seed: number
+  won: boolean
+  stuck: boolean
+  // The stop where the run ended.
+  at: number
+  // Rounds for each finished fight, and the share of health left after each
+  // one that was won.
+  rounds: number[]
+  health: number[]
+  // Boss pieces and artifacts offered and taken.
+  offered: ItemId[]
+  taken: ItemId[]
+  // Resources creatures carried, ones that reached the bag, and uses of both
+  // resources and boss pieces.
+  carried: Partial<Record<ItemId, number>>
+  held: ItemId[]
+  used: Partial<Record<ItemId, number>>
+  strikes: Strike[]
+}
+
+// Which items changed this strike. `extra` marks a Tendril action.
+function itemsOn(b: Battle, p: Forecast, a: Act, extra: boolean): ItemId[] {
+  const g = b.gear!,
+    h = a.hero,
+    boosted = p.boost[h] > 0,
+    moved = movedLane(b, h)
+  const out = new Set<ItemId>(a.spent.map((x) => x.id))
+  for (const x of p.acts)
+    if (x.face.effect === 'Boost' && (x.choice.target === h || x.face.aim === 'all'))
+      for (const s of x.spent) if (s.n.boost) out.add(s.id)
+  for (const own of g.artifacts) {
+    const { n } = itemOf(g, own.id)
+    if (own.slot !== undefined) {
+      if (own.hero !== h || own.slot !== a.choice.slot) continue
+      if (n.moved && !moved) continue
+      if (n.hurt && b.hp[h] > maxOf(b, h) / 2) continue
+      if (n.grow && !g.grown[h + ':' + own.slot]) continue
+      if (n.claw && !a.weak) continue
+      if (n.pearl && !boosted) continue
+      out.add(own.id)
+    } else if (own.hero !== undefined) {
+      if (own.hero !== h) continue
+      if ((n.stayed && !moved) || (n.first && !g.struck[h])) out.add(own.id)
+    } else if (
+      (n.power ?? 0) + (n.perBoss ?? 0) * (own.bosses ?? 0) > 0 ||
+      (n.times !== undefined && n.times !== 1) ||
+      (n.fallen !== undefined && n.fallen !== 1 && fallen(b))
+    )
+      out.add(own.id)
+  }
+  const front = shifted(b).front
+  for (const use of b.plan.uses ?? []) {
+    const item = acting(g, use)
+    if (!item) continue
+    const hits =
+      item.n.power ||
+      (item.target === 'heroes' && use.to === h) ||
+      (item.target === 'action' && use.at === h && extra) ||
+      (item.does?.includes('weapon') &&
+        a.lanes.some((l) => (front ? front[l] === front[use.at!] : l === use.at)))
+    if (hits) out.add(use.id)
+  }
+  return [...out]
+}
+// What the same strike would deal with the same boosts and no items.
+function usual(b: Battle, p: Forecast, a: Act) {
+  const kit = b.roster?.map((h) => h.kit) ?? kitFor(b.taken)
+  const face = kit[a.hero][a.choice.slot]
+  let boost = 0
+  for (const x of p.acts)
+    if (x.face.effect === 'Boost') {
+      const to =
+        x.face.aim === 'all' ||
+        x.choice.target === a.hero ||
+        (x.face.aim === 'pair' && x.hero === a.hero)
+      if (to) boost += kit[x.hero][x.choice.slot].power
+    }
+  const parts = shifted(b).parts,
+    at = p.pos[a.hero]
+  const lanes = face.aim === 'side' ? [at, at + (a.choice.side ?? 0)] : [at]
+  const n = lanes.reduce(
+    (sum, l) =>
+      sum +
+      (parts[l]
+        ? Math.ceil(multiplier(parts[l], face.effect) * (face.power + boost))
+        : 0),
+    0,
+  )
+  return n || face.power + boost || 1
+}
+export function strikesOf(b: Battle, p: Forecast, stop: number): Strike[] {
+  const seen = new Set<number>()
+  return p.acts.flatMap((a) => {
+    const extra = seen.has(a.hero)
+    seen.add(a.hero)
+    if (!isAttack(a.face) || !a.hits.length) return []
+    const damage = a.hits.reduce((x, y) => x + y, 0)
+    const items = itemsOn(b, p, a, extra)
+    if (!damage || !items.length) return []
+    const ratio = Math.round((damage / usual(b, p, a)) * 100) / 100
+    return [{ stop, hero: a.hero, slot: a.choice.slot, damage, ratio, items }]
+  })
+}
+
+export function recordRun(seed: number, habit: Habit, settings: Settings): RunRecord {
+  const offered: ItemId[] = [],
+    taken: ItemId[] = [],
+    carried: RunRecord['carried'] = {},
+    used: RunRecord['used'] = {},
+    held = new Set<ItemId>(),
+    rounds: number[] = [],
+    health: number[] = [],
+    strikes: Strike[] = []
+  const share = (b: Battle) => {
+    const party = b.gear!.party
+    const most = party.reduce((n, h) => n + maxOf(b, h), 0)
+    return party.reduce((n, h) => n + b.hp[h], 0) / most
+  }
+  const { t, stuck } = playTrip(seed, habit, settings, {
+    ahead: (_, loot) => {
+      for (const id of loot as ItemId[]) carried[id] = (carried[id] ?? 0) + 1
+    },
+    offered: (t) => offered.push(...t.offers),
+    taken: (_, id) => taken.push(id as ItemId),
+    round: (t, b) => {
+      for (const id of b.gear!.bag) held.add(id)
+      for (const x of [...(b.plan.spends ?? []), ...(b.plan.uses ?? [])])
+        used[x.id] = (used[x.id] ?? 0) + 1
+      strikes.push(...strikesOf(b, preview(b), t.at))
+    },
+    fought: (_, after, end) => {
+      rounds.push(after.lengths.at(-1)!)
+      if (after.mode !== 'lost') health.push(share(end))
+    },
+  })
+  return {
+    seed,
+    won: t.mode === 'won',
+    stuck,
+    at: Math.min(t.at, stops.length - 1),
+    rounds,
+    health,
+    offered,
+    taken,
+    carried,
+    held: [...held],
+    used,
+    strikes,
+  }
+}

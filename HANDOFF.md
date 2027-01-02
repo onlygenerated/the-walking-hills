@@ -4,7 +4,7 @@ The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Moss
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
 ## The full run and the 60 items
-Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. The gear lab, hero builder and balance pass come next and can start from here.
+Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. The gear lab and hero builder are built. The monster lab (Stage 3B of the overnight brief) and the balance pass come next.
 
 ### Where things are
 | File | What it holds |
@@ -14,7 +14,7 @@ Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. Th
 | `src/combat.ts` | `preview` and `resolve` count gear when `b.gear` is there. Without it, every rule is as before |
 | `src/trip.ts` | The run: loot, bag, offers, the seven fights and how tough each is. No screen |
 | `src/GearSheet.tsx`, `src/TripView.tsx` | Plain placeholders, requests 017 to 020 |
-| `tools/trip.mjs` | A simple player for whole runs: `node --experimental-strip-types tools/trip.mjs 60`, and `bare` for no gear |
+| `tools/trip.mjs` | A quick balance check on whole runs with the lab's player: `node --experimental-strip-types tools/trip.mjs 60`, and `bare` for no gear |
 
 ### Running it without a screen
 ```ts
@@ -49,6 +49,32 @@ A first guess only. The simple player wins 53 of 60 runs with gear. Without gear
 
 ### Checks
 142 tests, the build, `npm run touch` with a whole run at 360 x 640, and the single fights' balance output identical to develop.
+
+## The gear lab and hero builder
+A testing page at `?lab`, linked as "Test lab" from the title screen. `npm run touch:lab` plays it at 360 x 640.
+
+| File | What it holds |
+| --- | --- |
+| `src/lab/player.ts` | The simulated player, the only place that decides how a run is played. Its habits are in `habits` |
+| `src/lab/record.ts` | Plays one run and notes offers, uses and every strike an item changed |
+| `src/lab/report.ts` | Records to report numbers, and the report as text |
+| `src/lab/heroes.ts` | What a built hero may hold, and the strength estimate |
+| `src/lab/setup.ts`, `store.ts` | The setup as plain JSON, copy and paste, and what is saved in the browser |
+| `src/lab/*Tab.tsx`, `Lab.tsx`, `lab.css` | The page. `worker.ts` plays the runs, on up to four threads |
+
+Settled while building:
+- Runs use seeds 1 to N every time, so two setups meet the same luck. 200 by default, at most 5000.
+- Boss pieces and artifacts are picked at random, so the report compares runs that took one with runs that were offered it and did not. Resources are only loot, so it compares runs that reached the giant with and without each.
+- A large combo is one strike changed by 3 or more items, or dealing 3x its usual damage. A runaway is 6x. All three can be changed on the report.
+- A built hero needs one shield or heal on self, anyone or everyone with rest 0, so a run can never get stuck. Boost cannot aim at self only.
+- Skirmish party is exactly 3 and giant party exactly 5, chosen separately.
+- A run still in one fight after 60 rounds counts as unfinished.
+
+For the balance pass:
+- The player looks one round ahead. It never uses Resin, Moss, Fiber, Glow gland, Vine twine, Vine, Seed pod or Loose heartstring, whose use comes later or barely shows in its score. Better play for these comes before judging their numbers.
+- Over 200 runs with everything on it wins about 90%, which is above "careful play winning most runs without it being certain". About half of runs have a strike of 6x or more, mostly Black sap on a two-lane attack together with Hollow bone or Drinking seed.
+
+For the monster lab: `Setup` and `toSettings` in `src/lab/setup.ts` are where creatures, fights and run layouts join the save and copy text. `record.ts` and `report.ts` still assume the seven `stops` of src/trip.ts.
 
 ## Art still needed
 - art-requests/README.md lists the open requests, 007 to 020.

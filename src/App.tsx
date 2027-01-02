@@ -531,6 +531,9 @@ export function App() {
           <div className="bar">
             {guideButton}
             {audioButton}
+            <a className="labLink" href="?lab">
+              Test lab
+            </a>
           </div>
         </section>
       )}
