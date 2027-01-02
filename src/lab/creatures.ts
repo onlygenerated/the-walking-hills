@@ -117,10 +117,24 @@ export function readCreature(x: any): Creature | null {
   const nerve = whole(x.nerve, 0, 99, 0),
     wide = whole(x.wide, 1, 3, 1),
     carries = whole(x.carries, 0, 3, 1)
+  // One name for each lane of a wide creature, or none and the plain ones show.
+  const named = (row: unknown) => {
+    const out = Array.isArray(row) && row.length === wide ? row.map((s) => text(s, 12)) : []
+    return wide > 1 && out.length && out.every(Boolean) ? out : undefined
+  }
+  const parts = named(x.parts)
+  const poses = Object.fromEntries(
+    Object.entries(x.poses ?? {}).flatMap(([id, row]) => {
+      const out = ids.includes(id) && named(row)
+      return out ? [[id, out]] : []
+    }),
+  )
   return {
     name,
     hp: whole(x.hp, 1, 999, 16),
     ...(wide > 1 && { wide }),
+    ...(parts && { parts }),
+    ...(Object.keys(poses).length && { poses }),
     ...(nerve && { nerve }),
     ...(x.repeats === true && { repeats: true }),
     ...(x.heart === true && { heart: true }),

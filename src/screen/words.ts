@@ -7,6 +7,7 @@ import { nerveOf } from '../gear.ts'
 import {
   aimedLane,
   kinds,
+  partName,
   stances,
   type Foe,
   type StanceId,
@@ -21,7 +22,10 @@ export function laneName(b: Battle, lane: number) {
 export function laneTitle(b: Battle, lane: number) {
   const id = b.front?.[lane]
   if (b.parts[lane].empty) return 'Clear'
-  return b.foes && id != null ? stanceName(b.foes[id]) : laneName(b, lane)
+  if (!b.foes || id == null) return laneName(b, lane)
+  // A creature across several lanes names the body part in each. Its stance is
+  // on its card. A placeholder until Codex designs it.
+  return partName(b.foes[id], b.front!, id, lane) ?? stanceName(b.foes[id])
 }
 export function weakText(p: Pick<Part, 'weak' | 'tough' | 'resist'>) {
   return p.weak

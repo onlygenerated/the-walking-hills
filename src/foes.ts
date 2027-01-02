@@ -46,6 +46,30 @@ export type Foe = Numbers & {
 export const basics = (f: Foe) => f.made ?? kinds[f.kind]
 export const stanceOf = (f: Foe, id = f.stance): Stance | undefined =>
   id && ((f.made?.stances[id] as Stance) ?? stances[id])
+// Names for a wide creature that has none of its own.
+export const plainParts = (wide: number) =>
+  wide < 3 ? ['Head', 'Tail'] : ['Head', 'Body', 'Tail']
+// The body part a wide creature has in one of its lanes. Nothing for a creature
+// that fills one lane by nature. One squeezed into fewer lanes shows the parts
+// at its ends, or the middle one when it has a single lane.
+export function partName(
+  f: Foe,
+  front: (number | null)[],
+  id: number,
+  lane: number,
+) {
+  const c = basics(f),
+    wide = f.wide ?? c.wide ?? 1
+  if (wide < 2) return undefined
+  const named = [c.poses?.[f.stance ?? ''], c.parts].find((p) => p?.length === wide)
+  const parts = named ?? plainParts(wide)
+  const width = front.filter((x) => x === id).length
+  const at =
+    width > 1
+      ? Math.round(((lane - front.indexOf(id)) * (wide - 1)) / (width - 1))
+      : Math.floor((wide - 1) / 2)
+  return parts[at]
+}
 // The formation lane a creature in front has aimed at. A creature squeezed into
 // fewer lanes keeps aiming at one it still fills.
 export function aimedLane(f: Foe, front: (number | null)[], id: number) {

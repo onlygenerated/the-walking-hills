@@ -30,6 +30,10 @@ type Basics = {
   heart?: boolean
   // Lanes it needs side by side. One if left out.
   wide?: number
+  // For a wide creature, the body part pictured in each of its lanes, left to
+  // right. `poses` replaces them in the stances that are drawn differently.
+  parts?: string[]
+  poses?: Record<string, string[]>
   // Never found asleep at the start of a fight.
   wakeful?: boolean
   // Resources it carries on a full run. One if left out.
@@ -41,8 +45,32 @@ export const kinds: Record<Kind, Basics> = {
   longbarrow: { name: 'Longbarrow' },
   beetle: { name: 'Glow beetle', nerve: 3 },
   puffcap: { name: 'Puffcap', nerve: 5 },
-  boar: { name: 'Moss boar', repeats: true, wide: 2, carries: 2, boss: true },
-  vine: { name: 'Vine snake', repeats: true, wide: 3, carries: 2, boss: true },
+  boar: {
+    name: 'Moss boar',
+    repeats: true,
+    wide: 2,
+    carries: 2,
+    boss: true,
+    parts: ['Tusks', 'Flank'],
+    poses: {
+      charge: ['Tusks', 'Haunch'],
+      dazed: ['Head', 'Flank'],
+      asleep: ['Head', 'Flank'],
+    },
+  },
+  vine: {
+    name: 'Vine snake',
+    repeats: true,
+    wide: 3,
+    carries: 2,
+    boss: true,
+    parts: ['Left whip', 'Head', 'Right whip'],
+    poses: {
+      coil: ['Coils', 'Head', 'Tail'],
+      squeeze: ['Left coil', 'Head', 'Right coil'],
+      asleep: ['Left loop', 'Head', 'Right loop'],
+    },
+  },
   orchid: {
     name: 'Strangler orchid',
     short: 'orchid',

@@ -3,6 +3,28 @@ The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Moss
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
+## Surprise drops and body parts
+Phil asked for both on 2027-01-02. They are on claude-gear, in PR 20.
+- A full run no longer says what a creature carries. Its drop shows when it falls, as a "Dropped:" line in the hint, and "Found" is on every page after the fight. Request 019 designs the reveal. The test lab still shows and sets loot.
+- The simulated player never read loot ahead, so no balance number changes from this.
+- A creature across several lanes names a body part in each, and its stance name is only on its card. Names are `parts` and `poses` in `src/creatures.ts`. No rule or number changed. The monster lab can edit them.
+
+Part names, left to right, for Phil to overrule:
+
+| Stance | Names |
+| --- | --- |
+| Boar, tusk swing | Tusks, Flank |
+| Boar, charge | Tusks, Haunch |
+| Boar, dazed or asleep | Head, Flank |
+| Snake, lash | Left whip, Head, Right whip |
+| Snake, coil | Coils, Head, Tail |
+| Snake, squeeze | Left coil, Head, Right coil |
+| Snake, asleep | Left loop, Head, Right loop |
+| Made-up, 2 or 3 lanes | Head, Tail / Head, Body, Tail |
+
+- The art does not fully match yet. The snake placeholder, and the coil and squeeze in look C, have nothing in the side lanes. Draft 010 draws the charge head-on. Notes are in requests 007 and 010.
+- A wide creature squeezed into two lanes shows its two end parts, and in one lane its middle part (the boar, its tusks).
+
 ## The full run and the 60 items
 Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. The gear lab, hero builder, monster lab and balance pass are done, so every stage of the overnight brief is finished.
 

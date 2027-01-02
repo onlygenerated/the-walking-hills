@@ -1,6 +1,7 @@
 // The monster lab: a creature, its stances and its traits, saved in this browser.
 import { useState } from 'react'
 import { kinds, type Creature, type Kind, type Reach, type Stance } from '../creatures.ts'
+import { plainParts } from '../foes.ts'
 import { weapons } from '../faces.ts'
 import { traitIds, traits, traitText, type TraitId } from '../traits.ts'
 import {
@@ -29,6 +30,10 @@ const without = <T extends object>(x: T, k: keyof T) => {
   const { [k]: _, ...rest } = x
   return rest as T
 }
+
+// A wide creature's own part names, or the plain ones.
+const partsShown = (c: Creature) =>
+  c.parts?.length === c.wide ? c.parts! : plainParts(c.wide ?? 1)
 
 export function CreaturesTab({
   lib,
@@ -128,6 +133,23 @@ export function CreaturesTab({
       </label>
       <Num label="Health" value={c.hp} low={1} high={999} set={(hp) => set({ hp })} />
       <Num label="Lanes it fills" value={c.wide ?? 1} low={1} high={3} set={(wide) => set({ wide })} />
+      {(c.wide ?? 1) > 1 &&
+        partsShown(c).map((part, i) => (
+          <label key={i}>
+            Body part in lane {i + 1}
+            <input
+              value={part}
+              maxLength={12}
+              onChange={(e) =>
+                set({
+                  parts: partsShown(c).map((x, j) => (j === i ? e.target.value : x)),
+                  // Typed names stand for every stance.
+                  poses: undefined,
+                })
+              }
+            />
+          </label>
+        ))}
       <Num
         label="Runs at this much spare damage, 0 for never"
         name="Runs at"
