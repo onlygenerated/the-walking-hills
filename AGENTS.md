@@ -24,17 +24,17 @@ Rules for both:
 ## Art and screen requests
 Art and screen requests share one numbered queue in `art-requests/`, one file each. See [art-requests/README.md](art-requests/README.md). A screen request says `Type: screen`.
 
-**Claude Code, adding a request:** when a feature needs art, copy `art-requests/TEMPLATE.md` to `art-requests/NNN-short-name.md` with the next free number. Fill in every field so it makes sense without the chat it came from, and keep `Status: todo`. For a screen, copy `art-requests/SCREEN-TEMPLATE.md` instead. Codex sees it once it is in `develop`. Do not wait for the art or the screen design to build the feature.
+**Claude Code, adding a request:** a PR that adds a new creature also adds its art request, and is not finished without it. The request never gets its own PR then. Do the same when any other feature needs art: copy `art-requests/TEMPLATE.md` to `art-requests/NNN-short-name.md` with the next free number. Fill in every field so it makes sense without the chat it came from, and keep `Status: todo`. For a screen, copy `art-requests/SCREEN-TEMPLATE.md` instead. Codex sees it once it is in `develop`. Do not wait for the art or the screen design to build the feature.
 
-**Codex, "do the next art request":** images are costly, so draft before the final. This covers screen requests too. Read only this section, art-requests/README.md, the request and the references it names. Fetch, merge `origin/develop` into `codex`, and take the lowest-numbered request that is not `done`. Do that one only.
+**Codex, "do the next art job" or "do the next art request":** images are costly, so draft before the final. This covers screen requests too. Read only this section, art-requests/README.md, the request and the references it names. Fetch, merge `origin/develop` into `codex`, and take the lowest-numbered request that is not `done`. Do that one only.
 - `Status: todo`, screen request: follow [Screen requests](art-requests/README.md#screen-requests). The draft is a screenshot of a quick working version, not a generated image.
-- `Status: todo`, art request: make one small, low-quality sheet of 3 or 4 looks, set `Status: draft`, commit, push and stop. No tests for a draft.
+- `Status: todo`, art request: make one small, low-quality sheet of 3 or 4 looks, set `Status: draft`, commit, push to `codex` and stop. No PR and no tests for a draft.
 - `Status: draft`: say it is waiting for Phil's choice and stop. Make no image.
 - `Status: picked B` (or Phil has just named a look): make one full-size final from it (for a screen, finish the working version), with one fix round before asking Phil again.
 
 If there is none, say so. If a request is unclear or cannot be met, ask, and leave its status as it is.
 
-**Marking it done:** in the same commit as the final art or screen, set `Status: done`. Open a PR into `develop` and name the request number.
+**Marking it done:** in the same commit as the final art or screen, set `Status: done`. Open one PR into `develop` with the finished art and name the request number.
 
 ## Tropes to avoid
 Before naming, writing, drawing or designing anything new, read the [game tropes list](https://github.com/onlygenerated/game-experiments/blob/main/docs/game-tropes.md) ([plain text](https://raw.githubusercontent.com/onlygenerated/game-experiments/main/docs/game-tropes.md)). It is the canonical copy, so don't copy it here. If something new matches it, pick something else or say in the PR why this game needs it. Don't rename anything already in the game because of it; Phil decides that.

@@ -1,6 +1,6 @@
 # Art and screen requests
 
-One file per request. Claude Code writes them and Codex does them: a cheap draft first, then one final once Phil has picked a look. Art and screen requests share one queue, so "do the next art request" covers both. See [AGENTS.md](../AGENTS.md#art-and-screen-requests) for the short version.
+One file per request. Claude Code writes them and Codex does them: a cheap draft first, then one final once Phil has picked a look. Art and screen requests share one queue, so "do the next art job" (or "request") covers both. A PR that adds a new creature also adds its art request. Codex opens one PR, with the finished work; a draft is only pushed to `codex`. See [AGENTS.md](../AGENTS.md#art-and-screen-requests) for the short version.
 
 - **Name:** `NNN-short-name.md`, such as `001-title-banner.md`. Take the next free number. Numbers are never reused or changed.
 - **Order:** the lowest number goes first.
