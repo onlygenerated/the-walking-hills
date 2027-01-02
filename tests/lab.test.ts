@@ -1,4 +1,4 @@
-// The gear lab: the simulated player, built heroes, saved setups and the report.
+// The test lab: the simulated player, built heroes, saved setups and the report.
 import { describe, it, expect } from 'vitest'
 import { preview, type Battle } from '../src/combat'
 import { freshGear } from '../src/gear'
@@ -172,7 +172,7 @@ describe('the simulated player and the record', () => {
 describe('the report', () => {
   const strike = (items: Strike['items'], ratio: number): Strike => ({ stop: 0, hero: 0, slot: 0, damage: 10, ratio, items })
   const run = (seed: number, more: Partial<RunRecord>): RunRecord => ({
-    seed, won: false, stuck: false, at: 0, rounds: [], health: [], offered: [], taken: [], carried: {}, held: [], used: {}, strikes: [], ...more,
+    seed, won: false, stuck: false, at: 0, rounds: [], health: [], offered: [], taken: [], carried: {}, held: [], used: {}, strikes: [], fights: [], off: [], ...more,
   })
   const last = stops.length - 1
   const runs = [

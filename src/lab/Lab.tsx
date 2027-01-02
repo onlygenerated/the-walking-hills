@@ -1,8 +1,10 @@
-// The gear lab: a testing page, apart from the game. Runs play themselves and
+// The test lab: a testing page, apart from the game. Runs play themselves and
 // it reports what happened. Codex may restyle it; it is kept plain on purpose.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import SimWorker from './worker.ts?worker&inline'
 import { builtin, whole } from './heroes.ts'
+import { CreaturesTab } from './CreaturesTab.tsx'
+import { FightsTab } from './FightsTab.tsx'
 import { HeroesTab } from './HeroesTab.tsx'
 import { ItemsTab } from './ItemsTab.tsx'
 import { habits, type Habit } from './player.ts'
@@ -12,6 +14,8 @@ import { ReportView } from './ReportView.tsx'
 import {
   freshSetup,
   maxRuns,
+  fightName,
+  layoutError,
   partyError,
   readSetup,
   toText,
@@ -20,7 +24,7 @@ import {
 import { adopt, full, keep, load, type Library } from './store.ts'
 import './lab.css'
 
-const tabs = ['Items', 'Party', 'Heroes', 'Run', 'Saves'] as const
+const tabs = ['Items', 'Party', 'Heroes', 'Creatures', 'Fights', 'Run', 'Saves'] as const
 type Batch = { setup: Setup; records: RunRecord[]; done: boolean }
 
 export function Lab() {
@@ -56,7 +60,9 @@ export function Lab() {
   }
   const draft = (s: Partial<Setup>) => change({ ...lib, draft: { ...lib.draft, ...s } })
   const setup = full(lib),
-    wrong = partyError(setup)
+    wrongParty = partyError(setup),
+    wrongFights = layoutError(setup),
+    wrong = wrongParty || wrongFights
 
   function halt() {
     workers.current.forEach((w) => w.terminate())
@@ -166,7 +172,7 @@ export function Lab() {
   return (
     <div className="labPage">
       <div className="top">
-        <h1>Gear lab</h1>
+        <h1>Test lab</h1>
         <p>
           A testing tool for the full run, not part of the game. Everything saved here stays on this
           device. <a href={location.pathname}>Back to the game</a>
@@ -189,10 +195,12 @@ export function Lab() {
         <>
           {slots('Skirmish party', 'party')}
           {slots('Giant party', 'giant')}
-          <p className="error">{wrong}</p>
+          <p className="error">{wrongParty}</p>
         </>
       )}
       {tab === 'Heroes' && <HeroesTab lib={lib} change={change} />}
+      {tab === 'Creatures' && <CreaturesTab lib={lib} change={change} />}
+      {tab === 'Fights' && <FightsTab lib={lib} change={change} wrong={wrongFights} />}
       {/* The run tab stays, so a report is still there after a look elsewhere. */}
       <div hidden={tab !== 'Run'}>
         <label>
@@ -209,6 +217,13 @@ export function Lab() {
           </select>
         </label>
         <p>{habits[lib.draft.habit].text}</p>
+        {(setup.alone.on || setup.mix) && (
+          <p>
+            {setup.alone.on && 'Plays ' + fightName(setup.alone.fight) + ' alone. '}
+            {setup.mix && 'Each trait is off in half the runs. '}
+            Change this on the Fights tab.
+          </p>
+        )}
         <label className="num">
           <span>Number of runs</span>
           <input

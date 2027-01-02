@@ -9,7 +9,7 @@
     "test": "vitest run",
     "balance": "node --experimental-strip-types tools/balance.mjs",
     "touch": "node tools/touch.mjs && npm run touch:skirmish && npm run touch:lab",
-    "touch:lab": "node --experimental-strip-types tools/touch-lab.mjs",
+    "touch:lab": "node --experimental-strip-types tools/touch-lab.mjs && node --experimental-strip-types tools/touch-monsters.mjs",
     "touch:skirmish": "node tools/touch-skirmish.mjs",
     "portable": "node tools/portable.mjs",
     "offline": "node tools/offline.mjs"

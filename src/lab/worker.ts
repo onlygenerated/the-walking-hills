@@ -10,7 +10,7 @@ port.onmessage = ({ data: { setup, seeds } }) => {
   const settings = toSettings(setup)
   for (const seed of seeds) {
     try {
-      port.postMessage({ record: recordRun(seed, setup.habit, settings) })
+      port.postMessage({ record: recordRun(seed, setup.habit, settings, setup.mix) })
     } catch (e) {
       port.postMessage({ error: 'Run ' + seed + ' failed: ' + (e as Error).message })
       return

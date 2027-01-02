@@ -4,7 +4,7 @@ import '@fontsource/barlow-condensed/latin-600.css'
 import './styles/index.css'
 import { App } from './App'
 import { Lab } from './lab/Lab'
-// The gear lab is a page of its own at ?lab, and scrolls like any web page.
+// The test lab is a page of its own at ?lab, and scrolls like any web page.
 const lab = new URLSearchParams(location.search).has('lab')
 function fit() {
   const s = Math.min(

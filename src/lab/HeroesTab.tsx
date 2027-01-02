@@ -15,6 +15,7 @@ import {
   whole,
 } from './heroes.ts'
 import type { Library } from './store.ts'
+import { useKept } from './useKept.ts'
 
 function Strengths({ rows }: { rows: Hero[] }) {
   return (
@@ -53,9 +54,9 @@ export function HeroesTab({
   lib: Library
   change: (l: Library) => void
 }) {
-  const [hero, edit] = useState<Hero>(() => blankHero())
+  const [hero, edit] = useKept<Hero>('hero', blankHero)
   // The saved hero being edited, by name.
-  const [from, source] = useState('')
+  const [from, source] = useKept('hero.from', () => '')
   const [said, say] = useState('')
   const [draftNo, redraw] = useState(0)
   const start = (h: Hero, saved = '') => {

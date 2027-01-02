@@ -1,4 +1,4 @@
-// The gear lab by touch at 360 x 640: switch and change items, build a hero,
+// The test lab by touch at 360 x 640: switch and change items, build a hero,
 // put them in a party, simulate, stop, save, copy and paste.
 import assert from 'node:assert/strict'
 import { run, fits } from './browser.mjs'
@@ -18,7 +18,7 @@ await run(async (p, tap, snap) => {
   await fits(p, 'title')
   await snap('lab-title')
   await p.getByRole('link', { name: 'Test lab' }).tap()
-  await p.getByRole('heading', { name: 'Gear lab' }).waitFor()
+  await p.getByRole('heading', { name: 'Test lab' }).waitFor()
   await shot('start')
 
   // Items: a switch, a number, and a whole category.
@@ -107,5 +107,5 @@ await run(async (p, tap, snap) => {
   assert.equal(after.draft.party[0], 'Bruiser')
   assert.equal(after.draft.tuning.tuskChip.good.power, 9)
   await shot('saves')
-  console.log('Gear lab passed by touch at 360 x 640.')
+  console.log('Test lab passed by touch at 360 x 640.')
 })

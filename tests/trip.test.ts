@@ -1,24 +1,10 @@
 // A full run from the first fight to the giant, by hand and with random play.
 import { describe, it, expect } from 'vitest'
-import { preview, type Battle } from '../src/combat'
-import {
-  arrange,
-  canMove,
-  fits,
-  homes,
-  kitOf,
-  options,
-  spend,
-  unspent,
-  usePiece,
-  useOptions,
-  type Hero,
-  type Owned,
-} from '../src/gear'
+import { homes, type Hero, type Owned } from '../src/gear'
 import { itemIds, items, inCategory, type ItemId } from '../src/items'
 import { random } from '../src/random'
-import { commit, foretell } from '../src/run'
 import {
+  artifactHomes,
   bagRoom,
   enter,
   packBag,
@@ -28,110 +14,9 @@ import {
   stops,
   takeArtifact,
   takePiece,
-  artifactHomes,
   type Settings,
-  type Trip,
 } from '../src/trip'
-
-const clean = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
-type Draw = () => number
-const pick = <T,>(r: Draw, row: T[]) => row[Math.floor(r() * row.length)]
-// A legal plan with random gear thrown at it.
-function randomPlan(b: Battle, r: Draw): Battle {
-  for (let tries = 0; tries < 400; tries++) {
-    let s = b
-    for (const { id } of b.gear!.pieces)
-      if (r() < 0.6) {
-        const use = pick(r, useOptions(s, id))
-        if (use) s = usePiece(s, use)
-      }
-    const order = [...b.plan.order]
-    const i = Math.floor(r() * order.length),
-      j = Math.floor(r() * order.length)
-    if (canMove(b, order[i]) && canMove(b, order[j]))
-      [order[i], order[j]] = [order[j], order[i]]
-    s = { ...s, plan: { ...s.plan, order } }
-    const seen = arrange(s)
-    s = {
-      ...s,
-      plan: {
-        ...s.plan,
-        choices: s.hp.map((_, h) => pick(r, options(seen, h)) ?? null),
-      },
-    }
-    // Loose heartstring can ready a piece after it, and Tendril needs a choice
-    // to differ from, so try the pieces once more.
-    for (const { id } of b.gear!.pieces)
-      if (r() < 0.4) {
-        const use = pick(r, useOptions(s, id))
-        if (use) s = usePiece(s, use)
-      }
-    for (const id of unspent(s))
-      if (r() < 0.5) {
-        const kit = kitOf(s)
-        const who = s.plan.order.filter((h) => {
-          const c = s.plan.choices[h]
-          return c && s.hp[h] && fits(id, kit[h][c.slot])
-        })
-        if (who.length) s = spend(s, id, pick(r, who))
-      }
-    if (preview(s).valid) return s
-  }
-  throw Error('No legal plan')
-}
-
-// Everything that must hold after any round, whatever gear is in play.
-function check(before: Trip, b: Battle) {
-  const after = commit({ ...before.run, b })
-  const p = preview(b)
-  // Nothing the forecast shows turns out otherwise.
-  const c = after.b
-  expect(c.hp).toEqual(p.hp)
-  expect(c.giant).toBe(p.left)
-  expect(c.locked).toEqual(p.locked)
-  if (c.foes) expect(c.foes.map((f) => f.hp)).toEqual(p.foes.map((f) => f.hp))
-  for (const n of [...p.hp, ...p.damage, ...p.shield, ...p.hits, ...p.struck, p.left])
-    expect(Number.isInteger(n) && n >= 0).toBe(true)
-  c.hp.forEach((n, h) => expect(n).toBeLessThanOrEqual(c.maxHp![h]))
-  c.foes?.forEach((f) => expect(f.hp).toBeLessThanOrEqual(f.max))
-  expect(JSON.stringify(after)).not.toContain('arranged')
-  // What a Glow gland shows comes true.
-  for (const g of foretell({ ...before.run, b }))
-    if (after.mode === 'fight') {
-      if (g.part) expect(c.parts[g.id]).toEqual(g.part)
-      else expect(c.foes![g.id].stance).toBe(g.stance)
-    }
-}
-// Step a run to its end with random choices everywhere.
-function wander(seed: number, settings: Settings, god = false) {
-  const r = random(seed * 31 + 7)
-  let t = startTrip(seed, settings),
-    rounds = 0
-  while (t.mode !== 'won' && t.mode !== 'lost') {
-    if (t.mode === 'ahead') t = enter(t)
-    else if (t.mode === 'bag') {
-      const all = t.bag.map((_, i) => i).sort(() => r() - 0.5)
-      t = packBag(t, all.slice(0, bagRoom(t)))
-    } else if (t.mode === 'piece') t = takePiece(t, r() < 0.9 ? pick(r, t.offers) : undefined)
-    else if (t.mode === 'artifact') {
-      const id = pick(r, t.offers)
-      t = takeArtifact(t, r() < 0.9 ? { id, ...pick(r, artifactHomes(t, id)) } : undefined)
-    } else {
-      // Immortal heroes see every fight, with random play.
-      if (god) t = { ...t, run: { ...t.run, b: { ...t.run.b, hp: t.run.b.hp.map((n, h) => (n ? t.run.b.maxHp![h] : 0)) } } }
-      const b = randomPlan(t.run.b, r)
-      const before = t
-      t = playRound({ ...t, run: { ...t.run, b } })
-      check(before, b)
-      if (rounds % 7 === 0) {
-        const plain = clean({ ...before, run: { ...before.run, b } })
-        expect(clean(playRound(plain))).toEqual(clean(t))
-      }
-      if (++rounds > 400) return { t, rounds }
-    }
-  }
-  return { t, rounds }
-}
+import { pick, randomPlan, wander, type Draw } from './wander'
 
 it('goes through seven fights with a choice after each boss', () => {
   // Play it with very strong heroes so every stop is reached.

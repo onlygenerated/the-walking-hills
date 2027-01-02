@@ -1,4 +1,4 @@
-/* The gear lab is a plain testing page that scrolls, unlike the game. */
+/* The test lab is a plain testing page that scrolls, unlike the game. */
 html:has(body.lab),
 html:has(body.lab) body,
 body.lab #root {
@@ -140,4 +140,14 @@ body.lab::before {
 }
 .labPage progress {
   width: 120px;
+}
+.labPage fieldset {
+  min-width: 0;
+  margin: 8px 0;
+}
+.labPage label:has(select) select {
+  max-width: 60%;
+}
+.labPage label input:not([type]) {
+  width: 65%;
 }

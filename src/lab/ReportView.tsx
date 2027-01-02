@@ -1,6 +1,7 @@
 // The report on a batch of runs, in plain tables.
 import {
   fewRuns,
+  fightText,
   margin,
   percent,
   splitText,
@@ -51,6 +52,43 @@ export function ReportView({ s }: { s: Summary }) {
           ))}
         </tbody>
       </table>
+      {s.layout && <p>Fight order: {s.layout}.</p>}
+      {s.fights?.map((f, i) => (
+        <details key={i} open={s.fights!.length === 1}>
+          <summary>
+            {f.name}
+            {!!f.flags.length && <b className="mark"> · {f.flags.length} to look at</b>}
+          </summary>
+          {fightText(f).map((line, n) => (
+            <p key={n} className={line.startsWith('Look at') ? 'changed' : ''}>
+              {line}
+            </p>
+          ))}
+        </details>
+      ))}
+      {!!s.traits?.length && (
+        <>
+          <h3>Creature traits</h3>
+          <p>
+            Turn on "Leave each trait off in half the runs" to fill in "without".
+            The total is damage, health, rounds or resources, whichever the trait
+            deals in.
+          </p>
+          {s.traits.map((x) => (
+            <div key={x.name} className="entry">
+              <b>{x.name}</b>
+              <span>{x.text}</span>
+              <span>
+                Met in {x.met} runs · did something in {x.worked} ({x.times} times,
+                total {x.sum})
+              </span>
+              <span>
+                With {splitText(x.with)} · without {splitText(x.without)}
+              </span>
+            </div>
+          ))}
+        </>
+      )}
       <h3>Large combos</h3>
       <p>
         A large combo is one strike changed by {s.limits.items} or more items,
@@ -92,7 +130,7 @@ export function ReportView({ s }: { s: Summary }) {
       <p>
         Boss pieces and artifacts: runs that took it, against runs that were
         offered it and took something else or nothing. Resources: runs that had
-        it, against runs that did not, counting only runs that reached the giant.
+        it, against runs that did not, counting only runs that reached the last fight.
       </p>
       {(['resource', 'piece', 'artifact'] as const).map((category) => (
         <details key={category}>
@@ -120,7 +158,8 @@ export function ReportView({ s }: { s: Summary }) {
       ))}
       <h3>How the simulated player plays</h3>
       <p>
-        It looks one round ahead, takes boss pieces and artifacts at random and
+        It looks one round ahead, with a rough price for what creature traits
+        leave behind. It takes boss pieces and artifacts at random and
         keeps the newest resources. It tends to skip items that pay off later,
         such as Resin or Vine twine, so their numbers here say little about how
         good they are. A person plays better than this in some places and worse

@@ -66,7 +66,7 @@ export type Part = {
   // Set by creature traits only. Out of reach of a strike on one lane, the
   // share of damage that gets past a neighbor, and a weapon it has hardened to.
   under?: boolean
-  less?: number
+  less?: { times: number; by: number }
   hard?: { as: Weapon; times: number }
 }
 export type Posture = 'Charge' | 'Sweep' | 'Curl' | 'Stumble'
@@ -255,11 +255,12 @@ function guarded(f: Field, id: number): Partial<Part> {
     if (x === null || x === id) return []
     const beside = f.front[lane - 1] === id || f.front[lane + 1] === id
     const t = beside && traitOf(f.foes[x], 'shelter')
-    return t ? [t.times] : []
+    return t ? [{ times: t.times, by: x }] : []
   })
+  shares.sort((a, c) => a.times - c.times)
   return {
     ...(stanceOf(foe)?.under && { under: true }),
-    ...(shares.length && { less: Math.min(...shares) }),
+    ...(shares.length && { less: shares[0] }),
     ...(harden && { hard: { as: foe.hard!, times: harden.times } }),
   }
 }
@@ -424,6 +425,10 @@ export function preview(raw: Battle) {
     // Whether any creature trait is in play.
     odd = special(b)
   const marks: Mark[] = []
+  if (odd)
+    for (const id of new Set(b.front))
+      if (id !== null && traitOf(b.foes![id], 'burrow') && stanceOf(b.foes![id])?.under)
+        marks.push({ trait: 'burrow', foe: id, n: 1 })
   const kit = kitOf(b),
     { choices, order } = b.plan
   const each = b.hp.map((_, i) => i)
@@ -574,7 +579,7 @@ export function preview(raw: Battle) {
     const part = b.parts[use.at!]
     const n = part.under
       ? 0
-      : up(through(part, item.as ?? '') * item.n.lane * (part.less ?? 1))
+      : up(through(part, item.as ?? '') * item.n.lane * (part.less?.times ?? 1))
     const id = before.front[use.at!]
     if (id === null) continue
     struck[id] += n
@@ -629,10 +634,20 @@ export function preview(raw: Battle) {
           if (!odd || id === null) return up(plain(lane, share))
           const foe = before.foes[id]
           const bark = plated.has(id) ? undefined : traitOf(foe, 'bark')
+          const { less, hard } = b.parts[lane]
           const all = plain(lane, share),
-            n = up(all * (b.parts[lane].less ?? 1) * (bark?.times ?? 1))
+            part = all * (less?.times ?? 1),
+            n = up(part * (bark?.times ?? 1))
+          const spared = (trait: Mark['trait'], by: number, n: number) => {
+            if (n > 0) marks.push({ trait, foe: by, hero: h, n })
+          }
+          if (less) spared('shelter', less.by, up(all) - up(part))
+          if (hard && !inside) {
+            const raw = Math.max(...kinds.map((e) => multiplier(b.parts[lane], e, f.claw)))
+            spared('harden', id, up((all / (on(lane) || 1)) * raw) - up(all))
+          }
           if (!n) return 0
-          if (bark) marks.push({ trait: 'bark', foe: id, hero: h, n: up(all) - n })
+          if (bark) spared('bark', id, up(part) - n)
           met.add(id)
           return n + up((traitOf(foe, 'cracks')?.n ?? 0) * cracks[id])
         }

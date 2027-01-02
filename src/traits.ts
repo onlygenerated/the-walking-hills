@@ -104,7 +104,7 @@ export const insideOf = (b: Battle, hero: number) =>
   ) ?? -1
 
 // One time a trait did something, for the forecast and the report. n is the
-// health, damage, rounds or resources it was worth.
+// health, damage, rounds or resources it was worth, and what a guard spared.
 export type Mark = { trait: TraitId; foe: number; hero?: number; n: number }
 
 const up = (n: number) => Math.ceil(n - 1e-9) || 0

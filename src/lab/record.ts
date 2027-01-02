@@ -1,9 +1,11 @@
 // Play one run and note what happened, for the report.
-import { preview, multiplier, type Act, type Battle, type Forecast } from '../combat.ts'
+import { preview, through, type Act, type Battle, type Forecast } from '../combat.ts'
 import { kitFor, isAttack } from '../faces.ts'
 import { acting, fallen, itemOf, movedLane, maxOf, shifted } from '../gear.ts'
 import type { ItemId } from '../items.ts'
-import { stops, type Settings } from '../trip.ts'
+import { traitOf } from '../traits.ts'
+import { stagesOf, type Settings } from '../trip.ts'
+import { mixed, noteRound, startLog, type FightLog } from './fights.ts'
 import { playTrip, type Habit } from './player.ts'
 
 // One strike by one hero that at least one item changed.
@@ -35,6 +37,9 @@ export type RunRecord = {
   held: ItemId[]
   used: Partial<Record<ItemId, number>>
   strikes: Strike[]
+  // Every fight that was started, and traits left off in this run.
+  fights: FightLog[]
+  off: string[]
 }
 
 // Which items changed this strike. `extra` marks a Tendril action.
@@ -94,6 +99,9 @@ function usual(b: Battle, p: Forecast, a: Act) {
         (x.face.aim === 'pair' && x.hero === a.hero)
       if (to) boost += kit[x.hero][x.choice.slot].power
     }
+  // A strike from inside a creature has its own multiplier.
+  const inside = a.inside >= 0 && traitOf(b.foes![a.inside], 'swallow')
+  if (inside) return inside.times * (face.power + boost) || 1
   const parts = shifted(b).parts,
     at = p.pos[a.hero]
   const lanes = face.aim === 'side' ? [at, at + (a.choice.side ?? 0)] : [at]
@@ -101,7 +109,11 @@ function usual(b: Battle, p: Forecast, a: Act) {
     (sum, l) =>
       sum +
       (parts[l]
-        ? Math.ceil(multiplier(parts[l], face.effect) * (face.power + boost))
+        ? Math.ceil(
+            through(parts[l], face.effect) *
+              (parts[l].less?.times ?? 1) *
+              (face.power + boost),
+          )
         : 0),
     0,
   )
@@ -121,7 +133,14 @@ export function strikesOf(b: Battle, p: Forecast, stop: number): Strike[] {
   })
 }
 
-export function recordRun(seed: number, habit: Habit, settings: Settings): RunRecord {
+export function recordRun(
+  seed: number,
+  habit: Habit,
+  all: Settings,
+  mix = false,
+): RunRecord {
+  const { settings, off } = mix ? mixed(all, seed) : { settings: all, off: [] }
+  const fights: FightLog[] = []
   const offered: ItemId[] = [],
     taken: ItemId[] = [],
     carried: RunRecord['carried'] = {},
@@ -145,9 +164,15 @@ export function recordRun(seed: number, habit: Habit, settings: Settings): RunRe
       for (const id of b.gear!.bag) held.add(id)
       for (const x of [...(b.plan.spends ?? []), ...(b.plan.uses ?? [])])
         used[x.id] = (used[x.id] ?? 0) + 1
-      strikes.push(...strikesOf(b, preview(b), t.at))
+      const p = preview(b)
+      strikes.push(...strikesOf(b, p, t.at))
+      if (fights.at(-1)?.at !== t.at) fights.push(startLog(t.at, b))
+      noteRound(fights.at(-1)!, b, p)
     },
     fought: (_, after, end) => {
+      const log = fights.at(-1)!
+      log.stuck = false
+      log.won = after.mode !== 'lost'
       rounds.push(after.lengths.at(-1)!)
       if (after.mode !== 'lost') health.push(share(end))
     },
@@ -156,7 +181,7 @@ export function recordRun(seed: number, habit: Habit, settings: Settings): RunRe
     seed,
     won: t.mode === 'won',
     stuck,
-    at: Math.min(t.at, stops.length - 1),
+    at: Math.min(t.at, stagesOf(settings).length - 1),
     rounds,
     health,
     offered,
@@ -165,5 +190,7 @@ export function recordRun(seed: number, habit: Habit, settings: Settings): RunRe
     held: [...held],
     used,
     strikes,
+    fights,
+    off,
   }
 }

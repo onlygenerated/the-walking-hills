@@ -1,10 +1,11 @@
 // Turn run records into the numbers on the report. No screen.
 import { kits } from '../faces.ts'
 import { itemIds, items, tuned, type Category, type ItemId } from '../items.ts'
-import { stopName, stops } from '../trip.ts'
+import { traitText, type TraitId } from '../traits.ts'
+import { fightRow, traitKey, traitsIn, type FightRow } from './fights.ts'
 import { habits } from './player.ts'
 import type { RunRecord, Strike } from './record.ts'
-import { defaultOf, toSettings, type Setup } from './setup.ts'
+import { defaultOf, stagesIn, toSettings, type Setup } from './setup.ts'
 
 // What counts as a large combo, and as a runaway strike.
 export type Limits = { items: number; times: number; runaway: number }
@@ -27,6 +28,18 @@ export type ItemRow = {
   with: Split
   without: Split
 }
+export type TraitRow = {
+  name: string
+  text: string
+  // Runs that met a creature with it, runs where it did something, and times.
+  met: number
+  worked: number
+  times: number
+  // What it came to in all: damage, health, rounds or resources.
+  sum: number
+  with: Split
+  without: Split
+}
 export type Summary = {
   runs: number
   asked: number
@@ -45,6 +58,10 @@ export type Summary = {
     health: number | null
   }[]
   items: ItemRow[]
+  // Missing from reports saved before the monster lab.
+  fights?: FightRow[]
+  traits?: TraitRow[]
+  layout?: string
   limits: Limits
   combos: {
     // Runs with at least one large combo, and large combos in all.
@@ -103,6 +120,36 @@ export function summarize(
   const heroName = (h: number) =>
     settings.roster?.[h].name ?? ['Pike', 'Warden', 'Cinder', 'Stitch', 'Caller'][h]
 
+  const stages = stagesIn(setup),
+    last = stages.length - 1
+  const creatures = stages.flatMap((s) => s.foes ?? []).flatMap((m) => m.made ?? [])
+  const traitRows = traitsIn(stages).map(({ creature, trait }): TraitRow => {
+    const key = traitKey(creature, trait)
+    const where = stages.flatMap((s, i) =>
+      s.foes?.some((m) => m.made?.name === creature) ? [i] : [],
+    )
+    // Only runs that got as far as the creature count either way.
+    const met = runs.filter((r) => r.fights.some((f) => where.includes(f.at)))
+    const did = (r: RunRecord) =>
+      r.fights.reduce((n, f) => n + (f.foes[creature]?.traits[trait]?.[0] ?? 0), 0)
+    return {
+      name: key,
+      text: traitText(
+        trait as TraitId,
+        creatures.find((c) => c.name === creature)!.traits![trait],
+      ),
+      met: met.filter((r) => !r.off.includes(key)).length,
+      worked: met.filter(did).length,
+      times: met.reduce((n, r) => n + did(r), 0),
+      sum: met.reduce(
+        (n, r) =>
+          n + r.fights.reduce((m, f) => m + (f.foes[creature]?.traits[trait]?.[1] ?? 0), 0),
+        0,
+      ),
+      with: split(met.filter((r) => !r.off.includes(key))),
+      without: split(met.filter((r) => r.off.includes(key))),
+    }
+  })
   const rows = itemIds
     .filter((id) => !setup.off.includes(id))
     .map((id): ItemRow => {
@@ -120,9 +167,9 @@ export function summarize(
       )
       // Boss pieces and artifacts are chosen at random, so compare runs that
       // were offered one. Resources are only loot, so compare runs that all
-      // reached the giant, and had the same fights to find them in.
+      // reached the last fight, and had the same fights to find them in.
       const pool = resource
-        ? runs.filter((r) => r.at === stops.length - 1)
+        ? runs.filter((r) => r.at === last)
         : offered
       return {
         id,
@@ -177,13 +224,21 @@ export function summarize(
     giant: setup.giant.join(', '),
     off: setup.off.map(name),
     changed: changes(setup),
-    stops: stops.map((stop, i) => {
+    fights: stages.map((s, i) =>
+      fightRow(s.name, runs.flatMap((r) => r.fights.filter((f) => f.at === i)), heroName),
+    ),
+    traits: traitRows,
+    layout: setup.alone.on
+      ? `${stages[0].name} alone, ${setup.alone.times}x health, ${setup.alone.items} random items to start`
+      : stages.map((s) => `${s.name} ${s.tough}x`).join(', ') +
+        (setup.giantHits === 1 ? '' : `. Giant hits ${setup.giantHits}x`),
+    stops: stages.map((stage, i) => {
       const reached = runs.filter((r) => r.at >= i)
       const health = runs.flatMap((r) =>
         r.health[i] === undefined ? [] : [r.health[i]],
       )
       return {
-        name: stopName(stop),
+        name: stage.name,
         reached: reached.length,
         lost: reached.filter((r) => r.at === i && !r.won && !r.stuck).length,
         rounds: mean(
@@ -206,7 +261,7 @@ export function summarize(
       ratio: s.ratio,
       hero: heroName(s.hero),
       action: kit(s.hero)[s.slot].name,
-      stop: stopName(stops[s.stop]),
+      stop: stages[s.stop].name,
       items: s.items.map(name),
       seed,
     })),
@@ -224,21 +279,56 @@ export const margin = (won: number, n: number) => {
 export const splitText = (s: Split) =>
   s.n ? `${percent(s.won, s.n)} of ${s.n}` : 'no runs'
 
+const one = (n: number) => String(Math.round(n * 10) / 10)
+// One fight in full, a line at a time. The page shows the same lines.
+export function fightText(f: FightRow): string[] {
+  if (!f.fights) return [`${f.name}: never reached.`]
+  const list = (row: [string, number][]) => row.map(([n, x]) => n + ' ' + one(x)).join(', ')
+  return [
+    `${f.name}: won ${percent(f.won, f.fights)} of ${f.fights}.`,
+    ...f.flags.map((x) => 'Look at: ' + x),
+    `Rounds to win: ${one(f.rounds.mean)} on average. ${f.rounds.spread.map(([r, n]) => r + ': ' + percent(n, f.won)).join(', ')}`,
+    `Health lost ${one(f.lost)} a fight. Heroes felled ${one(f.felled)}.`,
+    ...f.foes.flatMap((c) => [
+      `${c.name}: lasted ${one(c.lasted)} rounds and did ${one(c.damage)} damage each. Ran ${percent(c.fled, 1)}. Weak spot hit by ${percent(c.weak, 1)} of strikes.`,
+      `  Stances, rounds and damage: ${c.stances.map((s) => `${s.name} ${s.rounds}, ${s.damage}`).join('; ')}`,
+      `  Damage to heroes a fight: ${list(c.hurt) || 'none'}`,
+      `  Damage from heroes a fight: ${list(c.dealt) || 'none'}`,
+    ]),
+    ...(f.helped.length ? [`Items that saved the most health: ${list(f.helped)}`] : []),
+    ...(f.hindered.length
+      ? [`Items that cost the most health: ${list(f.hindered.map(([n, x]) => [n, -x]))}`]
+      : []),
+  ]
+}
+
 // The whole report as text, for pasting somewhere else.
 export function reportText(s: Summary) {
   const out = [
-    `Walking Hills gear lab`,
+    `Walking Hills test lab`,
     `${s.runs} runs${s.runs < s.asked ? ' of ' + s.asked + ' (stopped early)' : ''}. Won ${percent(s.won, s.runs)}, give or take ${margin(s.won, s.runs)} points. ${s.stuck} unfinished.`,
     `Play habit: ${s.habit}.`,
     `Skirmishes: ${s.party}. Giant: ${s.giant}.`,
     `Items off: ${s.off.join(', ') || 'none'}.`,
     `Changed numbers: ${s.changed.join('; ') || 'none'}.`,
+    ...(s.layout ? [`Fights: ${s.layout}.`] : []),
     '',
     'Fights: reached, lost there, rounds, health left',
     ...s.stops.map(
       (x) =>
         `${x.name}: ${x.reached}, ${x.lost}, ${x.rounds.toFixed(1)}, ${x.health === null ? '-' : Math.round(x.health * 100) + '%'}`,
     ),
+    ...(s.fights ?? []).flatMap((f) => ['', ...fightText(f)]),
+    ...(s.traits?.length
+      ? [
+          '',
+          'Traits: runs that met it, runs where it did something, times, total, won with, won without',
+          ...s.traits.map(
+            (x) =>
+              `${x.name}: ${x.met}, ${x.worked}, ${x.times}, ${x.sum}, ${splitText(x.with)}, ${splitText(x.without)}`,
+          ),
+        ]
+      : []),
     '',
     `Large combo: ${s.limits.items} or more items on one strike, or ${s.limits.times}x usual damage.`,
     `${s.combos.runs} of ${s.runs} runs had one. ${s.combos.strikes} in all. ${s.combos.runawayRuns} runs had a strike of ${s.limits.runaway}x or more.`,

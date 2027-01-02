@@ -4,7 +4,7 @@ The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Moss
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
 ## The full run and the 60 items
-Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. The gear lab and hero builder are built. The monster lab (Stage 3B of the overnight brief) and the balance pass come next.
+Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. The gear lab, hero builder and monster lab are built. The balance pass (Stage 4 of the overnight brief) comes next.
 
 ### Where things are
 | File | What it holds |
@@ -51,7 +51,7 @@ A first guess only. The simple player wins 53 of 60 runs with gear. Without gear
 142 tests, the build, `npm run touch` with a whole run at 360 x 640, and the single fights' balance output identical to develop.
 
 ## The gear lab and hero builder
-A testing page at `?lab`, linked as "Test lab" from the title screen. `npm run touch:lab` plays it at 360 x 640.
+A testing page at `?lab`, linked as "Test lab" from the title screen. `npm run touch:lab` plays it at 360 x 640, the monster lab included.
 
 | File | What it holds |
 | --- | --- |
@@ -74,7 +74,50 @@ For the balance pass:
 - The player looks one round ahead. It never uses Resin, Moss, Fiber, Glow gland, Vine twine, Vine, Seed pod or Loose heartstring, whose use comes later or barely shows in its score. Better play for these comes before judging their numbers.
 - Over 200 runs with everything on it wins about 90%, which is above "careful play winning most runs without it being certain". About half of runs have a strike of 6x or more, mostly Black sap on a two-lane attack together with Hollow bone or Drinking seed.
 
-For the monster lab: `Setup` and `toSettings` in `src/lab/setup.ts` are where creatures, fights and run layouts join the save and copy text. `record.ts` and `report.ts` still assume the seven `stops` of src/trip.ts.
+## The monster lab and the 20 traits
+Two more tabs at `?lab`, Creatures and Fights. Traits exist only on creatures made there: no built-in creature has one, and the real run is unchanged.
+
+| File | What it holds |
+| --- | --- |
+| `src/creatures.ts` | Every creature as data: `kinds`, `stances`, and the `Creature` type a made-up one fills in |
+| `src/foes.ts` | How any creature takes a stance and who it hits. `basics(foe)` and `stanceOf(foe)` read built-in and made-up ones alike, so never use `kinds[foe.kind]` in rules |
+| `src/traits.ts` | The 20 traits: text, numbers, and what they do at the end of a round (`endRound`). What they do to a strike or a hit is in `preview` |
+| `src/lab/creatures.ts` | What the builder allows, what it warns about, and the strength estimate |
+| `src/lab/fights.ts` | Notes and report rows for each fight, creature and trait |
+| `src/lab/CreaturesTab.tsx`, `FightsTab.tsx` | The two tabs |
+
+- `Settings.stages` in src/trip.ts replaces the seven fights. `giantHits` scales the giant's hits and `random` hands out items at the start.
+- `preview(b).marks` lists everything a trait did: the trait, the creature, the hero and how much. `b.stung`, `foe.ate`, `part.under`, `part.less` and `part.hard` hold what lasts.
+- A greedy creature is fed with `throwTo(b, item, creature)` in src/gear.ts.
+- To add a trait, add its data, then its effect in `preview` or `endRound`, and a `mark` so the report counts it.
+
+Settled while building, for Phil to overrule:
+- **Gets through** means the hero lost health, so Needle's 1 damage also sets off Swallow, Pluck, Sap, Shove and Sting. A shield that covers the whole hit still dazes, even if Needle got past it.
+- **Swallow:** one hero at a time. The hero stays in their lane, held there, and still takes the creature's hits. Allies can shield and heal them. Damage from anyone counts toward the 8.
+- **Pluck** takes the first resource left in the bag, after this round's spending. It comes back with the loot at the end of the fight, not at once.
+- **Shove** goes to the right neighbor, or the left one from the last lane. A held hero is not shoved.
+- **Sting** does not stack. It hurts at the start of a round, never takes the last health, and any healing ends it before it hurts. **Thorny hide** never takes the last health either.
+- **Simmer** and **Drowsy** count any health lost as being struck. Simmer keeps its growth after a strike. A stance with no hit stays at no hit.
+- **Shed:** the round it falls it neither hits nor bursts, and it does not scare anyone. It is weak to everything for the rest of the fight.
+- **Split:** the first half stays in its left lane and keeps the loot. The other takes the next open lane, before anyone waiting. Halves do not split again, and a creature that splits lets go of a held hero.
+- **Burrow** is a switch like the others. It adds a Burrowed stance with its own chance and hit. Tusk cannot reach it. A strike with Sinew counts as reaching two lanes, here and for Top-heavy, if it starts from a lane it can hit.
+- **Shelter** from both sides does not add up. **Harden** uses the strike's own weapon and goes away after a round with no strike.
+- **Greedy** still bursts if it falls. Each creature eats once a round.
+- **Top-heavy** cannot be knocked over again while it is down, or a party could keep it down for good. **Drowsy** wakes after one round asleep.
+- **Skittish herd** includes the ones waiting.
+- **Cracks** count strikes, left lane to right, in the same round too. Boss pieces neither crack nor benefit.
+- **Dry tinder** spreads after all strikes, and a neighbor's own protection does not reduce it.
+- A made-up creature that heals others feeds the heart of the fight. With no heart it heals whoever lacks the most. The built-in root still only feeds the orchid.
+- In the run layout the health multiplier belongs to the place, not the fight, so moving a fight keeps the run's growth.
+- Made-up creatures have no picture, art request or screen request, because nothing shows them outside the lab. If Phil adopts one, its PR adds both, and a screen for its traits.
+
+The report has a section for each fight, creature and trait. "Leave each trait off in half the runs" gives each trait a win rate with and without it. Item comparisons need 15 fights on either side.
+
+What it does not do: the giant's stances cannot be edited, and a fight cannot be played by hand. The simulated player has only a rough price for what traits leave behind, and it does not set up a shove, choose who gets swallowed, or save a two-lane strike for a burrowed creature.
+
+First look, not tuned: four 24 HP beetles with every protection trait at once take about 10 rounds and win 1 time in 5. Shelter did the most, because several of them shelter each other. With every weakness at once the same fight takes 2 rounds.
+
+Checks: a copy of each built-in creature plays exactly like the original, and the balance tool and 60 whole runs print the same as before. 240 random sets of fights with random creatures, traits and gear hold to the forecast, and every trait is seen working in them.
 
 ## Art still needed
 - art-requests/README.md lists the open requests, 007 to 020.
