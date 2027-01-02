@@ -10,6 +10,8 @@ Phil has said that the game should say only what will happen, that text belongs 
 
 Phil said on 2027-01-02: "we shouldn't say in advance what an enemy drops. that should be the surprising dopamine rush after you kill it." No page of the run shows a drop before its creature falls. Request 019 has the reveal.
 
+Resources now stack with counts, and boss pieces and artifacts share six slots. Requests 017 and 019 have Phil's words. Show both the same way here.
+
 ## What the player needs to know, and when
 
 | When | Fact |
@@ -28,7 +30,7 @@ Phil said on 2027-01-02: "we shouldn't say in advance what an enemy drops. that 
 | Which is next | `t.at`, counted from 0 |
 | Finished fights | `t.lengths`, the rounds each took |
 | Won or lost | `t.mode` |
-| Gear | `t.pieces`, `t.artifacts` |
+| Gear | `t.pieces`, `t.artifacts`, `stacks(t.bag)`, and `carryOf(t.settings).slots` |
 
 ## What draws it today
 - `src/App.tsx`: the title button. `src/TripView.tsx`: the page before each fight and the end page. Their words are placeholders.

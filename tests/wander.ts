@@ -5,7 +5,7 @@ import { preview, type Battle } from '../src/combat'
 import { arrange, canMove, canThrow, fits, kitOf, options, spend, throwTo, unspent, usePiece, useOptions } from '../src/gear'
 import { random } from '../src/random'
 import { commit, foretell } from '../src/run'
-import { artifactHomes, bagRoom, enter, packBag, playRound, startTrip, takeArtifact, takePiece, type Settings, type Trip } from '../src/trip'
+import { artifactHomes, carryOf, enter, isFull, playRound, slotted, stacks, startTrip, takeArtifact, takePiece, type Settings, type Trip } from '../src/trip'
 
 // Every trait that has done something so far.
 export const met = new Set<string>()
@@ -102,13 +102,16 @@ export function wander(seed: number, settings: Settings, god = false, most = 400
     rounds = 0
   while (t.mode !== 'won' && t.mode !== 'lost') {
     if (t.mode === 'ahead') t = enter(t)
-    else if (t.mode === 'bag') {
-      const all = t.bag.map((_, i) => i).sort(() => r() - 0.5)
-      t = packBag(t, all.slice(0, bagRoom(t)))
-    } else if (t.mode === 'piece') t = takePiece(t, r() < 0.9 ? pick(r, t.offers) : undefined)
-    else if (t.mode === 'artifact') {
-      const id = pick(r, t.offers)
-      t = takeArtifact(t, r() < 0.9 ? { id, ...pick(r, artifactHomes(t, id)) } : undefined)
+    else if (t.mode === 'piece' || t.mode === 'artifact') {
+      const id = pick(r, t.offers),
+        own = slotted(t)
+      const out = isFull(t) ? pick(r, own) : undefined
+      if (r() >= 0.9 || (isFull(t) && !out)) t = t.mode === 'piece' ? takePiece(t) : takeArtifact(t)
+      else if (t.mode === 'piece') t = takePiece(t, id, out)
+      else t = takeArtifact(t, { id, ...pick(r, artifactHomes(t, id)) }, out)
+      const { slots, stack } = carryOf(settings)
+      expect(slotted(t).length).toBeLessThanOrEqual(Math.max(own.length, slots))
+      if (!settings.bag) expect(stacks(t.bag).every((x) => x.n <= stack)).toBe(true)
     } else {
       // Immortal heroes see every fight, with random play.
       if (god) t = { ...t, run: { ...t.run, b: { ...t.run.b, hp: t.run.b.hp.map((n, h) => (n ? t.run.b.maxHp![h] : 0)) } } }

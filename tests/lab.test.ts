@@ -16,7 +16,7 @@ import {
 } from '../src/lab/heroes'
 import { habits, playTrip, taste, think, type Habit } from '../src/lab/player'
 import { recordRun, strikesOf, type RunRecord, type Strike } from '../src/lab/record'
-import { isLarge, reportText, summarize, usualLimits } from '../src/lab/report'
+import { changes, isLarge, reportText, summarize, usualLimits } from '../src/lab/report'
 import {
   freshSetup,
   partyError,
@@ -27,7 +27,7 @@ import {
   type Setup,
 } from '../src/lab/setup'
 import { adopt, full, type Library } from '../src/lab/store'
-import { startTrip, stops } from '../src/trip'
+import { startTrip, stops, usualCarry } from '../src/trip'
 
 const bruiser = () => ({ ...blankHero('Bruiser'), hp: 14 })
 const withBruiser = (): Setup => ({
@@ -171,7 +171,7 @@ describe('the simulated player and the record', () => {
   })
   it('chooses by its own list, which holds every item worth taking', () => {
     expect(new Set(taste).size).toBe(taste.length)
-    expect(itemIds.filter((id) => !taste.includes(id))).toEqual(['knottedRoot'])
+    expect(itemIds.filter((id) => items[id].category !== 'resource' && !taste.includes(id))).toEqual(['knottedRoot'])
     for (const s of [1, 2, 3, 4, 5])
       expect(recordRun(s, 'choosy', {}).taken).not.toContain('knottedRoot')
   }, 30000)
@@ -197,10 +197,38 @@ describe('the simulated player and the record', () => {
   })
 })
 
+describe('loot and slots', () => {
+  it('are numbers in a setup, held to sensible limits', () => {
+    expect(toSettings(freshSetup()).carry).toBeUndefined()
+    const s = { ...freshSetup(), carry: { small: 0.5, boss: 0, stack: 2, slots: 3 } }
+    expect(readSetup(toText(s)).carry).toEqual(s.carry)
+    expect(toSettings(s).carry).toEqual(s.carry)
+    expect(changes(s)).toHaveLength(4)
+    const odd = JSON.stringify({ ...JSON.parse(toText(s)), carry: { small: 7, boss: 'x', stack: 0, slots: 2.4 } })
+    expect(readSetup(odd).carry).toEqual({ small: 1, boss: 0.5, stack: 1, slots: 2 })
+    // A setup saved before these numbers gets the usual ones, a third included.
+    expect(readSetup(JSON.stringify({ walkingHillsSetup: 1 })).carry).toEqual(usualCarry)
+    expect(readSetup(toText(freshSetup())).carry).toEqual(usualCarry)
+  })
+  it('bind the simulated player, which swaps when its slots are full', () => {
+    const carry = { small: 1, boss: 1, stack: 1, slots: 1 }
+    for (const habit of ['usual', 'choosy'] as const) {
+      let swaps = 0
+      for (let seed = 1; seed <= 6; seed++) {
+        const { haul } = recordRun(seed, habit, { carry })
+        expect(haul.capped).toBe(true)
+        swaps += haul.swaps
+      }
+      expect(swaps).toBeGreaterThan(0)
+    }
+    expect(recordRun(2, 'usual', { carry: { slots: 0 } }).taken).toEqual([])
+  })
+})
+
 describe('the report', () => {
   const strike = (items: Strike['items'], ratio: number): Strike => ({ stop: 0, hero: 0, slot: 0, damage: 10, ratio, items })
   const run = (seed: number, more: Partial<RunRecord>): RunRecord => ({
-    seed, won: false, stuck: false, at: 0, rounds: [], health: [], offered: [], taken: [], carried: {}, held: [], used: {}, strikes: [], fights: [], off: [], ...more,
+    seed, haul: { found: 0, tooMany: 0, spent: 0, capped: false, pieces: 0, artifacts: 0, filled: false, full: 0, swaps: 0 }, won: false, stuck: false, at: 0, rounds: [], health: [], offered: [], taken: [], carried: {}, held: [], used: {}, strikes: [], fights: [], off: [], ...more,
   })
   const last = stops.length - 1
   const runs = [

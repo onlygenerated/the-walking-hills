@@ -23,7 +23,7 @@ These have been kept a long time: worn smooth, tied with cord or threaded. They 
 | 3 | 3 | Packed moss (`packedMoss`) | A dense square brick of moss | Unused shield carries to next round for 0.5x. |
 | 3 | 4 | Soft step (`softStep`) | A sole woven from grass | Creatures start a fight asleep 1 time in 2. |
 | 3 | 5 | Stampede (`stampede`) | A clod of earth full of hoof prints | Creatures run from 3 less spare damage. |
-| 4 | 1 | Seed pouch (`seedPouch`) | A bulging stitched pouch of seeds | The bag holds 3 more. Each fight gives 1 extra resource. |
+| 4 | 1 | Seed pouch (`seedPouch`) | A bulging stitched pouch of seeds | Each fight gives 1 extra resource. |
 | 4 | 2 | Wasp nest (`waspNest`) | A grey paper nest, one wasp on it | Every strike deals +3. Every hero loses 1 health each round. **Cursed.** |
 | 4 | 3 | Hollow bone (`hollowBone`) | A long bone, broken to show it is empty | Every strike deals +2. Maximum health is 0.6x. **Cursed.** |
 | 4 | 4 | Hungry seed (`hungrySeed`) | A seed split like a mouth | Each boss beaten gives every strike +1. Each fight costs every hero 1 maximum health. **Cursed.** |

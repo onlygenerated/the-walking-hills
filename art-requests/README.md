@@ -24,7 +24,7 @@ In queue order. Update this table when a request is added or its status changes.
 | [016](016-artifacts.md) | Artifacts, 20 small pictures | todo | Uses 014's look |
 | [017](017-bag-screen.md) | Screen: the bag and spending a resource | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/017-bag-screen.png) | Yes, from a screenshot |
 | [018](018-boss-pieces-screen.md) | Screen: using boss pieces | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/018-boss-pieces-screen.png) | Yes, from a screenshot |
-| [019](019-loot-screen.md) | Screen: loot, and choosing what to take | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/019-loot-screen.png) | Yes, from a screenshot |
+| [019](019-loot-screen.md) | Screen: loot, and taking or swapping | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/019-loot-screen.png) | Yes, from a screenshot |
 | [020](020-full-run-screen.md) | Screen: the full run | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/020-full-run-screen.png) | Yes, from a screenshot |
 
 ## Status

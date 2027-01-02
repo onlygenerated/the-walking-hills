@@ -1,6 +1,7 @@
 // Switch items on and off and change their numbers.
 import { inCategory, itemText, tuned, type Amount, type Category, type ItemId } from '../items.ts'
-import { defaultOf, lowest, setNumber, type Setup, type Side } from './setup.ts'
+import { usualCarry } from '../trip.ts'
+import { carryKeys, carryNames, carryTop, defaultOf, lowest, readCarry, setNumber, type Setup, type Side } from './setup.ts'
 
 const amountNames: Record<Amount, string> = {
   power: 'added damage',
@@ -40,7 +41,6 @@ const amountNames: Record<Amount, string> = {
   first: 'first strike multiplier',
   asleep: 'asleep 1 time in',
   nerve: 'nerve taken off',
-  bag: 'bag room',
   loot: 'extra resources',
   hpTimes: 'maximum health multiplier',
   hpFight: 'maximum health lost a fight',
@@ -60,12 +60,14 @@ function NumberBox({
   value,
   usual,
   min,
+  max = 99,
   set,
 }: {
   label: string
   value: number
   usual: number
   min: number
+  max?: number
   set: (n: number) => void
 }) {
   const changed = value !== usual
@@ -81,12 +83,12 @@ function NumberBox({
         inputMode="decimal"
         step="any"
         min={min}
-        max={99}
+        max={max}
         defaultValue={value}
         onBlur={(e) => {
           const n = e.target.valueAsNumber
           if (Number.isFinite(n)) set(n)
-          else e.target.value = String(value)
+          e.target.value = String(value)
         }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
@@ -118,9 +120,24 @@ export function ItemsTab({
         {setup.off.length} switched off.
       </p>
       <div className="buttons">
-        <button onClick={() => change({ tuning: {} })}>Default numbers</button>
+        <button onClick={() => change({ tuning: {}, carry: { ...usualCarry } })}>Default numbers</button>
         <button onClick={() => change({ off: [] })}>All items on</button>
       </div>
+      <details>
+        <summary>Loot and slots</summary>
+        <p>A chance is 0 to 1. A boss always drops its first resource.</p>
+        {carryKeys.map((k) => (
+          <NumberBox
+            key={k}
+            label={carryNames[k]}
+            value={Math.round(setup.carry[k] * 100) / 100}
+            usual={Math.round(usualCarry[k] * 100) / 100}
+            min={k === 'stack' ? 1 : 0}
+            max={carryTop[k]}
+            set={(n) => change({ carry: readCarry({ ...setup.carry, [k]: n }) })}
+          />
+        ))}
+      </details>
       {categories.map(([category, title]) => {
         const ids = inCategory(category)
         const on = ids.filter((id) => !setup.off.includes(id)).length

@@ -52,17 +52,17 @@ export const bosses: Partial<Record<Stop, Kind>> = {
 export const toughness: Record<Stop, number> = {
   edge: 1.1,
   wallow: 1.5,
-  hollow: 1.9,
-  boughs: 2.1,
-  bank: 2.5,
-  floor: 2.5,
-  giant: 1.5,
+  hollow: 1.8,
+  boughs: 1.9,
+  bank: 2.3,
+  floor: 2.3,
+  giant: 1.3,
 }
 // The giant's hits here, against its last fight in the journey.
 export const giantForce = 1.75
 export const stopName = (s: Stop) => (s === 'giant' ? 'Longbarrow' : fights[s].name)
-export const tripKey = key + '.trip'
-export const bagSize = 6
+// Runs from before the six slots had another bag, so their saves are left behind.
+export const tripKey = key + '.trip.2'
 // One creature of a fight built in the lab.
 export type Member = { kind: Kind; hp: number; made?: Creature }
 // One fight of a run: a built-in one, or a row of creatures in order.
@@ -82,12 +82,26 @@ export const usualStages: Stage[] = stops.map((stop) => ({
 // a mixed or cursed one for certain.
 export const smallOffer = 1 / 3
 export const riskyOffer = 2 / 3
+// What the party can carry, and how often creatures leave something.
+export type Carry = {
+  // The chance that a small creature drops each resource it carries.
+  small: number
+  // A boss always drops one. This is the chance for each after that.
+  boss: number
+  // The most of one resource. There is no limit on how many kinds.
+  stack: number
+  // Boss pieces and artifacts share these.
+  slots: number
+}
+export const usualCarry: Carry = { small: 1 / 3, boss: 1 / 2, stack: 5, slots: 6 }
 
 // What a run is played with. Everything left out is the normal game.
 export type Settings = {
   // Items left out of every offer and all loot, in place of the usual ones.
   off?: ItemId[]
   tuning?: Tuning
+  // Any of these numbers, in place of the usual ones.
+  carry?: Partial<Carry>
   // Heroes by index. Leave it out for the game's own five.
   roster?: Hero[]
   // Who fights the skirmishes, and who stands against the giant.
@@ -109,7 +123,6 @@ export type Settings = {
 export type Mode =
   | 'ahead' // the next fight and its loot, before it starts
   | 'fight'
-  | 'bag' // too much to carry
   | 'piece' // choose a boss piece
   | 'artifact' // choose an artifact
   | 'won'
@@ -122,8 +135,10 @@ export type Trip = {
   // The next fight, made before it starts so its loot can be shown.
   run: Run
   bag: ItemId[]
-  // What the last fight left, for showing.
+  // What the last fight left and went in the bag, and what did not because
+  // there were as many of it as the party can hold.
   found: ItemId[]
+  tooMany: ItemId[]
   pieces: ItemId[]
   artifacts: Owned[]
   last?: ItemId
@@ -147,15 +162,25 @@ export const stagesOf = (s: Settings) => s.stages ?? usualStages
 export const stageOf = (t: Pick<Trip, 'settings' | 'at'>) =>
   stagesOf(t.settings)[t.at]
 const allowed = (s: Settings, id: ItemId) => !(s.off ?? usuallyOff).includes(id)
-const sumOf = (t: Pick<Trip, 'artifacts' | 'settings'>, n: 'bag' | 'loot') =>
-  up(
-    t.artifacts.reduce(
-      (x, a) => x + (tuned(t.settings.tuning)[a.id].n[n] ?? 0),
-      0,
-    ),
-  )
-export const bagRoom = (t: Pick<Trip, 'artifacts' | 'settings'>) =>
-  bagSize + sumOf(t, 'bag')
+const extraLoot = (t: Trip) =>
+  up(t.artifacts.reduce((n, a) => n + (tuned(t.settings.tuning)[a.id].n.loot ?? 0), 0))
+export const carryOf = (s: Settings): Carry => ({ ...usualCarry, ...s.carry })
+// Everything that fills a slot, and whether a new one means giving one up.
+export const slotted = (t: Trip): ItemId[] => [...t.pieces, ...t.artifacts.map((a) => a.id)]
+export const isFull = (t: Trip) => slotted(t).length >= carryOf(t.settings).slots
+// The bag as stacks, in the order each kind was first found.
+export const stacks = (bag: ItemId[]) =>
+  [...new Set(bag)].map((id) => ({ id, n: bag.filter((x) => x === id).length }))
+// Put resources in the bag up to the limit for each. Any left in the bag stay.
+export function stow(bag: ItemId[], found: ItemId[], stack: number) {
+  const out = { bag: [...bag], found: [] as ItemId[], tooMany: [] as ItemId[] }
+  for (const id of found) {
+    const room = out.bag.filter((x) => x === id).length < stack
+    if (room) out.bag.push(id)
+    out[room ? 'found' : 'tooMany'].push(id)
+  }
+  return out
+}
 const resourcesOf = (s: Settings, kind?: Kind) =>
   inCategory('resource').filter(
     (id) => allowed(s, id) && (!kind || (items[id] as Item).from!.includes(kind)),
@@ -190,17 +215,20 @@ function equip(b: Battle, t: Trip, who: number[], order: number[]): Battle {
     ...(roster && { roster }),
   }
 }
-// Loot belongs to a creature and is dealt out before the fight.
+// Loot belongs to a creature and is decided before the fight, in secret. Often
+// a small creature has none.
 function load(foes: Foe[], t: Trip): Foe[] {
-  const r = draw(t, 40127)
-  return foes.map((f) => ({
-    ...f,
-    loot: take(
-      r,
-      resourcesOf(t.settings, f.made ? f.made.like : f.kind),
-      basics(f).carries ?? 1,
-    ),
-  }))
+  const r = draw(t, 40127),
+    luck = draw(t, 60493),
+    { small, boss } = carryOf(t.settings)
+  return foes.map((f) => {
+    const { carries = 1, boss: big } = basics(f)
+    const all = take(r, resourcesOf(t.settings, f.made ? f.made.like : f.kind), carries)
+    return {
+      ...f,
+      loot: all.filter((_, i) => luck() < (!big ? small : i ? boss : 1)),
+    }
+  })
 }
 // The giant's fight always has five places. A smaller party leaves gaps, as
 // fallen heroes do, and a made-up roster too short to fill them is padded.
@@ -305,6 +333,7 @@ function begun(seed: number, settings: Settings): Trip {
       run: null as never,
       bag: settings.bag ?? [],
       found: [],
+      tooMany: [],
       pieces: settings.pieces ?? [],
       artifacts: settings.artifacts ?? [],
       offers: [],
@@ -322,7 +351,7 @@ export const dropsOf = (f: Foe): ItemId[] => (f.hp || f.fled ? [] : (f.loot ?? [
 // The loot a fight left: everything carried by creatures that did not run.
 export function spoils(t: Trip): ItemId[] {
   const won = (t.run.b.foes ?? []).flatMap(dropsOf)
-  const extra = t.run.kind ? sumOf(t, 'loot') : 0
+  const extra = t.run.kind ? extraLoot(t) : 0
   const r = draw(t, 91033),
     any = resourcesOf(t.settings)
   for (let i = 0; i < extra && any.length; i++)
@@ -365,7 +394,7 @@ function artifactOffers(t: Trip): ItemId[] {
   const first = r() < riskyOffer ? take(r, risky, 1) : []
   return [...first, ...take(r, open.filter((id) => !first.includes(id)), 3 - first.length)]
 }
-// Where the run goes once the bag is settled, and after each choice.
+// Where the run goes after a fight is won.
 function onward(t: Trip): Trip {
   const pieces = pieceOffers(t),
     artifacts = artifactOffers(t)
@@ -381,6 +410,8 @@ export function afterRound(t: Trip, run: Run): Trip {
   const done: Trip = {
     ...next,
     bag: g.bag,
+    found: [],
+    tooMany: [],
     last: g.last,
     lengths: [...t.lengths, run.b.turn - 1],
   }
@@ -391,20 +422,26 @@ export function afterRound(t: Trip, run: Run): Trip {
       ...a,
       bosses: (a.bosses ?? 0) + 1,
     }))
-  done.found = spoils(done)
-  done.bag = [...done.bag, ...done.found]
-  return done.bag.length > bagRoom(done) ? { ...done, mode: 'bag' } : onward(done)
+  return onward({ ...done, ...stow(done.bag, spoils(done), carryOf(done.settings).stack) })
 }
 export const playRound = (t: Trip) => afterRound(t, commit(t.run))
-// Keep these items, by their place in the bag, and leave the rest.
-export function packBag(t: Trip, keep: number[]): Trip {
-  if (t.mode !== 'bag' || keep.length > bagRoom(t)) throw Error('Too much to carry')
-  return onward({ ...t, bag: t.bag.filter((_, i) => keep.includes(i)) })
+// Give up one thing for the one being taken. With every slot full there has to
+// be one, and at any other time there cannot be.
+function giveUp(t: Trip, out?: ItemId): Trip {
+  if (isFull(t) ? !out || !slotted(t).includes(out) : out) throw Error('Cannot swap that')
+  return {
+    ...t,
+    pieces: t.pieces.filter((id) => id !== out),
+    artifacts: t.artifacts.filter((a) => a.id !== out),
+    // Empty shell cannot repeat a piece that is gone.
+    last: t.last === out ? undefined : t.last,
+  }
 }
-// Take a boss piece, or none.
-export function takePiece(t: Trip, id?: ItemId): Trip {
+// Take a boss piece, or none. When isFull(t), `out` is what to give up for it.
+export function takePiece(t: Trip, id?: ItemId, out?: ItemId): Trip {
   if (t.mode !== 'piece' || (id && !t.offers.includes(id))) throw Error('Not offered')
-  const next = { ...t, pieces: id ? [...t.pieces, id] : t.pieces }
+  const kept = id ? giveUp(t, out) : t
+  const next = { ...kept, pieces: id ? [...kept.pieces, id] : kept.pieces }
   return next.then.length
     ? { ...next, mode: 'artifact', offers: next.then, then: [] }
     : goTo(next, t.at + 1)
@@ -414,6 +451,7 @@ export const artifactHomes = (t: Trip, id: ItemId) => homes(t.run.b, id)
 export function takeArtifact(
   t: Trip,
   pick?: { id: ItemId; hero?: number; slot?: number },
+  out?: ItemId,
 ): Trip {
   if (t.mode !== 'artifact') throw Error('Not offered')
   if (!pick) return goTo(t, t.at + 1)
@@ -423,7 +461,8 @@ export function takeArtifact(
   if (!t.offers.includes(pick.id) || !fits) throw Error('Not offered')
   // The boss that was just beaten counts already.
   const bosses = bossesIn(t).length ? 1 : 0
-  return goTo({ ...t, artifacts: [...t.artifacts, { ...pick, bosses }] }, t.at + 1)
+  const kept = giveUp(t, out)
+  return goTo({ ...kept, artifacts: [...kept.artifacts, { ...pick, bosses }] }, t.at + 1)
 }
 export const stopLine = (t: Trip) =>
   'Fight ' + (t.at + 1) + ' of ' + stagesOf(t.settings).length

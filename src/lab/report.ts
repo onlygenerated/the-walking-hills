@@ -5,8 +5,8 @@ import { traitText, type TraitId } from '../traits.ts'
 import { fightRow, traitKey, traitsIn, type FightRow } from './fights.ts'
 import { habits } from './player.ts'
 import type { RunRecord, Strike } from './record.ts'
-import { giantForce } from '../trip.ts'
-import { defaultOf, stagesIn, toSettings, type Setup } from './setup.ts'
+import { giantForce, usualCarry } from '../trip.ts'
+import { carryKeys, carryNames, defaultOf, stagesIn, toSettings, type Setup } from './setup.ts'
 
 // What counts as a large combo, and as a runaway strike.
 export type Limits = { items: number; times: number; runaway: number }
@@ -41,6 +41,21 @@ export type TraitRow = {
   with: Split
   without: Split
 }
+export type HaulRow = {
+  stack: number
+  slots: number
+  found: number
+  spent: number
+  tooMany: number
+  pieces: number
+  artifacts: number
+  swaps: number
+  // Choices that came with every slot full.
+  full: number
+  // Runs where a resource reached the limit, and where every slot filled.
+  cappedRuns: number
+  filledRuns: number
+}
 export type Summary = {
   runs: number
   asked: number
@@ -59,6 +74,8 @@ export type Summary = {
     health: number | null
   }[]
   items: ItemRow[]
+  // Missing from reports saved before the six slots. Averages are for one run.
+  haul?: HaulRow
   // Missing from reports saved before the monster lab.
   fights?: FightRow[]
   traits?: TraitRow[]
@@ -96,9 +113,15 @@ const split = (runs: RunRecord[]): Split => ({
   won: runs.filter((r) => r.won).length,
 })
 
+const hundredths = (n: number) => Math.round(n * 100) / 100
 export function changes(setup: Setup) {
   const table = tuned(setup.tuning)
-  return itemIds.flatMap((id) => {
+  const carry = carryKeys.flatMap((k) =>
+    setup.carry[k] === usualCarry[k]
+      ? []
+      : [`${carryNames[k]}: ${hundredths(usualCarry[k])} to ${hundredths(setup.carry[k])}`],
+  )
+  const rest = itemIds.flatMap((id) => {
     const c = setup.tuning[id]
     if (!c) return []
     const rows = (['good', 'bad'] as const).flatMap((side) =>
@@ -110,6 +133,7 @@ export function changes(setup: Setup) {
       rows.push(`recharge ${defaultOf(id, 'recharge')} to ${c.recharge}`)
     return [`${table[id].name}: ${rows.join(', ')}`]
   })
+  return [...carry, ...rest]
 }
 
 export function summarize(
@@ -261,6 +285,12 @@ export function summarize(
       }
     }),
     items: rows,
+    haul: {
+      ...setup.carry,
+      ...each(runs),
+      cappedRuns: runs.filter((r) => r.haul.capped).length,
+      filledRuns: runs.filter((r) => r.haul.filled).length,
+    },
     limits,
     combos: {
       runs: largeRuns,
@@ -282,6 +312,19 @@ export function summarize(
     })),
   }
 }
+
+const counted = ['found', 'spent', 'tooMany', 'pieces', 'artifacts', 'swaps', 'full'] as const
+const each = (runs: RunRecord[]) =>
+  Object.fromEntries(counted.map((k) => [k, mean(runs.map((r) => r.haul[k]))])) as Record<
+    (typeof counted)[number],
+    number
+  >
+// What the party found and carried, a line at a time.
+export const haulText = (h: HaulRow, runs: number) => [
+  `Resources a run: found ${one(h.found)}, spent ${one(h.spent)}, left because the party had ${h.stack}: ${one(h.tooMany)}. ${percent(h.cappedRuns, runs)} of runs reached ${h.stack} of one resource.`,
+  `Choices a run: ${one(h.pieces)} of a boss piece, ${one(h.artifacts)} of an artifact.`,
+  `All ${h.slots} slots filled in ${percent(h.filledRuns, runs)} of runs. Of the choices that came after, ${percent(h.swaps, h.full)} ended in a swap.`,
+]
 
 export const percent = (part: number, whole: number) =>
   whole ? Math.round((100 * part) / whole) + '%' : '-'
@@ -344,6 +387,7 @@ export function reportText(s: Summary) {
           ),
         ]
       : []),
+    ...(s.haul ? ['', ...haulText(s.haul, s.runs)] : []),
     '',
     `Large combo: ${s.limits.items} or more items on one strike, or ${s.limits.times}x usual damage.`,
     `${s.combos.runs} of ${s.runs} runs had one. ${s.combos.strikes} in all. ${s.combos.runawayRuns} runs had a strike of ${s.limits.runaway}x or more.`,

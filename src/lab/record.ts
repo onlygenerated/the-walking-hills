@@ -4,7 +4,7 @@ import { kitFor, isAttack } from '../faces.ts'
 import { acting, fallen, itemOf, movedLane, maxOf, shifted, unused } from '../gear.ts'
 import type { ItemId } from '../items.ts'
 import { traitOf } from '../traits.ts'
-import { stagesOf, type Settings } from '../trip.ts'
+import { carryOf, isFull, slotted, stagesOf, type Settings } from '../trip.ts'
 import { mixed, noteRound, startLog, type FightLog } from './fights.ts'
 import { playTrip, type Habit } from './player.ts'
 
@@ -18,8 +18,25 @@ export type Strike = {
   ratio: number
   items: ItemId[]
 }
+// What the party carried over a run.
+export type Haul = {
+  found: number
+  // Found but not kept, because the party had as many as it can hold.
+  tooMany: number
+  spent: number
+  // Whether any resource reached that many.
+  capped: boolean
+  // Choices of a boss piece and of an artifact.
+  pieces: number
+  artifacts: number
+  // Whether every slot was ever full, choices that came while they were, and swaps.
+  filled: boolean
+  full: number
+  swaps: number
+}
 export type RunRecord = {
   seed: number
+  haul: Haul
   won: boolean
   stuck: boolean
   // The stop where the run ended.
@@ -150,6 +167,11 @@ export function recordRun(
 ): RunRecord {
   const { settings, off } = mix ? mixed(all, seed) : { settings: all, off: [] }
   const fights: FightLog[] = []
+  const haul: Haul = {
+    found: 0, tooMany: 0, spent: 0, capped: false,
+    pieces: 0, artifacts: 0, filled: false, full: 0, swaps: 0,
+  }
+  const { stack } = carryOf(settings)
   const offered: ItemId[] = [],
     taken: ItemId[] = [],
     carried: RunRecord['carried'] = {},
@@ -167,9 +189,19 @@ export function recordRun(
     ahead: (_, loot) => {
       for (const id of loot as ItemId[]) carried[id] = (carried[id] ?? 0) + 1
     },
-    offered: (t) => offered.push(...t.offers),
-    taken: (_, id) => taken.push(id as ItemId),
+    offered: (t) => {
+      offered.push(...t.offers)
+      haul[t.mode === 'piece' ? 'pieces' : 'artifacts']++
+      if (isFull(t)) haul.full++
+    },
+    taken: (_, id, out) => {
+      taken.push(id as ItemId)
+      if (out) haul.swaps++
+    },
     round: (t, b) => {
+      haul.spent += b.plan.spends?.length ?? 0
+      haul.capped ||= b.gear!.bag.some((id, _, bag) => bag.filter((x) => x === id).length >= stack)
+      haul.filled ||= isFull(t) && slotted(t).length > 0
       for (const id of b.gear!.bag) held.add(id)
       for (const x of [...(b.plan.spends ?? []), ...(b.plan.uses ?? [])])
         used[x.id] = (used[x.id] ?? 0) + 1
@@ -179,6 +211,8 @@ export function recordRun(
       noteRound(fights.at(-1)!, b, p)
     },
     fought: (_, after, end) => {
+      haul.found += after.found.length
+      haul.tooMany += after.tooMany.length
       const log = fights.at(-1)!
       log.stuck = false
       log.won = after.mode !== 'lost'
@@ -188,6 +222,7 @@ export function recordRun(
   })
   return {
     seed,
+    haul,
     won: t.mode === 'won',
     stuck,
     at: Math.min(t.at, stagesOf(settings).length - 1),

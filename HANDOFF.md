@@ -3,6 +3,45 @@ The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Moss
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
 
+## Half the loot, and six slots
+Phil played the full run and said on 2027-01-02: "we're giving too much loot with each fight, at least with the non boss fights. we should rebalance assuming half the total loot. an enemy does not always drop loot." Also: "the bag should be able to hold unlimited resources, which stack in counts. the other items should have limited individual slots. let's say six of those slots plus unlimited resources. maybe we cap the total stack for each resource." And that it is strange to be asked what to leave instead of what to take. In PR 20.
+
+### The rules, for Phil to overrule
+- **Drops:** a small creature drops something 1 time in 3. A boss always drops one resource, and a second half the time. So a small fight can give nothing.
+- **Resources stack** and take no slot. The party holds at most 5 of each. One found past that stays behind, and the next page says so.
+- **Six slots** are shared by boss pieces and artifacts.
+- **With six full**, taking a new one means picking one to give up for it, with both texts on the page, or keeping what you have. Nothing can be dropped at any other time, so a cursed artifact only leaves in a swap.
+- **The "leave behind" page is gone.** Nothing asks what to leave.
+- **Seed pouch** only gives 1 extra resource a fight now. Its extra bag room means nothing any more, and one resource is worth about twice as much.
+- **Empty shell** cannot repeat a piece that was given up.
+- **How often boss pieces and artifacts are offered** is unchanged.
+- **Creature health is lower to make up for it**, not the loot: Glowcap Hollow 1.9x to 1.8x, Low Boughs 2.1x to 1.9x, Slipped Bank and Beating Floor 2.5x to 2.3x, the giant 1.5x to 1.3x.
+- A full run saved before this starts fresh, because its bag had other rules.
+
+All four numbers are `usualCarry` in `src/trip.ts`, and can be changed in the lab under Items, "Loot and slots".
+
+### Results
+1000 runs each on seeds 1 to 1000. Before is 682c8d0. Rounds count only runs that were won.
+
+| | Random, before | Random, after | Choosing well, before | Choosing well, after | No gear, before | No gear, after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wins | 76% | 72% | 85% | 87% | 0.5% | 2.7% |
+| Runs with a strike of 6x or more | 35% | 23% | 50% | 32% | 0 | 0 |
+| Strikes of 6x or more a run | 0.52 | 0.32 | 0.68 | 0.38 | 0 | 0 |
+| Runs with a strike of 10x or more | 7% | 3% | 13% | 6% | 0 | 0 |
+| Rounds against the giant | 10.3 | 11.3 | 7.9 | 8.3 | 53.8 | 48.6 |
+| Resources found a run | 16.8 | 8.4 | 16.6 | 8.3 | 13.8 | 7.2 |
+| Resources spent a run | 14.5 | 7.7 | 13.7 | 7.5 | 0 | 0 |
+
+- **By fight:** the small fights give 0.7 to 0.9 on average, the boss fights 1.6 to 2.7. The first fight gives no resource about half the time, and no artifact choice either about 3 times in 10 (200 runs).
+- **Choices:** a run gets about 3 of a boss piece and 4 of an artifact, as before.
+- **Slots:** all six fill in 97% of runs, usually around the last boss, and 7 runs in 10 then meet another choice. Choosing well, 4 of 5 of those choices are worth a swap. Against a player who never swaps, swapping wins about as often (88% and 87%, 500 runs) and makes the giant fall half a round sooner.
+- **The limit of 5 was never reached** in 3000 runs. At 3, about 1 run in 30 would reach it, and at 2, 1 in 3 (200 runs each).
+- **Big strikes are rarer** because fewer resources meet on one strike.
+- **Wasp nest** is still on two thirds of the 6x strikes when choosing well, but those fell from 440 to 250 in 1000 runs, so it is unchanged. At +2 in place of +3 its share is 39%, but wins drop 7 points and big strikes fall by another quarter (300 runs).
+- **Seed pod, Empty shell and Loose heartstring** are unchanged. A party that starts with Seed pod wins about as often as one that starts with Tusk (200 runs each), because it still keeps whatever is spent.
+- `taste` in `src/lab/player.ts` now ranks boss pieces and artifacts in one list, for swaps. The order inside each kind is as before.
+
 ## Surprise drops and body parts
 Phil asked for both on 2027-01-02. They are on claude-gear, in PR 20.
 - A full run no longer says what a creature carries. Its drop shows when it falls, as a "Dropped:" line in the hint, and "Found" is on every page after the fight. Request 019 designs the reveal. The test lab still shows and sets loot.
@@ -43,10 +82,11 @@ Branch claude-gear, its own PR after PR 19. Nobody has played it by hand yet. Th
 let t = startTrip(seed, settings)
 // t.mode says what is next:
 //   ahead: enter(t)            fight: playRound({ ...t, run: { ...t.run, b } })
-//   bag: packBag(t, keep)      piece: takePiece(t, id?)
-//   artifact: takeArtifact(t, { id, ...artifactHomes(t, id)[n] })   won, lost: done
+//   piece: takePiece(t, id?, out?)
+//   artifact: takeArtifact(t, { id, ...artifactHomes(t, id)[n] }, out?)   won, lost: done
+// out is what to give up, and is needed exactly when isFull(t)
 ```
-- `settings` takes `off` (items left out, in place of the usual ones in `usuallyOff`), `tuning` (numbers, with `good`, `bad` and `recharge` apart), `roster` (made-up heroes: name, hp, six actions), `party`, `giantParty`, `tough` (all creature health) and starting `bag`, `pieces` and `artifacts`. All of it is plain JSON.
+- `settings` takes `off` (items left out, in place of the usual ones in `usuallyOff`), `tuning` (numbers, with `good`, `bad` and `recharge` apart), `carry` (drop chances, most of one resource, slots), `roster` (made-up heroes: name, hp, six actions), `party`, `giantParty`, `tough` (all creature health) and starting `bag`, `pieces` and `artifacts`. All of it is plain JSON.
 - To plan a round: `options(arrange(b), hero)`, `useOptions(b, id)`, `spend`, `usePiece`, then `preview(b)`. `p.acts` has each strike with its damage and the resources on it, for counting combos.
 - Use `kitOf(b)`, `maxOf(b, h)` and `nameOf(b, h)`, never `kits`, `hpMax` or `heroes`, or artifacts and made-up heroes are missed.
 - Add an item by adding data. New code is only needed for an effect that no item has yet.
@@ -61,10 +101,10 @@ let t = startTrip(seed, settings)
 - **Curled quill**, when it works, repeats everything, including resources on the action. Long tooth and Moss count for the first hit only.
 - **Amber bead** never rests, even with Black sap. That is meant to be a find.
 - **Hungry seed** counts fights from when you take it, and bosses from the one you just beat. **Knotted root** starts the round after a hero falls.
-- **Loot:** small creatures carry 1 resource and bosses 2. Creatures that wither still leave theirs. Small fights offer artifacts 1 time in 3, and 2 offers in 3 hold a mixed or cursed one for certain.
+- **Loot:** small creatures carry 1 resource and bosses 2, and how often they drop them is under "Half the loot, and six slots". Creatures that wither still leave theirs. Small fights offer artifacts 1 time in 3, and 2 offers in 3 hold a mixed or cursed one for certain.
 - Artifacts can only go on Pike, Warden or Cinder, since the last choice comes before Stitch and Caller join.
 - **Slipped Bank** is the new fifth fight: two beetles, a root and a puffcap. It uses Glowcap Hollow's background.
-- How tough each fight is: `toughness` and `giantForce` in src/trip.ts.
+- How tough each fight is: `toughness` and `giantForce` in src/trip.ts. The numbers in the two parts below are from before the loot was halved.
 - **Multipliers multiply each other**, as Phil decided: two 2x make 4x, three make 8x (`stack` in src/gear.ts). See the next part for how they are kept rare.
 
 ### Rare multipliers, for Phil to overrule
@@ -174,9 +214,9 @@ Settled while building:
 
 How the simulated player thinks (`src/lab/player.ts`):
 - It plans this round, adds boss pieces and resources that help, then plays its best few plans one round further with made-up luck and keeps the best. It never looks at the run's real luck, except what a Glow gland shows.
-- It keeps resources for later fights, spends more freely when the bag is nearly full, and holds nothing back in the last fight.
-- "Takes what it is offered" picks items at random, which keeps the comparison of items fair, and puts artifacts where they do most. "Chooses well" picks from the list `taste`, made from the default numbers. After large changes to the numbers, make that list again.
-- Where it plays worse than a person: it does not plan a combo over several rounds, pick items that suit what it already has, or save a strong resource for the giant on purpose. It changes at most two heroes' lanes a round. It uses Glow gland only against bosses or with a full bag. It plays the longest fights against the giant too safely.
+- It keeps resources for later fights, spends more freely when it holds more than 4 or has as many of one as it can, and holds nothing back in the last fight.
+- "Takes what it is offered" picks items at random, which keeps the comparison of items fair, and puts artifacts where they do most. "Chooses well" picks from the list `taste`, made from the default numbers. With every slot full it gives up the lowest on that list for something higher, and the others give up one at random. After large changes to the numbers, make that list again.
+- Where it plays worse than a person: it does not plan a combo over several rounds, pick items that suit what it already has, or save a strong resource for the giant on purpose. It changes at most two heroes' lanes a round. It uses Glow gland only against bosses or with plenty in the bag. It plays the longest fights against the giant too safely.
 
 ## The monster lab and the 20 traits
 Two more tabs at `?lab`, Creatures and Fights. Traits exist only on creatures made there: no built-in creature has one, and the real run is unchanged.

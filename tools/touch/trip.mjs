@@ -1,4 +1,4 @@
-// A full run by touch: loot, the bag, boss pieces, artifacts and the giant.
+// A full run by touch: resources, boss pieces, artifacts, a swap and the giant.
 // Every plan and every choice is tapped, and the screen is compared with the
 // rules before each commit.
 import assert from 'node:assert/strict'
@@ -9,7 +9,7 @@ import { preview } from '../../src/combat.ts'
 import { heroes } from '../../src/faces.ts'
 import { kitOf } from '../../src/gear.ts'
 import { items } from '../../src/items.ts'
-import { afterRound, artifactHomes, bagRoom, startTrip, stops, tripKey } from '../../src/trip.ts'
+import { afterRound, artifactHomes, isFull, slotted, startTrip, stops, tripKey } from '../../src/trip.ts'
 import { clean } from './skirmish.mjs'
 
 export async function trip({ p, tap, read, photo, drag }) {
@@ -57,9 +57,12 @@ export async function trip({ p, tap, read, photo, drag }) {
       const at = stops[t.at]
       // Boss pieces are checked by hand below. Here the plan moves and spends.
       const pieces = t.run.b.gear.pieces
-      const want = think({ ...t.run.b, gear: { ...t.run.b.gear, pieces: [] } })
+      // Fiber can free a held hero, but only once it is spent, and heroes move first here.
+      const bag = t.run.b.gear.bag.filter((id) => id !== 'fiber' || !t.run.b.locked.some(Boolean))
+      const want = think({ ...t.run.b, gear: { ...t.run.b.gear, pieces: [], bag } })
       await enterPlan(want)
       let ready = await get()
+      assert.deepEqual(ready.run.b.plan.order, want.plan.order)
       assert.deepEqual(ready.run.b.plan.choices, clean(want.plan.choices))
       assert.deepEqual(ready.run.b.plan.spends ?? [], clean(want.plan.spends ?? []))
       if (pieces.some((x) => !x.wait)) {
@@ -98,9 +101,32 @@ export async function trip({ p, tap, read, photo, drag }) {
       assert.deepEqual(await get(), clean(afterRound(ready, commit(ready.run))))
     }
   }
+  // Take what is picked. With every slot full, give up the first thing for it.
+  async function swap(t) {
+    if (!isFull(t)) {
+      await tap('Take it')
+      return
+    }
+    const out = slotted(t)[0]
+    assert.equal(await rows('Choose what to swap').isDisabled(), true)
+    await rows(items[out].name).tap()
+    await photo('trip-swap' + t.at)
+    await tap('Swap')
+    return out
+  }
   await tap('Full run')
+  // A run may not fill every slot, so start from six full ones.
+  const six = {
+    pieces: ['tusk', 'skull', 'fang'],
+    artifacts: ['waspNest', 'softStep', 'packedMoss'].map((id) => ({ id })),
+  }
+  await load({ ...startTrip(7, six), mode: 'piece', offers: ['bloom'], found: ['moss', 'moss'], tooMany: ['bone'] })
+  await rows('Bloom').tap()
+  await swap(await get())
+  assert.deepEqual((await get()).pieces, ['skull', 'fang', 'bloom'])
   const seen = new Set()
-  await load(startTrip(7))
+  // Weaker creatures, so that this plain way of playing meets the giant.
+  await load(startTrip(7, { tough: 0.6 }))
   while (true) {
     const t = await get()
     if (t.mode !== 'fight' && !seen.has(t.mode + t.at)) {
@@ -109,21 +135,17 @@ export async function trip({ p, tap, read, photo, drag }) {
     }
     if (t.mode === 'ahead') await tap('Begin')
     else if (t.mode === 'fight') await fight()
-    else if (t.mode === 'bag') {
-      const over = t.bag.length - bagRoom(t)
-      for (let i = 0; i < over; i++) await p.locator('.list .gearRow').nth(i).tap()
-      await tap('Leave these')
-      assert.ok((await get()).bag.length <= bagRoom(t))
-    } else if (t.mode === 'piece') {
+    else if (t.mode === 'piece') {
       await rows(items[t.offers[0]].name).tap()
-      await tap('Take it')
-      assert.deepEqual((await get()).pieces, [...t.pieces, t.offers[0]])
+      const out = await swap(t)
+      assert.deepEqual((await get()).pieces, [...t.pieces.filter((x) => x !== out), t.offers[0]])
     } else if (t.mode === 'artifact') {
       const id = t.offers[0]
       await rows(items[id].name).tap()
       if (artifactHomes(t, id).length > 1) await p.locator('.spot').first().tap()
       await photo('trip-artifact-picked' + t.at)
-      await tap('Take it')
+      const out = await swap(t)
+      assert.ok(!slotted(await get()).includes(out))
       assert.equal((await get()).artifacts.at(-1).id, id)
     } else break
   }

@@ -22,6 +22,15 @@ await run(async (p, tap, snap) => {
   await p.getByRole('heading', { name: 'Test lab' }).waitFor()
   await shot('start')
 
+  await p.getByText('Loot and slots', { exact: true }).first().tap()
+  const stack = p.getByLabel('most of one resource')
+  await stack.fill('3')
+  await stack.blur()
+  assert.equal((await stored()).draft.carry.stack, 3)
+  await shot('loot')
+  await stack.fill('5')
+  await stack.blur()
+
   // Items: a switch, a number, and a whole category.
   await p.getByText(/^Resources: 20 of 20 on/).tap()
   const tusk = p.locator('[data-item=tuskChip]')

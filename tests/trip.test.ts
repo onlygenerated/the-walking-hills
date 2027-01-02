@@ -6,17 +6,21 @@ import { random } from '../src/random'
 import {
   afterRound,
   artifactHomes,
-  bagRoom,
   dropsOf,
   enter,
-  packBag,
+  isFull,
   playRound,
+  slotted,
   spoils,
+  stacks,
   startTrip,
   stops,
+  stow,
   takeArtifact,
   takePiece,
   type Settings,
+  type Stop,
+  type Trip,
 } from '../src/trip'
 import { pick, randomPlan, wander, type Draw } from './wander'
 
@@ -30,17 +34,15 @@ it('goes through seven fights with a choice after each boss', () => {
     while (t.mode !== 'won' && t.mode !== 'lost') {
       if (t.mode === 'ahead') {
         seen.push(stops[t.at])
-        if (t.run.b.foes) expect(t.run.b.foes.every((f) => f.loot!.length > 0)).toBe(true)
         t = enter(t)
-      } else if (t.mode === 'bag') t = packBag(t, t.bag.map((_, i) => i).slice(-bagRoom(t)))
-      else if (t.mode === 'piece') {
+      } else if (t.mode === 'piece') {
         seen.push('piece')
         expect(t.offers.length).toBe(3)
-        t = takePiece(t, t.offers[0])
+        t = takePiece(t, t.offers[0], isFull(t) ? slotted(t).at(-1) : undefined)
       } else if (t.mode === 'artifact') {
         expect(t.offers.length).toBe(3)
         seen.push('artifact')
-        t = takeArtifact(t, { id: t.offers[0], ...artifactHomes(t, t.offers[0])[0] })
+        t = takeArtifact(t, { id: t.offers[0], ...artifactHomes(t, t.offers[0])[0] }, isFull(t) ? slotted(t).at(-1) : undefined)
       } else t = playRound({ ...t, run: { ...t.run, b: randomPlan(t.run.b, r) } })
     }
     if (t.mode === 'lost') continue
@@ -55,7 +57,7 @@ it('goes through seven fights with a choice after each boss', () => {
   }
 })
 it('leaves the loot of a creature that ran', () => {
-  const t = startTrip(3)
+  const t = startTrip(3, { carry: { small: 1 } })
   const foes = t.run.b.foes!.map((f, i) => ({ ...f, hp: 0, fled: i === 0 }))
   const s = { ...t, run: { ...t.run, b: { ...t.run.b, foes } } }
   expect(spoils(s)).toEqual(foes.slice(1).flatMap((f) => f.loot))
@@ -63,7 +65,7 @@ it('leaves the loot of a creature that ran', () => {
 it('is the same run for the same seed, and leaves out what is off', () => {
   expect(startTrip(9)).toEqual(startTrip(9))
   const off = itemIds.filter((id) => id !== 'resin' && items[id].category === 'resource')
-  const t = startTrip(9, { off })
+  const t = startTrip(9, { off, carry: { small: 1 } })
   expect(t.run.b.foes!.map((f) => f.loot)).toEqual(
     t.run.b.foes!.map((f) => (f.kind === 'beetle' ? ['resin'] : [])),
   )
@@ -77,7 +79,6 @@ it('leaves out what is usually off, until the setting says otherwise', () => {
       t = enter(t)
       const foes = t.run.b.foes!.map((f) => ({ ...f, hp: 0 }))
       t = afterRound(t, { ...t.run, mode: 'won', b: { ...t.run.b, foes } })
-      while (t.mode === 'bag') t = packBag(t, [])
       expect(t.mode).toBe('piece')
       if (off) seen += +t.offers.includes('longTail')
       else expect(t.offers).not.toContain('longTail')
@@ -151,8 +152,67 @@ describe('random runs never break', () => {
 })
 
 it('drops nothing until a creature falls', () => {
-  const [alive, ran, felled] = startTrip(3).run.b.foes!
+  const [alive, ran, felled] = startTrip(3, { carry: { small: 1 } }).run.b.foes!
   expect(dropsOf(alive)).toEqual([])
   expect(dropsOf({ ...ran, hp: 0, fled: true })).toEqual([])
   expect(dropsOf({ ...felled, hp: 0 })).toEqual(felled.loot)
+})
+
+describe('what the party can carry', () => {
+  // Every creature but the last fight's, felled at once.
+  const beat = (t: Trip) => {
+    const foes = t.run.b.foes!.map((f) => ({ ...f, hp: 0 }))
+    return afterRound(t, { ...t.run, mode: 'won', b: { ...t.run.b, foes } })
+  }
+  const one = (stop: Stop, settings: Settings = {}): Settings => ({
+    ...settings,
+    stages: [{ name: 'One', stop, tough: 1 }, { name: 'End', stop: 'edge', tough: 1 }],
+  })
+  it('gets nothing from some small creatures, and always something from a boss', () => {
+    let small = 0,
+      dropped = 0
+    for (let seed = 1; seed <= 300; seed++) {
+      const foes = startTrip(seed, one('wallow')).run.b.foes!
+      for (const f of foes)
+        if (f.kind === 'boar') expect([1, 2]).toContain(f.loot!.length)
+        else [small, dropped] = [small + 1, dropped + f.loot!.length]
+    }
+    expect(dropped / small).toBeCloseTo(1 / 3, 1)
+    const none = startTrip(1, one('wallow', { carry: { small: 0, boss: 0 } }))
+    expect(none.run.b.foes!.map((f) => f.loot!.length).sort()).toEqual([0, 0, 1])
+  })
+  it('holds any number of resources, up to the limit for each', () => {
+    expect(stow(['moss', 'moss'], ['moss', 'bone', 'moss'], 3)).toEqual({
+      bag: ['moss', 'moss', 'moss', 'bone'],
+      found: ['moss', 'bone'],
+      tooMany: ['moss'],
+    })
+    expect(stacks(['moss', 'bone', 'moss'])).toEqual([{ id: 'moss', n: 2 }, { id: 'bone', n: 1 }])
+    const bag = inCategory('resource')
+    const t = beat(startTrip(4, one('edge', { bag, carry: { small: 1, stack: 1 } })))
+    expect(t.bag).toEqual(bag)
+    expect([t.found.length, t.tooMany.length]).toEqual([0, 3])
+  })
+  it('swaps one thing for another when all six slots are full, and never otherwise', () => {
+    const pieces: ItemId[] = ['tusk', 'skull', 'fang']
+    const artifacts: Owned[] = [{ id: 'waspNest' }, { id: 'softStep' }, { id: 'packedMoss' }]
+    const t = { ...beat(startTrip(5, one('boughs', { pieces, artifacts }))), last: 'tusk' as ItemId }
+    expect([t.mode, isFull(t)]).toEqual(['piece', true])
+    const [id] = t.offers
+    expect(() => takePiece(t, id)).toThrow()
+    expect(() => takePiece(t, id, 'bloom')).toThrow()
+    // Passing keeps everything.
+    expect(slotted(takePiece(t))).toEqual(slotted(t))
+    const next = takePiece(t, id, 'waspNest')
+    expect(slotted(next)).toEqual([...pieces, id, 'softStep', 'packedMoss'])
+    expect(next.last).toBe('tusk')
+    // A piece that is gone is not repeated by Empty shell.
+    expect(takePiece(t, id, 'tusk').last).toBeUndefined()
+    expect(next.mode).toBe('artifact')
+    const pick = { id: next.offers[0], ...artifactHomes(next, next.offers[0])[0] }
+    expect(() => takeArtifact(next, pick)).toThrow()
+    expect(slotted(takeArtifact(next, pick, id))).toEqual([...pieces, 'softStep', 'packedMoss', pick.id])
+    const room = beat(startTrip(5, one('boughs', { pieces })))
+    expect(() => takePiece(room, room.offers[0], 'tusk')).toThrow()
+  })
 })

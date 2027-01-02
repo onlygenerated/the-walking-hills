@@ -2,6 +2,7 @@
 import {
   fewRuns,
   fightText,
+  haulText,
   margin,
   percent,
   splitText,
@@ -89,6 +90,14 @@ export function ReportView({ s }: { s: Summary }) {
           ))}
         </>
       )}
+      {s.haul && (
+        <>
+          <h3>Loot and slots</h3>
+          {haulText(s.haul, s.runs).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </>
+      )}
       <h3>Large combos</h3>
       <p>
         A large combo is one strike changed by {s.limits.items} or more items,
@@ -159,8 +168,8 @@ export function ReportView({ s }: { s: Summary }) {
       <h3>How the simulated player plays</h3>
       <p>
         It looks one round ahead, with a rough price for what creature traits
-        leave behind. It takes boss pieces and artifacts at random and
-        keeps the newest resources. It tends to skip items that pay off later,
+        leave behind. It takes boss pieces and artifacts at random,
+        and with every slot full it gives up one at random. It tends to skip items that pay off later,
         such as Resin or Vine twine, so their numbers here say little about how
         good they are. A person plays better than this in some places and worse
         in others.

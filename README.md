@@ -31,7 +31,7 @@ Five skirmishes are on the title screen for Pike, Warden and Cinder. **Hollow's 
 
 **Full run** on the title screen is seven fights in a row, with everyone healed between them: Hollow's Edge, Mossback Wallow, Glowcap Hollow, Low Boughs, Slipped Bank, Beating Floor and Longbarrow. Stitch and Caller join for the last. Losing a fight ends the run.
 
-- Each fight shows what its creatures carry. Beaten creatures leave it behind, and scared ones take it with them. The bag holds six.
+- Beaten creatures sometimes leave a resource behind, and bosses always do. Scared ones take it with them. The bag holds any number of resources, up to five of each. Boss pieces and artifacts share six slots, and a new one can be swapped in when they are full.
 - Tap **Bag** in a fight to spend a resource on a planned action, use a boss piece or read your artifacts. The forecast counts all of it.
 - Each boss leaves a choice of its pieces, then a choice of artifacts. Some small fights offer artifacts too.
 

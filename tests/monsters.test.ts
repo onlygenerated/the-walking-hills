@@ -105,7 +105,7 @@ describe('fights and runs', () => {
     expect(toSettings(freshSetup()).stages).toBeUndefined()
   })
   it('are played in order, with their health', () => {
-    const t = startTrip(1, toSettings(withDen()))
+    const t = startTrip(1, { ...toSettings(withDen()), carry: { small: 1 } })
     expect(t.run.b.foes!.map((f) => f.hp)).toEqual([30, 14])
     expect(t.run.b.foes![0].loot).toHaveLength(1)
     const end = recordRun(1, 'usual', toSettings(withDen()))

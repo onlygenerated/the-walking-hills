@@ -32,10 +32,11 @@ import type { TraitId } from '../traits.ts'
 import {
   afterRound,
   artifactHomes,
-  bagRoom,
+  carryOf,
   enter,
+  isFull,
   lootAhead,
-  packBag,
+  slotted,
   stagesOf,
   startTrip,
   takeArtifact,
@@ -88,25 +89,18 @@ export const habits = {
   },
 }
 export type Habit = keyof typeof habits
-// What the choosy player takes first. The order comes from comparing thousands
-// of runs at the default numbers, so changed numbers can make it out of date.
-// Anything missing is left behind: Knotted root lost more runs than it won.
+// What the choosy player takes first, and keeps longest when every slot is full.
+// Boss pieces and artifacts are in one list, because they share the slots. The
+// order comes from comparing thousands of runs at the default numbers, so changed
+// numbers can make it out of date. Knotted root is missing, so it is left behind.
 export const taste: ItemId[] = [
-  // Boss pieces
-  'bloom', 'tusk', 'skull', 'shedSkin', 'drinkingSeed', 'root',
-  'emptyShell', 'hotBlood', 'tendril', 'mossyHide', 'fang', 'pollen',
-  'slitEye', 'looseHeartstring', 'vine', 'tightCoil', 'bristle', 'hoof',
-  'seedPod', 'longTail',
-  // Artifacts
-  'curledQuill', 'longTooth', 'waspNest', 'hookedClaw', 'splitStone', 'bogPearl',
-  'thickBark', 'packedMoss', 'hollowBone', 'seedPouch', 'beetleWing', 'antler',
-  'deepRoot', 'growthRing', 'softStep', 'amberBead', 'dryHusk', 'hungrySeed',
-  'stampede',
-  // Resources, for what stays in a full bag
-  'blackSap', 'heartwood', 'tuskChip', 'vineTwine', 'glowGland', 'chippedStone',
-  'fireSap', 'blisterMoss', 'sinew', 'moss', 'sporeSac', 'puffcapSkin',
-  'nectar', 'resin', 'fiber', 'thorn', 'sleepPollen', 'bone',
-  'rootTip', 'petal',
+  'bloom', 'curledQuill', 'tusk', 'longTooth', 'waspNest', 'skull', 'shedSkin',
+  'drinkingSeed', 'hookedClaw', 'splitStone', 'bogPearl', 'thickBark',
+  'packedMoss', 'root', 'emptyShell', 'hotBlood', 'tendril', 'hollowBone',
+  'seedPouch', 'beetleWing', 'antler', 'mossyHide', 'fang', 'deepRoot',
+  'growthRing', 'pollen', 'slitEye', 'softStep', 'amberBead',
+  'looseHeartstring', 'vine', 'tightCoil', 'dryHusk', 'bristle', 'hungrySeed',
+  'stampede', 'hoof', 'seedPod', 'longTail',
 ]
 // A run this long in one fight is counted as unfinished.
 export const roundCap = 60
@@ -270,16 +264,19 @@ function farther(s: Battle, mind: Mind, run?: Run) {
   return now + (0.9 * after) / guesses.length
 }
 // What happens around the fight that bears on how freely to spend.
-export type Around = { run?: Run; last?: boolean }
+// `stack` is the most of one resource the party can hold.
+export type Around = { run?: Run; last?: boolean; stack?: number }
 // The plan for this round.
-export function think(b: Battle, habit: Habit = 'usual', { run, last }: Around = {}): Battle {
+export function think(b: Battle, habit: Habit = 'usual', { run, last, stack }: Around = {}): Battle {
   const how = habits[habit],
     bag = b.gear?.bag ?? []
-  // Nothing is worth keeping in the last fight, and less is when the bag is
-  // nearly full.
+  // Nothing is worth keeping in the last fight, and less is when there is plenty
+  // or no room for more of something.
+  const plenty =
+    bag.length > 4 || bag.some((id) => bag.filter((x) => x === id).length >= (stack ?? Infinity))
   const price = last
     ? Math.min(0.5, how.resource)
-    : how.resource * (bag.length > 4 ? 0.5 : 1)
+    : how.resource * (plenty ? 0.5 : 1)
   const mind: Mind = { price }
   const starts = [...orders(b)]
     .filter((s) => how.gear || !s.plan.spends)
@@ -296,15 +293,15 @@ export function think(b: Battle, habit: Habit = 'usual', { run, last }: Around =
     const v = farther(s, mind, run)
     if (v > top) [win, top] = [s, v]
   }
-  return how.gear ? peek(win, last) : win
+  return how.gear ? peek(win, last || plenty) : win
 }
 // A Glow gland costs the strike nothing. Use it against a boss, in the last
-// fight or when the bag is nearly full, and plan around what it shows.
-function peek(s: Battle, last?: boolean): Battle {
+// fight or when there is plenty in the bag, and plan around what it shows.
+function peek(s: Battle, freely?: boolean): Battle {
   const id = unspent(s).find((x) => does(x, 'glimpse'))
-  const big = last || !s.foes || s.foes.some((f) => f.hp && basics(f).boss)
+  const big = freely || !s.foes || s.foes.some((f) => f.hp && basics(f).boss)
   const p = preview(s)
-  if (!id || !p.left || !(big || s.gear!.bag.length > 4)) return s
+  if (!id || !p.left || !big) return s
   const open = ways(s, id).filter((t) => preview(t).valid)
   // The one it hits that has the most health left.
   const most = (t: Battle) => {
@@ -458,7 +455,8 @@ export type Watch = {
   // Resources carried by the next fight's creatures.
   ahead?: (t: Trip, loot: string[]) => void
   offered?: (t: Trip) => void
-  taken?: (t: Trip, id: string) => void
+  // `out` is what was given up for it, when every slot was full.
+  taken?: (t: Trip, id: string, out?: string) => void
   // A planned round, before it is played.
   round?: (t: Trip, planned: Battle) => void
   // A fight has ended, won or lost: the board as it finished and the run after.
@@ -478,38 +476,47 @@ export function playTrip(
   const any = <T>(row: T[]) => row[Math.floor(r() * row.length)]
   const choosy = 'choosy' in how
   const favorite = (row: ItemId[]) => taste.find((id) => row.includes(id))
+  // With every slot full, what to give up for an item, or null to pass on it.
+  // Choosing well means giving up the least, and only for something better.
+  const swapFor = (t: Trip, id: ItemId) => {
+    if (!isFull(t)) return undefined
+    const own = slotted(t)
+    if (!own.length) return null
+    if (!choosy) return any(own)
+    const rank = (x: ItemId) => (taste.indexOf(x) + 1 || Infinity)
+    const least = own.reduce((x, y) => (rank(y) > rank(x) ? y : x))
+    return rank(id) < rank(least) ? least : null
+  }
   let t = startTrip(seed, settings)
   while (t.mode !== 'won' && t.mode !== 'lost') {
     if (t.mode === 'ahead') {
       watch.ahead?.(t, lootAhead(t).flatMap((f) => f.loot))
       t = enter(t)
-    } else if (t.mode === 'bag')
-      {
-      const row = t.bag.map((_, i) => i)
-      const rank = (i: number) => taste.indexOf(t.bag[i])
-      if (choosy) row.sort((x, y) => rank(y) - rank(x))
-      t = packBag(t, row.slice(-bagRoom(t)))
-    }
-    else if (t.mode === 'piece') {
+    } else if (t.mode === 'piece') {
       watch.offered?.(t)
       const id = !how.gear ? undefined : choosy ? favorite(t.offers) : any(t.offers)
-      if (id) watch.taken?.(t, id)
-      t = takePiece(t, id)
+      const out = id && swapFor(t, id)
+      if (!id || out === null) t = takePiece(t)
+      else {
+        watch.taken?.(t, id, out)
+        t = takePiece(t, id, out)
+      }
     } else if (t.mode === 'artifact') {
       watch.offered?.(t)
       const open = how.gear
         ? t.offers.filter((x) => how.risk || items[x].temper === 'good')
         : []
       const id = choosy ? favorite(open) : any(open)
-      if (!id) t = takeArtifact(t)
+      const out = id && swapFor(t, id)
+      if (!id || out === null) t = takeArtifact(t)
       else {
         const at = bestHome(t, id)
-        watch.taken?.(t, id)
-        t = takeArtifact(t, { id, ...at })
+        watch.taken?.(t, id, out)
+        t = takeArtifact(t, { id, ...at }, out)
       }
     } else {
       const last = t.at === stagesOf(settings).length - 1
-      const s = think(t.run.b, habit, { run: t.run, last })
+      const s = think(t.run.b, habit, { run: t.run, last, stack: carryOf(settings).stack })
       if (!preview(s).valid || s.turn > roundCap) return { t, stuck: true }
       watch.round?.(t, s)
       const was = t

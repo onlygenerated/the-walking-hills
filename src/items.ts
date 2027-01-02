@@ -48,7 +48,6 @@ export type Amount =
   | 'first' // the first strike of a fight is multiplied by this
   | 'asleep' // creatures start asleep 1 time in this many
   | 'nerve' // taken off every creature's nerve
-  | 'bag' // extra room in the bag
   | 'loot' // extra resources from each fight
   | 'hpTimes' // maximum health is multiplied by this
   | 'hpFight' // maximum health lost for each fight
@@ -336,8 +335,8 @@ export const items = {
   stampede: artifact('A15', 'Stampede', 'party',
     'Creatures run from {nerve} less spare damage.', { nerve: 3 }),
   seedPouch: artifact('A16', 'Seed pouch', 'party',
-    'The bag holds {bag} more. Each fight gives {loot} extra resource.',
-    { bag: 3, loot: 1 }),
+    'Each fight gives {loot} extra resource.',
+    { loot: 1 }),
   waspNest: artifact('A17', 'Wasp nest', 'party',
     'Every strike deals +{power}. Every hero loses {cost} health each round.',
     { power: 3 }, cursed({ cost: 1 })),

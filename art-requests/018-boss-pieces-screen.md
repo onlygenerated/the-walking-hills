@@ -8,6 +8,8 @@ Boss pieces give the party an extra move each round, beside the heroes’ action
 
 Phil has said that the game should say only what will happen, that text belongs on tap and never over the creatures, and that anything limiting a hero shows on their picture.
 
+Phil said on 2027-01-02: "the other items should have limited individual slots. let's say six of those slots plus unlimited resources." Boss pieces and artifacts share the six.
+
 ## What the player needs to know, and when
 
 | When | Fact |
@@ -48,7 +50,7 @@ Shared files it may touch: `src/Board.tsx`.
 - Screen reader text keeps the full details.
 - Rules, numbers and item names do not change. Item text lives in `src/items.ts`, so ask Claude Code for a change there.
 - `npm run touch` still passes. `tools/touch/trip.mjs` plays a whole run and may need new selectors.
-- A party has up to 3 pieces in a normal run. The gear lab can give more.
+- A party has up to 3 pieces in a normal run, in the same six slots as its artifacts. The gear lab can give more.
 - Moving creatures drops earlier picks of a lane, by rule.
 - Pictures come from request 015.
 

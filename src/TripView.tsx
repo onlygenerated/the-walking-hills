@@ -1,5 +1,5 @@
 // Plain placeholders for the pages between fights of a full run: what is ahead,
-// the bag, and the choice of boss pieces and artifacts. Codex designs these.
+// the bag, and taking or swapping boss pieces and artifacts. Codex designs these.
 import { useState } from 'react'
 import { holder } from './GearSheet'
 import { heroes } from './faces'
@@ -8,10 +8,12 @@ import { kitOf } from './gear'
 import { itemText, tuned, type ItemId } from './items'
 import {
   artifactHomes,
-  bagRoom,
   bosses,
+  carryOf,
   enter,
-  packBag,
+  isFull,
+  slotted,
+  stacks,
   stopLine,
   stopName,
   stops,
@@ -31,21 +33,24 @@ export function TripView({
   again: () => void
   home: () => void
 }) {
-  const [chosen, choose] = useState<number[]>([])
+  const [chosen, choose] = useState<number | null>(null)
   const [spot, place] = useState<number | null>(null)
+  // What to give up for it when every slot is full.
+  const [out, giveUp] = useState<ItemId | undefined>()
   const item = (id: ItemId) => tuned(t.settings.tuning)[id]
   const stop = stops[t.at]
   const go = (next: Trip) => {
-    choose([])
+    choose(null)
     place(null)
+    giveUp(undefined)
     change(next)
   }
-  const row = (id: ItemId, i: number, tap?: () => void) => (
+  const row = (id: ItemId, on: boolean, tap: () => void) => (
     <button
-      key={i}
+      key={id}
       className="gearRow"
       aria-label={item(id).name}
-      aria-pressed={tap ? chosen.includes(i) : undefined}
+      aria-pressed={on}
       onClick={tap}
     >
       <strong>{item(id).name}</strong>
@@ -61,8 +66,22 @@ export function TripView({
       <button onClick={home}>Title</button>
     </div>
   )
+  const counted = (ids: ItemId[]) =>
+    stacks(ids)
+      .map(({ id, n }) => item(id).name + (n > 1 ? ' ×' + n : ''))
+      .join(', ')
+  const { slots, stack } = carryOf(t.settings)
   // A plain placeholder for the reveal, until request 019.
-  const found = !!t.found.length && <p>Found: {names(t.found)}</p>
+  const found = (
+    <>
+      {!!t.found.length && <p>Found: {counted(t.found)}</p>}
+      {!!t.tooMany.length && (
+        <p>
+          Already at {stack}, left behind: {counted(t.tooMany)}
+        </p>
+      )}
+    </>
+  )
   if (t.mode === 'ahead') {
     return (
       <section className="paper trip">
@@ -79,8 +98,11 @@ export function TripView({
           )}
           {found}
           {!!t.bag.length && (
+            <p>Resources: {counted(t.bag)}</p>
+          )}
+          {!!slotted(t).length && (
             <p>
-              Bag {t.bag.length}/{bagRoom(t)}: {names(t.bag)}
+              Slots: {slotted(t).length} of {slots}
             </p>
           )}
           {!!t.pieces.length && <p>Boss pieces: {names(t.pieces)}</p>}
@@ -95,41 +117,10 @@ export function TripView({
       </section>
     )
   }
-  if (t.mode === 'bag') {
-    const room = bagRoom(t),
-      keep = t.bag.length - chosen.length
-    return (
-      <section className="paper trip">
-        <hgroup>The bag holds {room}</hgroup>
-        <h2>Leave {t.bag.length - room} behind</h2>
-        <div className="list">
-          {found}
-          {t.bag.map((id, i) =>
-            row(id, i, () =>
-              choose(
-                chosen.includes(i)
-                  ? chosen.filter((x) => x !== i)
-                  : [...chosen, i],
-              ),
-            ),
-          )}
-        </div>
-        <button
-          className="go"
-          disabled={keep > room}
-          onClick={() =>
-            go(packBag(t, t.bag.map((_, i) => i).filter((i) => !chosen.includes(i))))
-          }
-        >
-          {keep > room ? 'Pick ' + (keep - room) + ' more' : 'Leave these'}
-        </button>
-        {back}
-      </section>
-    )
-  }
   if (t.mode === 'piece' || t.mode === 'artifact') {
     const pieces = t.mode === 'piece',
-      id = t.offers[chosen[0]]
+      id = chosen === null ? undefined : t.offers[chosen],
+      full = isFull(t)
     const spots = id && !pieces ? artifactHomes(t, id) : []
     const kit = kitOf(t.run.b)
     const at = spots.length === 1 ? 0 : spot
@@ -140,8 +131,8 @@ export function TripView({
         <div className="list">
           {found}
           {t.offers.map((x, i) =>
-            row(x, i, () => {
-              choose([i])
+            row(x, chosen === i, () => {
+              choose(i)
               place(null)
             }),
           )}
@@ -155,24 +146,40 @@ export function TripView({
                   aria-pressed={spot === i}
                   onClick={() => place(i)}
                 >
-                  {holder({ id, ...s }, kit)}
+                  {holder({ id: id!, ...s }, kit)}
                 </button>
               ))}
+            </>
+          )}
+          {full && (
+            <>
+              <h3>All {slots} slots are full. Give up</h3>
+              {slotted(t).map((x) => row(x, out === x, () => giveUp(x)))}
             </>
           )}
         </div>
         <button
           className="go"
-          disabled={!id || (!pieces && at === null)}
+          disabled={!id || (!pieces && at === null) || (full && !out)}
           onClick={() =>
-            go(pieces ? takePiece(t, id) : takeArtifact(t, { id, ...spots[at!] }))
+            go(
+              pieces
+                ? takePiece(t, id, out)
+                : takeArtifact(t, { id: id!, ...spots[at!] }, out),
+            )
           }
         >
-          {id && !pieces && at === null ? 'Choose where it goes' : 'Take it'}
+          {id && !pieces && at === null
+            ? 'Choose where it goes'
+            : full
+              ? id && !out
+                ? 'Choose what to swap'
+                : 'Swap'
+              : 'Take it'}
         </button>
         <div className="bar">
           <button onClick={() => go(pieces ? takePiece(t) : takeArtifact(t))}>
-            Take none
+            {full ? 'Keep what I have' : 'Take none'}
           </button>
           <button onClick={home}>Title</button>
         </div>

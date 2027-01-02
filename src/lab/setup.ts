@@ -4,7 +4,7 @@ import type { Creature } from '../creatures.ts'
 import { heroes } from '../faces.ts'
 import type { Hero } from '../gear.ts'
 import { itemIds, items, usuallyOff, type Amount, type ItemId, type Tuning } from '../items.ts'
-import { giantForce, stopName, stops, toughness, usualStages, type Settings, type Stage, type Stop } from '../trip.ts'
+import { giantForce, stopName, stops, toughness, usualStages, usualCarry, type Carry, type Settings, type Stage, type Stop } from '../trip.ts'
 import {
   fightError,
   memberOf,
@@ -20,6 +20,8 @@ import { habits, type Habit } from './player.ts'
 export type Setup = {
   off: ItemId[]
   tuning: Tuning
+  // How often creatures drop something, and what the party can carry.
+  carry: Carry
   // Heroes by name: three for the skirmishes and five against the giant.
   party: string[]
   giant: string[]
@@ -46,6 +48,7 @@ export const maxFights = 12
 export const freshSetup = (): Setup => ({
   off: [...usuallyOff],
   tuning: {},
+  carry: { ...usualCarry },
   party: heroes.slice(0, 3),
   giant: [...heroes],
   heroes: [],
@@ -63,6 +66,28 @@ const twoPlaces = (n: number, low: number) =>
   Number.isFinite(n) ? Math.min(20, Math.max(low, Math.round(n * 100) / 100)) : 1
 export const healthTimes = (n: number) => twoPlaces(n, 0.1)
 export const hitTimes = (n: number) => twoPlaces(n, 0)
+
+// Drop numbers are chances, so 0 to 1. The others are whole.
+export const carryTop: Carry = { small: 1, boss: 1, stack: 99, slots: 40 }
+export const carryNames: Record<keyof Carry, string> = {
+  small: 'chance that a small creature drops something',
+  boss: 'chance that a boss drops a second one',
+  stack: 'most of one resource',
+  slots: 'slots for boss pieces and artifacts',
+}
+export const carryKeys = Object.keys(usualCarry) as (keyof Carry)[]
+export function readCarry(x: any): Carry {
+  const out = { ...usualCarry }
+  for (const k of carryKeys) {
+    const n = x?.[k]
+    if (typeof n !== 'number' || !Number.isFinite(n)) continue
+    const held = Math.min(carryTop[k], Math.max(k === 'stack' ? 1 : 0, n))
+    // A third, as it is by default, has to survive the rounding.
+    out[k] = carryTop[k] === 1 ? Math.round(held * 1000) / 1000 : Math.round(held)
+    if (Math.abs(out[k] - usualCarry[k]) < 0.005) out[k] = usualCarry[k]
+  }
+  return out
+}
 
 export type Side = 'good' | 'bad' | 'recharge'
 export const defaultOf = (id: ItemId, side: Side, k?: Amount) => {
@@ -160,6 +185,7 @@ export function toSettings(s: Setup): Settings {
   return {
     off: s.off,
     tuning: s.tuning,
+    ...(carryKeys.some((k) => s.carry[k] !== usualCarry[k]) && { carry: s.carry }),
     ...(used.length && { roster: all }),
     party: s.party.map(index),
     giantParty: s.giant.map(index),
@@ -226,6 +252,7 @@ export function readSetup(text: string): Setup {
   return {
     off: itemIds.filter((id) => Array.isArray(x.off) && x.off.includes(id)),
     tuning,
+    carry: readCarry(x.carry),
     party: names(x.party, base.party),
     giant: names(x.giant, base.giant),
     heroes: made,
