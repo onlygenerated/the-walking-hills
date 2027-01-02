@@ -1,6 +1,6 @@
 # 007 · The vine snake
 
-Status: todo
+Status: draft
 
 ## Subject
 The one great vine snake of Low Boughs, painted in four poses on one sheet. It is wide enough to fill all three lanes, and it passes for hanging vines until it moves. Its body should read as bark, leaf and vine, and its eyes are what give it away. The fight's intro line is "One of the vines lets go of its branch, and it has eyes."
@@ -15,6 +15,16 @@ It faces the player, as if looking down at the heroes below it (see [the art rul
 | Asleep (`asleep`) | Hanging still in long straight loops, eyes shut | Easily taken for vines |
 
 Tell the poses apart by outline and height.
+
+## Lane names
+Each lane names the part of the snake pictured in it (Phil, 2027-01-02, quoted in request 008). So every pose needs something to see in all three lanes, centered at about 14%, 50% and 86% of the width. This replaces "the coil and squeeze stay near 50%" below: keep the head and the strike in the middle, and spread the coils at the base out to the sides.
+
+| Pose | Left | Middle | Right |
+| --- | --- | --- | --- |
+| Lash | Left whip | Head | Right whip |
+| Coil | Coils | Head | Tail |
+| Squeeze | Left coil | Head | Right coil |
+| Asleep | Left loop | Head | Right loop |
 
 ## Use in the game
 Skirmish screen in Low Boughs. One picture spans all three lanes: on a 360 × 640 phone it is drawn at 333 × 74, above one wide health bar, and its middle sits over the middle lane. The lane centers fall at about 14%, 50% and 86% of the picture's width, so the lash ends at 14% and 86% and the coil and squeeze stay near 50%. When a hero falls the lanes close up, but the picture stays the same size. It also shows at 300 px wide on the end screen.

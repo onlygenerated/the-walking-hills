@@ -1,6 +1,5 @@
 import { aimedLane } from '../foes'
 import type { Battle, Forecast } from '../combat'
-import { kinds } from '../foes'
 import { laneThreat, laneTitle, partText, placeThreat, quiet } from './words'
 
 type Props = {
@@ -49,14 +48,12 @@ export function LaneRow({ b, p, active, tap }: Props) {
               {target && (
                 <span aria-hidden="true">{blocked ? '✓ ' : '▾ '}</span>
               )}
-              {foe?.stance === 'charge' && !target
-                ? kinds.boar.name
-                : laneTitle(b, j)}
+              {laneTitle(b, j)}
             </strong>
             <span>{quiet(part) || '\u00a0'}</span>
             <b
               className={
-                p.left && b.hp[h] && p.hits[j]
+                !p.canceled && b.hp[h] && p.hits[j]
                   ? r.stun && !b.foes
                     ? 'stun'
                     : 'hit'

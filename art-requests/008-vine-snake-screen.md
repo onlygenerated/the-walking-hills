@@ -1,6 +1,6 @@
 # 008 · Screen: the vine snake
 
-Status: todo
+Status: draft
 Type: screen
 
 ## Problem
@@ -8,12 +8,15 @@ Low Boughs, the fourth skirmish, is one vine snake across all three lanes that c
 
 Phil said on 2027-01-02, after playing an earlier version: "anytime a monster is dealing damage to someone outside the lane it's confusing", "we only need to tell them what will happen" and "if something does happen to a hero that affects their available moves, like a grabbing or holding or stunning, we should have some light visual effect on the character graphic itself. it can be placeholder for now, but a vine loop around the character graphic would be great for this." He has also said he dislikes text over the creatures and long explanations on screen.
 
+Phil said on 2027-01-02: "when fighting enemies that take up multiple lanes, the top of each lane should refer to where on the body that hero is attacking, rather than the name of the entire stance. I'm not sure we need to show the name of the stance, but if we do it should be in a way that it's associated with the whole enemy, not just one lane." This goes for every wide creature. The lanes now name body parts, and the stance name is only on the creature's card.
+
 ## What the player needs to know, and when
 
 | When | Fact |
 | --- | --- |
 | Always | The snake is one creature across all lanes, with one health bar |
-| Always | Its stance this round: lash, coil or squeeze, and its weakness |
+| Always | In each lane, the body part that hero faces, and the weakness |
+| On tapping it | Its stance: lash, coil or squeeze. If a screen shows it elsewhere, it belongs to the whole snake |
 | First round, sometimes | It is asleep: it does nothing this round and every weapon does 2x |
 | While planning a lash | It hits 6 in the left and right lanes |
 | While planning a coil | It hits 6 in the middle lane |
@@ -30,6 +33,7 @@ Say only what will happen, here and in every fight. Nothing reports "no hit", "s
 | Value | In the code |
 | --- | --- |
 | Is it a snake | `b.foes[id].kind === 'vine'` |
+| Body part in a lane | `partName(b.foes[id], b.front, id, lane)` in `src/foes.ts`. Names are in `src/creatures.ts`, and change with the stance |
 | Stance | `b.foes[id].stance`: `lash`, `coil`, `squeeze` or `asleep`. Numbers are in `src/foes.ts` |
 | Lanes it hits | `hitOn(foe, b.front, id, lane)` in `src/foes.ts`, and `p.hits[lane]` after this plan |
 | This plan leads to a hold | `p.locked[hero]` |

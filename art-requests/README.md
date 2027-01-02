@@ -12,13 +12,20 @@ In queue order. Update this table when a request is added or its status changes.
 
 | Number | What it is | Status | Phil still picks a look? |
 | --- | --- | --- | --- |
-| [007](007-vine-snake.md) | Painted vine snake, four poses | todo | Yes |
-| [008](008-vine-snake-screen.md) | Screen: the vine snake and hero marks | todo | Yes, from a screenshot |
-| [009](009-facing-beetle-puffcap.md) | Beetle and puffcap facing the player, with sleeping poses | todo | Approves one version |
-| [010](010-facing-moss-boar.md) | Moss boar facing the player, with a sleeping pose | todo | Approves one version |
-| [011](011-strangler-orchid.md) | Painted orchid and feeding root, sleeping poses included | todo | Yes |
-| [012](012-orchid-healing-screen.md) | Screen: the orchid being fed | todo | Yes, from a screenshot |
-| [013](013-skirmish-backgrounds.md) | Backgrounds for four skirmishes | todo | Yes |
+| [007](007-vine-snake.md) | Painted vine snake, four poses | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/007-vine-snake.png) | Yes |
+| [008](008-vine-snake-screen.md) | Screen: the vine snake and hero marks | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/008-vine-snake-screen.png) | Yes, from a screenshot |
+| [009](009-facing-beetle-puffcap.md) | Beetle and puffcap facing the player, with sleeping poses | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/009-facing-beetle-puffcap.png) | Approves one version |
+| [010](010-facing-moss-boar.md) | Moss boar facing the player, with a sleeping pose | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/010-facing-moss-boar.png) | Approves one version |
+| [011](011-strangler-orchid.md) | Painted orchid and feeding root, sleeping poses included | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/011-strangler-orchid.png) | Yes |
+| [012](012-orchid-healing-screen.md) | Screen: the orchid being fed | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/012-orchid-healing-screen.png) | Yes, from a screenshot |
+| [013](013-skirmish-backgrounds.md) | Backgrounds for four skirmishes | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/013-skirmish-backgrounds.png) | Yes |
+| [014](014-resources.md) | Resources, 20 small pictures | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/014-resources.png) | Yes, one look for 014 to 016 |
+| [015](015-boss-pieces.md) | Boss pieces, 20 small pictures | todo | Uses 014's look |
+| [016](016-artifacts.md) | Artifacts, 20 small pictures | todo | Uses 014's look |
+| [017](017-bag-screen.md) | Screen: the bag and spending a resource | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/017-bag-screen.png) | Yes, from a screenshot |
+| [018](018-boss-pieces-screen.md) | Screen: using boss pieces | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/018-boss-pieces-screen.png) | Yes, from a screenshot |
+| [019](019-loot-screen.md) | Screen: loot, and taking or swapping | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/019-loot-screen.png) | Yes, from a screenshot |
+| [020](020-full-run-screen.md) | Screen: the full run | [draft](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/020-full-run-screen.png) | Yes, from a screenshot |
 
 ## Status
 

@@ -3,8 +3,8 @@ export const hpMax = [9, 12, 8, 8, 8]
 export const places = ['Horn', 'Jaw', 'Saddle', 'Ridge', 'Tail']
 export const weapons = ['Pierce', 'Crush', 'Burn'] as const
 export type Weapon = (typeof weapons)[number]
-type Effect = Weapon | 'Heal' | 'Shield' | 'Boost'
-type Aim = 'here' | 'self' | 'ally' | 'any' | 'near' | 'pair' | 'all' | 'side'
+export type Effect = Weapon | 'Heal' | 'Shield' | 'Boost'
+export type Aim = 'here' | 'self' | 'ally' | 'any' | 'near' | 'pair' | 'all' | 'side'
 export type Face = {
   name: string
   effect: Effect
@@ -12,6 +12,12 @@ export type Face = {
   rest: number
   aim: Aim
   guard?: number
+  // Set by artifacts only, never in a kit. Times it happens, what boosts on it
+  // are worth, what it deals to a weak spot, and whether it ever rests.
+  repeat?: number
+  pearl?: number
+  claw?: number
+  tireless?: boolean
 }
 const f = (
   name: string,

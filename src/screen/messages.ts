@@ -1,7 +1,8 @@
 // The hint line at the bottom of the board and the messages that taps put there.
-import { heroes, hpMax, description, isAttack, type Face } from '../faces'
+import { heroes, description, isAttack, type Face } from '../faces'
 import type { Battle, Forecast } from '../combat'
 import { kinds } from '../foes'
+import { maxOf } from '../gear'
 import { laneName, partText } from './words'
 
 // Messages with no numbers in them.
@@ -29,7 +30,7 @@ export const lockedHere = (h: number) =>
 export const resting = (f: Face, turn: number) =>
   f.name + ' returns on turn ' + turn + '.'
 export const heroHealth = (b: Battle, p: Forecast, h: number) =>
-  `${heroes[h]} · ${b.hp[h]}/${hpMax[h]} HP now · ${p.hp[h]} after turn`
+  `${heroes[h]} · ${b.hp[h]}/${maxOf(b, h)} HP now · ${p.hp[h]} after turn`
 // After choosing an action. `q` is the forecast with it in the plan.
 export function chosen(h: number, f: Face, q: Forecast) {
   const result =
@@ -72,7 +73,7 @@ export function placeNote(b: Battle, p: Forecast, index: number) {
     r.from == null ? laneName(b, index) : laneName(b, r.from) + ' sweep'
   return !b.hp[h]
     ? 'Empty · incoming blows miss here.'
-    : !p.left
+    : p.canceled
       ? 'The giant falls first. All incoming hits cancel.'
       : !r.hit
         ? laneName(b, index) +
@@ -114,7 +115,7 @@ export function planHint({
   dealt,
 }: HintState) {
   const skirmish = !!b.foes
-  const count = heroes.filter((_, i) => b.hp[i] && !b.plan.choices[i]).length
+  const count = p.todo
   const lethal = p.hp.findIndex((v, i) => !v && b.hp[i])
   const held = p.locked.indexOf(true)
   const runners = p.foes.filter((f, id) => f.fled && !b.foes?.[id].fled)
@@ -127,13 +128,13 @@ export function planHint({
       'Healing, shields and boosts',
       'Strikes · ' + dealt + ' damage',
       skirmish
-        ? p.left
+        ? !p.canceled
           ? 'The creatures strike back'
           : (b.foes!.some((f) => ['boar', 'vine', 'orchid'].includes(f.kind))
             ? 'All'
             : 'Hollow') +
             ' cleared · all hits canceled'
-        : p.left
+        : !p.canceled
           ? 'Longbarrow strikes back'
           : 'Giant falls · all hits canceled',
     ][phase]
@@ -154,7 +155,7 @@ export function planHint({
     )
   if (b.locked[active])
     return heroes[active] + ' is locked now · choose an action'
-  if (!p.left)
+  if (p.canceled)
     return skirmish
       ? (ran ? 'None left to fight' : 'All creatures fall') +
           ' · incoming hits canceled'

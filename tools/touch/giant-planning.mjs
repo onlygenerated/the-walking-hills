@@ -28,7 +28,7 @@ export async function giantPlanning({
     await check('guide' + i)
     await tap(i === 6 ? 'Done' : 'Next')
   }
-  assert.equal(await p.locator('.cover button').count(), 8)
+  assert.equal(await p.locator('.cover button').count(), 9)
   await tap('Begin journey')
   const first = await get()
   assert.deepEqual(first, JSON.parse(JSON.stringify(start(first.seed))))

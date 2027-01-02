@@ -1,6 +1,7 @@
-import { heroes, hpMax, type Face } from '../faces'
+import { heroes, type Face } from '../faces'
 import type { Battle, Forecast } from '../combat'
 import type { useFormationDrag } from '../useFormationDrag'
+import { canMove, maxOf } from '../gear'
 import { Icon } from '../Icon'
 import { laneName } from './words'
 import { Bind } from './Bind'
@@ -62,7 +63,9 @@ export function HeroRow({
               ' to ' +
               v +
               ' HP' +
-              (lock ? ', locked ' + lock : '')
+              (lock ? ', locked ' + lock : '') +
+              (b.gear?.bound[h] ? ', cannot act' : '') +
+              (p.bound[h] ? ', cannot act next round' : '')
             }
             className={
               'hero ' +
@@ -70,7 +73,7 @@ export function HeroRow({
               (active === h ? 'focus ' : '') +
               (drag?.from === h ? 'lifting ' : '') +
               (drag?.over === h && drag.from !== h
-                ? b.locked[h]
+                ? !canMove(b, h)
                   ? 'blocked '
                   : 'dropping '
                 : '') +
@@ -80,7 +83,7 @@ export function HeroRow({
               target || active === h ? compared?.effect : undefined
             }
             aria-pressed={active === h}
-            {...bind(h, !!b.hp[h] && !waiting && !phase && !b.locked[h])}
+            {...bind(h, !!b.hp[h] && !waiting && !phase && canMove(b, h))}
           >
             {b.hp[h] ? (
               <>
@@ -97,6 +100,9 @@ export function HeroRow({
                   {!!lock && (
                     <Bind vine={!!b.foes} soft={lock === 'Next'} />
                   )}
+                  {(!!b.gear?.bound[h] || p.bound[h]) && (
+                    <Bind vine={false} soft={!b.gear?.bound[h]} />
+                  )}
                   {!!delta && <em key={phase}>{delta}</em>}
                 </div>
                 <strong>{heroes[h]}</strong>
@@ -112,12 +118,12 @@ export function HeroRow({
                 <div className={v > b.hp[h] ? 'meter healing' : 'meter'}>
                   <i
                     style={{
-                      width: (Math.max(v, b.hp[h]) / hpMax[h]) * 100 + '%',
+                      width: (Math.max(v, b.hp[h]) / maxOf(b, h)) * 100 + '%',
                     }}
                   />
                   <b
                     style={{
-                      width: (Math.min(v, b.hp[h]) / hpMax[h]) * 100 + '%',
+                      width: (Math.min(v, b.hp[h]) / maxOf(b, h)) * 100 + '%',
                     }}
                   />
                 </div>

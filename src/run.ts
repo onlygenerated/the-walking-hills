@@ -1,5 +1,6 @@
 import {
   type Battle,
+  type Forecast,
   lanes,
   preview,
   type Part,
@@ -9,10 +10,11 @@ import {
   resolve,
   multiplier,
 } from './combat.ts'
-import { rollStances } from './foes.ts'
+import { rollStances, type StanceId } from './foes.ts'
+import { kitOf, shifted, up } from './gear.ts'
 import type { FightId } from './skirmish.ts'
 import { random } from './random.ts'
-import { heroes, kitFor, upgrades, weapons } from './faces.ts'
+import { heroes, upgrades, weapons } from './faces.ts'
 export const chapters = ['The Crossing', 'The Turning Hill', 'The Last Ascent']
 export const health = [149, 157, 167]
 export const key =
@@ -132,8 +134,10 @@ export function roll(seed: number, stage: number, b: Battle): Roll {
     for (const part of parts)
       if (!part.hit && !part.hidden) part.hit = range(2, 4)
   }
+  if (b.hitTimes !== undefined)
+    for (const part of parts) part.hit = up(part.hit * b.hitTimes)
   // A locked survivor always has a usable basic strike in their lane.
-  const kit = kitFor(b.taken)
+  const kit = kitOf(b)
   b.plan.order.forEach((h, i) => {
     if (b.locked[h] && !multiplier(parts[i], kit[h][0].effect)) {
       delete parts[i].resist
@@ -170,31 +174,74 @@ function drawOffers(run: Run) {
   }
   return offered
 }
+// What the giant's places do next round, after any item that decides one.
+function nextRoll(run: Run, b: Battle, p: Forecast): Roll {
+  const next = roll(run.seed, run.stage, b)
+  const was = shifted(run.b).parts
+  return {
+    ...next,
+    parts: next.parts.map((part, lane) => {
+      const held = b.locked[b.plan.order[lane]]
+      if (p.places[lane] === 'keep')
+        return { ...was[lane], ...(held && { stun: false }) }
+      return p.places[lane] ? { hit: 0, weak: 'All' } : part
+    }),
+  }
+}
+const nextFoes = (run: Run, p: Forecast, foes = p.foes) =>
+  rollStances(
+    foes,
+    run.seed,
+    run.b.turn + 1,
+    [...shifted(run.b).front!, ...p.born],
+    p.settled,
+    p.keeps,
+    p.gripping,
+  )
 export function commit(run: Run): Run {
   if (run.mode !== 'fight') throw Error('No turn to commit')
   const b = resolve(run.b)
-  const { settled } = preview(run.b)
+  const p = preview(run.b)
   const next = { ...run, b }
-  const over = !b.giant || !b.hp.some(Boolean)
+  const standing = b.hp.some(Boolean)
+  const over = !b.giant || !standing
+  const won = !b.giant && standing
   if (run.kind) {
     if (over)
-      return { ...next, lengths: [run.b.turn], mode: b.giant ? 'lost' : 'won' }
+      return { ...next, lengths: [run.b.turn], mode: won ? 'won' : 'lost' }
     // Creatures that spent the round in front change stance. Waiting ones keep
     // theirs, so a newcomer arrives in the stance the player already saw.
     const { queue, front } = b
-    const foes = rollStances(b.foes!, run.seed, b.turn, run.b.front, settled)
+    const foes = nextFoes(run, p, b.foes)
     const parts = lanes({ foes, front: front!, queue: queue! })
     return { ...next, b: { ...b, foes, parts } }
   }
-  if (!over) return { ...next, b: { ...b, ...roll(run.seed, run.stage, b) } }
+  if (!over) return { ...next, b: { ...b, ...nextRoll(run, b, p) } }
   const lengths = [...run.lengths, run.b.turn]
-  const mode = b.giant ? 'lost' : run.stage === 2 ? 'won' : 'reward'
+  const mode = !won ? 'lost' : run.stage === 2 ? 'won' : 'reward'
   return {
     ...next,
     lengths,
     mode,
     offers: mode === 'reward' ? drawOffers(run) : [],
   }
+}
+// What a Glow gland shows: what each creature it hit does next round if the
+// round goes as planned. On the giant it is a place, by lane.
+export type Glimpse = { id: number; stance?: StanceId; part?: Part }
+export function foretell(run: Run): Glimpse[] {
+  const { b } = run
+  if (!b.gear?.glow.length || run.mode !== 'fight') return []
+  const p = preview(b)
+  if (run.kind) {
+    const foes = nextFoes(run, p)
+    return b.gear.glow
+      .filter((id) => foes[id].hp && shifted(b).front!.includes(id))
+      .map((id) => ({ id, stance: foes[id].stance }))
+  }
+  const after = { ...b, locked: p.locked, turn: b.turn + 1 }
+  const { parts } = nextRoll(run, after, p)
+  return b.gear.glow.map((id) => ({ id, part: parts[id] }))
 }
 export function upgrade(run: Run, id: number): Run {
   if (run.mode !== 'reward' || !run.offers.includes(id))

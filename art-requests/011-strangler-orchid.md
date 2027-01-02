@@ -1,6 +1,6 @@
 # 011 · The strangler orchid and its feeding roots
 
-Status: todo
+Status: draft
 
 ## Subject
 The two creatures of Beating Floor, the fifth skirmish, on one sheet. A strangler orchid is rooted in the middle of a forest floor that beats like a slow pulse. Its feeding roots rise out of the floor beside it and keep it alive: when it dies, they wither. The fight's intro line is "Feel that through your boots? That is a pulse. Slow, and very big."

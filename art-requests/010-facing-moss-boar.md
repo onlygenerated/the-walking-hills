@@ -1,6 +1,6 @@
 # 010 · The moss boar, facing the player
 
-Status: todo
+Status: draft
 
 ## Subject
 New art for the moss boar, one pose per stance and one asleep, on one sheet. It replaces `src/art/moss-boar.png` from request 006. It faces the player (see [the art rules](README.md#how-creatures-are-drawn)). It is the same animal: charcoal coat, ochre spirals, layered moss and tusks.
@@ -15,6 +15,9 @@ Each is the whole body, with no ground, plants, loose spores or shadow behind it
 | Asleep | Lying down, eyes shut | It has not noticed you |
 
 The charge must not suggest which of its two lanes it runs down. The screen marks that on the lane.
+
+## Lane names
+The boar fills two lanes, and each names the part pictured in it (Phil, 2027-01-02, quoted in request 008): swing "Tusks / Flank", charge "Tusks / Haunch", dazed and asleep "Head / Flank". So the head stays on the left and the body on the right. A charge drawn head-on, as on the first draft sheet, would not match. If a picked look needs other names, ask Claude Code to change them in `src/creatures.ts`.
 
 ## Use in the game
 As request 006: the picture is drawn at about 154 × 74 above one wide health bar, and on the end screen in the dazed pose.

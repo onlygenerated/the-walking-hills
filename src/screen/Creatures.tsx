@@ -96,7 +96,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
               ' HP' +
               (p.foes[id].hp > foe.hp ? ', ' + p.foes[id].hp + ' after' : '') +
               ' · ' +
-              foeText(foe) +
+              foeText(foe, b) +
               nerveDescription(test) +
               (enters ? ' · Steps in' : '')
             }
@@ -149,7 +149,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             }
             aria-description={
               `${foe.hp} of ${foe.max} HP, ${after} after attacks · ` +
-              foeText(foe) +
+              foeText(foe, b) +
               (foe.stance === 'charge'
                 ? ' · Targets lane ' + (aimedLane(foe, b.front!, id) + 1)
                 : '') +

@@ -3,6 +3,9 @@ import '@fontsource/alegreya/latin-700.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import './styles/index.css'
 import { App } from './App'
+import { Lab } from './lab/Lab'
+// The test lab is a page of its own at ?lab, and scrolls like any web page.
+const lab = new URLSearchParams(location.search).has('lab')
 function fit() {
   const s = Math.min(
     document.documentElement.clientWidth / 360,
@@ -11,6 +14,8 @@ function fit() {
   )
   document.documentElement.style.setProperty('--zoom', String(s))
 }
-fit()
-window.addEventListener('resize', fit)
-createRoot(document.getElementById('root')!).render(<App />)
+if (!lab) {
+  fit()
+  window.addEventListener('resize', fit)
+}
+createRoot(document.getElementById('root')!).render(lab ? <Lab /> : <App />)

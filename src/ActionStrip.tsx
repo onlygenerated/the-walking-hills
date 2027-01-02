@@ -318,11 +318,11 @@ export function ActionStrip({
                       ' · Hold for details'
                     : 'Choose an action'
                 }
-                disabled={!b.hp[h]}
+                disabled={!b.hp[h] || !!b.gear?.bound[h]}
                 inspect={c ? () => inspect(h, c.slot) : undefined}
                 tap={() => pickHero(h)}
               >
-                {!b.hp[h] ? (
+                {!b.hp[h] || b.gear?.bound[h] ? (
                   '·'
                 ) : f && c ? (
                   <>

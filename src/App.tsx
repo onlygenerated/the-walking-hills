@@ -3,7 +3,19 @@ import { audio as enableSound, tapSound, cue } from './sound'
 import { Board } from './Board'
 import { Icon } from './Icon'
 import { cover, finale, hollowStyle, scenes } from './assets'
-import { key, chapters, start, commit, upgrade, type Run } from './run'
+import {
+  key,
+  chapters,
+  start,
+  commit,
+  foretell,
+  upgrade,
+  type Run,
+} from './run'
+import { afterRound, dropsOf, startTrip, tripKey, type Trip } from './trip'
+import { tuned } from './items'
+import { TripView } from './TripView'
+import { heardOf } from './screen/words'
 import { heroes, kits, upgrades, description, type Face } from './faces'
 import { preview, type Battle } from './combat'
 import {
@@ -16,12 +28,31 @@ import {
 } from './skirmish'
 import { Sprite } from './screen/Sprite'
 
+// What the creatures felled so far in this fight have dropped.
+function droppedOf(r: Run, t: Trip) {
+  const ids = (r.b.foes ?? []).flatMap(dropsOf),
+    all = tuned(t.settings.tuning)
+  return ids.length ? ['Dropped: ' + ids.map((id) => all[id].name).join(', ')] : []
+}
+
 type Page = 'title' | 'game' | 'menu' | 'guide' | 'restart'
 // The journey and each skirmish save side by side. None replaces another.
-type Mode = 'journey' | FightId
-const modes: Mode[] = ['journey', ...fightIds]
-const slot = (mode: Mode) => (mode === 'journey' ? key : fightKey(mode))
-function saved(mode: Mode): Run | null {
+type Single = 'journey' | FightId
+const modes: Single[] = ['journey', ...fightIds]
+// A full run keeps its own save, with the fight it is in inside it.
+type Mode = Single | 'trip'
+function savedTrip(): Trip | null {
+  try {
+    const t: Trip = JSON.parse(localStorage.getItem(tripKey) || 'null')
+    if (t?.run.b.gear && Array.isArray(t.bag)) {
+      preview(t.run.b)
+      return t
+    }
+  } catch {}
+  return null
+}
+const slot = (mode: Single) => (mode === 'journey' ? key : fightKey(mode))
+function saved(mode: Single): Run | null {
   try {
     const s = JSON.parse(localStorage.getItem(slot(mode)) || 'null')
     if (
@@ -171,12 +202,14 @@ export function App() {
   const [runs, store] = useState(
     () =>
       Object.fromEntries(modes.map((m) => [m, saved(m)])) as Record<
-        Mode,
+        Single,
         Run | null
       >,
   )
+  const [trip, keepTrip] = useState(savedTrip)
   const [mode, enter] = useState<Mode>('journey')
-  const skirmish = mode !== 'journey'
+  const full = mode === 'trip'
+  const skirmish = mode !== 'journey' && !full
   const [page, show] = useState<Page>('title')
   const [back, returnTo] = useState<Page>('title')
   const [speed, fast] = useState(() => loadNumber('.quick'))
@@ -185,8 +218,9 @@ export function App() {
   const [playing, animate] = useState<Run | null>(null)
   const [phase, step] = useState(0)
   const busy = useRef(false)
-  const r = playing || runs[mode]
+  const r = playing || (full ? (trip?.run ?? null) : runs[mode])
   const { journey } = runs
+  const tripLive = trip && !['won', 'lost'].includes(trip.mode)
   const live = journey && ['reward', 'fight'].includes(journey.mode)
   function write(k: string, value: unknown) {
     try {
@@ -195,16 +229,26 @@ export function App() {
       warn(true)
     }
   }
+  function saveTrip(t: Trip) {
+    keepTrip(t)
+    write(tripKey.slice(key.length), t)
+  }
   function save(x: Run) {
+    if (full) return saveTrip(afterRound(trip!, x))
     const to = x.kind ?? 'journey'
     store((old) => ({ ...old, [to]: x }))
     write(slot(to).slice(key.length), x)
   }
   function begin(
-    seed = crypto.getRandomValues(new Uint32Array(1))[0],
+    seed: number = crypto.getRandomValues(new Uint32Array(1))[0],
     to: Mode = mode,
   ) {
-    save(to === 'journey' ? start(seed) : startSkirmish(seed, to))
+    if (to === 'trip') saveTrip(startTrip(seed))
+    else {
+      const x = to === 'journey' ? start(seed) : startSkirmish(seed, to)
+      store((old) => ({ ...old, [to]: x }))
+      write(slot(to).slice(key.length), x)
+    }
     resume(to)
   }
   function resume(to: Mode) {
@@ -364,6 +408,16 @@ export function App() {
   const game = () => {
     if (!r) return null
     const { mode, b, stage } = r
+    if (full && !playing && trip!.mode !== 'fight')
+      return (
+        <TripView
+          key={trip!.at + trip!.mode}
+          t={trip!}
+          change={saveTrip}
+          again={() => begin()}
+          home={home}
+        />
+      )
     if (r.kind && mode !== 'fight') return skirmishEnd(r)
     if (mode === 'reward')
       return <Reward r={r} pick={(n) => save(upgrade(r, n))} />
@@ -417,6 +471,8 @@ export function App() {
         menu={() => show('menu')}
         phase={phase}
         skip={skip}
+        // A placeholder until request 019 designs the reveal.
+        seen={full ? [...droppedOf(r, trip!), ...heardOf(r, foretell(r))] : undefined}
       />
     )
   }
@@ -458,6 +514,14 @@ export function App() {
             {live ? 'Continue journey' : 'Begin journey'} <Icon id="arrow" />
           </button>
           <div className="pair">
+            <button
+              className="second"
+              aria-label={(tripLive ? 'Continue ' : '') + 'Full run'}
+              onClick={() => (tripLive ? resume('trip') : begin(undefined, 'trip'))}
+            >
+              Full run
+              <small>{tripLive ? 'Continue' : 'Seven fights'}</small>
+            </button>
             {fightIds.map((id, i) => {
               const live = runs[id]?.mode === 'fight'
               return (
@@ -476,6 +540,9 @@ export function App() {
           <div className="bar">
             {guideButton}
             {audioButton}
+            <a className="labLink" href="?lab">
+              Test lab
+            </a>
           </div>
         </section>
       )}
@@ -487,7 +554,8 @@ export function App() {
           </hgroup>
           <h2>Take a breath</h2>
           <p>
-            {skirmish ? 'Skirmish' : 'Journey'} {r.seed} · Turn {r.b.turn}
+            {full ? 'Run' : skirmish ? 'Skirmish' : 'Journey'}{' '}
+            {full ? trip!.seed : r.seed} · Turn {r.b.turn}
           </p>
           {guideButton}
           {audioButton}
@@ -505,7 +573,11 @@ export function App() {
             Return to title
           </button>
           <button className="action warning" onClick={() => show('restart')}>
-            {skirmish ? 'Restart skirmish' : 'Restart journey'}
+            {full
+              ? 'Restart run'
+              : skirmish
+                ? 'Restart skirmish'
+                : 'Restart journey'}
           </button>
           <button className="go" onClick={() => show('game')}>
             Resume
@@ -515,15 +587,17 @@ export function App() {
       {page === 'guide' && (
         <Guide
           leave={() => show(back)}
-          first={skirmish && back === 'menu' ? guides.length - 2 : 0}
+          first={(skirmish || full) && back === 'menu' ? guides.length - 2 : 0}
         />
       )}
       {page === 'restart' && (
         <section className="paper menu">
-          <hgroup>{skirmish ? 'New skirmish' : 'New journey'}</hgroup>
+          <hgroup>{full ? 'New run' : skirmish ? 'New skirmish' : 'New journey'}</hgroup>
           <h2>{skirmish ? 'Start this fight over?' : 'Leave this trail?'}</h2>
           <p>
-            {skirmish
+            {full
+              ? 'This starts again from the first fight, with an empty bag.'
+              : skirmish
               ? 'This replaces your current skirmish. Your journey is not affected.'
               : 'This replaces your current run, including upgrades and your saved turn.'}
           </p>

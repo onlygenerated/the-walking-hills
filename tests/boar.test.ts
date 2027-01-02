@@ -131,7 +131,7 @@ it('never runs, and the scare passes to a creature that can', () => {
   expect(q.scares).toEqual([])
   expect(q.foes[0].fled).toBeUndefined()
   expect(nerveTest(preview(alone), 0)).toBeUndefined()
-  expect(foeText(theBoar(alone))).not.toMatch(/runs|undefined/)
+  expect(foeText(theBoar(alone), alone)).not.toMatch(/runs|undefined/)
 })
 it('shows before committing everything that commit does', () => {
   let dazed = 0
