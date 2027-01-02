@@ -7,5 +7,6 @@
 - [010 facing moss boar](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/010-facing-moss-boar.png) — A
 - [012 orchid healing screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/012-orchid-healing-screen.png) — A
 - [008 vine snake screen](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/008-vine-snake-screen.png) — A
+- [014 resources](https://github.com/onlygenerated/the-walking-hills/blob/codex/art-requests/drafts/014-resources.png) — A, B or C
 
-**Not done** None.
+**Not done** 017, 019, 018, 020 pending.
