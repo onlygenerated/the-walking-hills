@@ -20,6 +20,12 @@
 - It lashes or coils, at even odds, and may repeat. A lash hits 6 in its left and right lanes. A coil hits 6 in its middle lane, or the left one of two.
 - A coil holds the hero it hits if they lose any health and the snake is still standing. The hold is the ordinary lock. A squeeze for 8 on that hero follows, weak to everything, and then it lashes or coils again. A squeeze is never rolled.
 - The board says only what will happen. A hold or stun shows on the hero's picture.
+- Beating Floor is a strangler orchid between two feeding roots, with a third root waiting. It is the last skirmish before the giant. None of them runs, and both roll either of two stances at even odds, repeats included.
+- The orchid lashes (hits 6, weak Crush) or blooms (hits 3, weak Burn). A root feeds (no hit, weak Pierce) or is thorned (hits 3, weak Burn).
+- A feeding root that was in front all round and still stands heals the orchid 4, after all damage and never above its maximum. A waiting root neither feeds nor hits.
+- When the orchid falls it cannot be healed, every root withers and the fight is won.
+- If the orchid's lane closes, it goes to the front of the waiting line, ahead of the spare root. Feeding roots still heal it there.
+- The forecast shows the orchid's health with the healing, and which root gives it.
 - Winning a skirmish leads on to the next one.
 - Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
 - Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.

@@ -42,6 +42,11 @@ export function laneThreat(b: Battle, p: Forecast, lane: number) {
     hit = p.hits[lane]
   if (fled) return 'No hit'
   if (!hp) return hit ? 'Bursts ' + hit : 'Falls'
+  const meal = p.fed.find((x) => x.from === id)
+  if (meal)
+    return (
+      'Heals ' + kinds[b.foes![meal.to].kind].short + ' ' + meal.amount
+    )
   if (
     p.settled[id] === 'dazed' &&
     lane === aimedLane(b.foes![id], b.front!, id)
@@ -87,6 +92,7 @@ const stanceText: Partial<Record<StanceId, string>> = {
   lash: 'hits 6 in its left and right lanes',
   coil: 'hits 6 in its middle lane · holds if it gets through',
   squeeze: 'hits 8 on the held hero',
+  feeding: 'no hit · heals the orchid 4 if left standing',
 }
 export function foeText(f: Foe) {
   const { name, nerve } = kinds[f.kind]

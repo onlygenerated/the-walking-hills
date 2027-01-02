@@ -10,6 +10,8 @@ export const say = {
   reset: 'Opening plan restored',
   pickHero: 'Choose a highlighted hero.',
   vineIntro: 'One of the vines lets go of its branch, and it has eyes.',
+  floorIntro:
+    'Feel that through your boots? That is a pulse. Slow, and very big.',
   emptyPlace: 'Empty · drag a hero here to move.',
   hidden: 'Hidden · swap places or use a support action.',
   emptyLane: 'Nothing in front · swap, support or strike two lanes.',
@@ -127,7 +129,7 @@ export function planHint({
       skirmish
         ? p.left
           ? 'The creatures strike back'
-          : (b.foes!.some((f) => f.kind === 'boar' || f.kind === 'vine')
+          : (b.foes!.some((f) => ['boar', 'vine', 'orchid'].includes(f.kind))
             ? 'All'
             : 'Hollow') +
             ' cleared · all hits canceled'

@@ -34,6 +34,50 @@ export function Sprite({ kind, stance }: { kind: Kind; stance?: StanceId }) {
         </g>
       </svg>
     )
+  // Placeholders until the orchid and its roots are painted.
+  if (kind === 'orchid')
+    return (
+      <svg className="sprite orchid" viewBox="0 0 100 72" aria-hidden="true">
+        <path d="M50 70V36" stroke="#b9d65a" strokeWidth="6" />
+        <g fill="#f08ac0">
+          {stance === 'bloom' ? (
+            <>
+              <ellipse cx="50" cy="12" rx="10" ry="12" />
+              <ellipse cx="29" cy="28" rx="19" ry="9" />
+              <ellipse cx="71" cy="28" rx="19" ry="9" />
+              <ellipse cx="50" cy="44" rx="10" ry="11" />
+            </>
+          ) : (
+            <ellipse cx="50" cy="24" rx="14" ry="20" />
+          )}
+        </g>
+        <circle cx="50" cy="28" r="5" fill="#ffd36b" />
+        {stance === 'vineLash' && (
+          <path
+            d="M50 56Q4 56 12 8M50 56Q96 56 88 8"
+            fill="none"
+            stroke="#b9d65a"
+            strokeWidth="5"
+          />
+        )}
+      </svg>
+    )
+  if (kind === 'root')
+    return (
+      <svg className="sprite root" viewBox="0 0 100 72" aria-hidden="true">
+        <path
+          d={
+            stance === 'feeding'
+              ? 'M20 70q0-46 30-46t30 46M50 24v46'
+              : 'M50 70V8M50 52L22 30M50 38L80 18M50 60l28-16M50 26L30 10'
+          }
+          fill="none"
+          stroke="#d8b98a"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+      </svg>
+    )
   return (
     <svg className={'sprite ' + kind} viewBox="0 0 100 72" aria-hidden="true">
       <image

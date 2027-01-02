@@ -9,6 +9,8 @@ const beetle = (hp: number) => ({ kind: 'beetle' as Kind, hp })
 const puffcap = (hp: number) => ({ kind: 'puffcap' as Kind, hp })
 const boar = (hp: number) => ({ kind: 'boar' as Kind, hp, wide: 2 })
 const vine = (hp: number) => ({ kind: 'vine' as Kind, hp, wide: 3 })
+const orchid = (hp: number) => ({ kind: 'orchid' as Kind, hp })
+const root = (hp: number) => ({ kind: 'root' as Kind, hp })
 export const fights = {
   edge: {
     name: 'Hollow’s Edge',
@@ -26,6 +28,11 @@ export const fights = {
   boughs: {
     name: 'Low Boughs',
     roster: [vine(50)],
+  },
+  // A root on each side of the orchid, and a third root waiting.
+  floor: {
+    name: 'Beating Floor',
+    roster: [root(11), orchid(28), root(11), root(11)],
   },
 }
 export type FightId = keyof typeof fights
@@ -45,7 +52,7 @@ export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
   if (fight === 'wallow') {
     // A shuffle could leave the two-lane boar waiting, so only its side varies.
     if (r() < 0.5) [foes[0], foes[1]] = [foes[1], foes[0]]
-  } else
+  } else if (fight !== 'floor')
     for (let i = foes.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1))
       ;[foes[i], foes[j]] = [foes[j], foes[i]]

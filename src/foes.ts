@@ -1,14 +1,26 @@
 import type { Weapon } from './faces.ts'
 import { random } from './random.ts'
 
-export type Kind = 'longbarrow' | 'beetle' | 'puffcap' | 'boar' | 'vine'
+export type Kind =
+  | 'longbarrow'
+  | 'beetle'
+  | 'puffcap'
+  | 'boar'
+  | 'vine'
+  | 'orchid'
+  | 'root'
 type Traits = {
   name: string
+  // The name in a lane's bottom line.
+  short?: string
   // Spare damage from a falling creature that makes this one run away.
   // Without a nerve it never runs.
   nerve?: number
   // May take the same stance twice running, so its next one is never certain.
   repeats?: boolean
+  // The one the others depend on. When it falls they wither and the fight is
+  // won, and when it waits it goes to the front of the line.
+  heart?: boolean
 }
 export const kinds: Record<Kind, Traits> = {
   longbarrow: { name: 'Longbarrow' },
@@ -16,6 +28,13 @@ export const kinds: Record<Kind, Traits> = {
   puffcap: { name: 'Puffcap', nerve: 5 },
   boar: { name: 'Moss boar', repeats: true },
   vine: { name: 'Vine snake', repeats: true },
+  orchid: {
+    name: 'Strangler orchid',
+    short: 'orchid',
+    repeats: true,
+    heart: true,
+  },
+  root: { name: 'Feeding root', repeats: true },
 }
 // What a stance decides for one round.
 type Numbers = {
@@ -25,6 +44,9 @@ type Numbers = {
   tough?: Weapon
   // Damage to the hero in front when this creature falls, instead of its hit.
   burst?: number
+  // Health this creature gives the heart if it is in front and still standing
+  // at the end of the round.
+  feeds?: number
 }
 type Stance = Numbers & { kind: Kind; name: string; odds: number }
 export const stances = {
@@ -120,6 +142,35 @@ export const stances = {
     hit: 8,
     weak: 'All',
   },
+  vineLash: {
+    kind: 'orchid',
+    name: 'Vine lash',
+    odds: 1,
+    hit: 6,
+    weak: 'Crush',
+  },
+  bloom: {
+    kind: 'orchid',
+    name: 'In bloom',
+    odds: 1,
+    hit: 3,
+    weak: 'Burn',
+  },
+  feeding: {
+    kind: 'root',
+    name: 'Feeding',
+    odds: 1,
+    hit: 0,
+    weak: 'Pierce',
+    feeds: 4,
+  },
+  thorned: {
+    kind: 'root',
+    name: 'Thorned',
+    odds: 1,
+    hit: 3,
+    weak: 'Burn',
+  },
 } satisfies Record<string, Stance>
 export type StanceId = keyof typeof stances
 export type Foe = Numbers & {
@@ -129,6 +180,8 @@ export type Foe = Numbers & {
   stance?: StanceId
   // Scared off rather than beaten. Its HP is 0 either way.
   fled?: boolean
+  // Died with the heart rather than from a hit. Its HP is 0.
+  withered?: boolean
   // Lanes this enemy needs side by side. One if left out.
   wide?: number
   // The lane a charge or a squeeze goes to, counted from its left side.
@@ -163,9 +216,9 @@ export function hitOn(
 // A stance that keeps the hero it hurts from changing lanes.
 export const holds = (f: Foe) => f.stance === 'coil'
 export function pose(f: Foe, id: StanceId): Foe {
-  const { hit, weak, tough, burst }: Stance = stances[id]
+  const { hit, weak, tough, burst, feeds }: Stance = stances[id]
   const aim = id === 'charge' || id === 'squeeze' ? f.aim : undefined
-  return { ...f, stance: id, hit, weak, tough, burst, aim }
+  return { ...f, stance: id, hit, weak, tough, burst, feeds, aim }
 }
 // Roll a stance for the listed creatures, never the one they just had unless
 // their kind repeats. Each creature has its own draw, so the seed and turn alone decide the luck.

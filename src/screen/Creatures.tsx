@@ -93,7 +93,9 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
               foe.hp +
               ' of ' +
               foe.max +
-              ' HP · ' +
+              ' HP' +
+              (p.foes[id].hp > foe.hp ? ', ' + p.foes[id].hp + ' after' : '') +
+              ' · ' +
               foeText(foe) +
               nerveDescription(test) +
               (enters ? ' · Steps in' : '')
@@ -104,7 +106,10 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             <span>
               <em>{stanceName(foe)}</em>
               <b>
-                {foe.hp} HP{foe.hit ? ' · ' + hitText(foe) : ''}
+                {p.foes[id].hp > foe.hp
+                  ? foe.hp + '→' + p.foes[id].hp
+                  : foe.hp + ' HP'}
+                {foe.hit ? ' · ' + hitText(foe) : ''}
               </b>
               <small>{foe.tough ? foe.tough + ' 1x' : weakText(foe)}</small>
             </span>

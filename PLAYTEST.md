@@ -111,3 +111,19 @@ One vine snake with 50 HP across all three lanes. "Avoids a grab" is careful pla
 | Basic attack only | 0 / 300 | 4 to 6 | none | none | 383 of 525 |
 
 The careful player takes every grab, but avoiding grabs finishes just as fast for about the same HP. So the hold is not yet a hard choice in simulation.
+
+### Beating Floor, the fifth fight
+
+An orchid with 28 HP between two 11 HP roots, and a third root waiting. "Race" is careful play that also counts each HP off the orchid 3 more. "Cut" counts each root cut as worth 5 more.
+
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Roots cut | Orchid healed |
+|---|---:|---:|---|---:|---:|---:|
+| Careful | 300 / 300 | 4 to 5 | 4: 69%, 5: 31% | 17.0 | 2.9 | 2.5 |
+| Race | 298 / 300 | 3 to 6 | 3: 22%, 4: 67%, 5: 9%, 6: 1% | 14.5 | 2.1 | 3.1 |
+| Cut | 300 / 300 | 4 to 5 | 4: 69%, 5: 31% | 16.8 | 3.0 | 2.5 |
+| Most damage now | 264 / 300 | 3 to 6 | 4: 70%, 5: 27%, 6: 3% | 9.6 | 2.8 | 2.1 |
+| Careless | 141 / 300 | 4 to 8 | 5: 70%, 6: 19% | 8.0 | 2.9 | 5.1 |
+| Random | 8 / 300 | 4 to 17 | mostly 7 to 13 | 4.4 | 2.1 | 14.1 |
+| Basic attack only | 0 / 300 | 4 to 11 | none | none | 1.8 | 8.4 |
+
+Careful play cuts nearly every root without being told to, so leaning on roots changes little. Racing is a little faster and costs health.

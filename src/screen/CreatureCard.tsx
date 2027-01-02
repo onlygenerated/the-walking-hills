@@ -26,6 +26,7 @@ export function CreatureCard({
           hitOn(foe, b.front!, id, lane) ? [lane + 1] : [],
         )
       : []
+  const meal = p.fed.find((x) => x.from === id)
   const where = (struck.length > 1 ? 'lanes ' : 'lane ') + struck.join(' + ')
   return (
     <span className="creatureCard">
@@ -67,6 +68,12 @@ export function CreatureCard({
             {blocked ? 'Blocked' : 'Block all ' + stances.charge.hit}
           </small>
           {blocked ? 'Dazed next' : 'Daze boar'}
+        </span>
+      )}
+      {!!meal && (
+        <span>
+          <small>Heals {kinds[b.foes![meal.to].kind].short}</small>
+          <b>+{meal.amount}</b>
         </span>
       )}
       {!!foe.burst && (

@@ -283,7 +283,8 @@ export function App() {
       // Winning a skirmish leads on to the next one, if there is one.
       onward = win ? fightIds[fightIds.indexOf(kind!) + 1] : undefined,
       boar = kind === 'wallow',
-      boughs = kind === 'boughs'
+      boughs = kind === 'boughs',
+      floor = kind === 'floor'
     return (
       <section className="paper end">
         <hgroup>{win ? 'Skirmish won' : 'The party has fallen'}</hgroup>
@@ -294,6 +295,8 @@ export function App() {
               ? 'The boar is down'
               : boughs
                 ? 'The boughs hang still'
+              : floor
+                ? 'The orchid withers'
               : kind === 'edge'
                 ? 'The way in is clear'
                 : 'The hollow goes dark'}
@@ -303,6 +306,8 @@ export function App() {
             ? (['boar'] as const)
             : boughs
               ? (['vine'] as const)
+              : floor
+              ? (['orchid', 'root'] as const)
               : (['beetle', 'puffcap'] as const)
           ).map((kind) => (
             <div key={kind} className={win ? 'down' : ''}>
@@ -319,6 +324,8 @@ export function App() {
               ? 'The boar lies still. Its moss keeps moving.'
               : boughs
                 ? 'Every vine left on the branches is only a vine.'
+              : floor
+                ? 'Every root goes slack. The floor still beats.'
               : kind === 'edge'
                 ? 'The ferns settle. Deeper in, something else is glowing.'
                 : 'The last light goes out. The path through the ferns is quiet again.'}

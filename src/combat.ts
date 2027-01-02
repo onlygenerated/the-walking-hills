@@ -130,6 +130,28 @@ function scare(before: Field, after: Field, struck: number[]) {
   }
   return { foes, scares }
 }
+export type Fed = { from: number; to: number; amount: number }
+// After all damage. A fallen heart takes the rest with it. A standing one is
+// fed by every creature in front that is still standing, up to its maximum.
+function feed(before: Field, after: Field) {
+  let foes = after.foes
+  const fed: Fed[] = []
+  const to = foes.findIndex((f) => kinds[f.kind].heart)
+  if (to < 0) return { foes, fed }
+  if (!foes[to].hp)
+    return {
+      foes: foes.map((f) => (f.hp ? { ...f, hp: 0, withered: true } : f)),
+      fed,
+    }
+  for (const from of standing(before)) {
+    const { hp, feeds = 0 } = foes[from]
+    const amount = Math.min(feeds, foes[to].max - foes[to].hp)
+    if (!hp || !amount) continue
+    foes = foes.map((f, id) => (id === to ? { ...f, hp: f.hp + amount } : f))
+    fed.push({ from, to, amount })
+  }
+  return { foes, fed }
+}
 export function lanes(f: Field): Part[] {
   return f.front.map((id, lane) => {
     if (id === null) return { hit: 0, empty: true }
@@ -158,7 +180,8 @@ function stepIn(f: Field): Field {
   return { ...f, front, queue }
 }
 // After a turn, drop creatures that fell or ran, close the lanes of fallen heroes, send
-// their creatures to the back of the line, then refill what is open.
+// their creatures to the back of the line, then refill what is open. A heart
+// sent back goes to the front of the line instead.
 function settle(f: Field, order: number[], hp: number[]) {
   const keep = order.map((h) => hp[h] > 0)
   const alive = f.front.map((id) =>
@@ -171,7 +194,11 @@ function settle(f: Field, order: number[], hp: number[]) {
   const next = stepIn({
     foes: f.foes,
     front,
-    queue: [...f.queue.filter((id) => f.foes[id].hp), ...sentBack],
+    queue: [
+      ...[...sentBack].filter((id) => kinds[f.foes[id].kind].heart),
+      ...f.queue.filter((id) => f.foes[id].hp),
+      ...[...sentBack].filter((id) => !kinds[f.foes[id].kind].heart),
+    ],
   })
   return {
     order: order.filter((_, i) => keep[i]),
@@ -319,7 +346,9 @@ export function preview(b: Battle) {
       hp: Math.max(0, f.hp - struck[id]),
     })),
   }
-  const { foes, scares } = scare(before, hurt, struck)
+  const scared = scare(before, hurt, struck),
+    { scares } = scared
+  const { foes, fed } = feed(before, { ...hurt, foes: scared.foes })
   const after = { ...hurt, foes }
   const total = damage.reduce((x, y) => x + y, 0),
     left = after.foes.reduce((n, f) => n + f.hp, 0)
@@ -381,6 +410,8 @@ export function preview(b: Battle) {
     // health of creatures that ran.
     dealt: hurt.foes.reduce((n, f, id) => n + before.foes[id].hp - f.hp, 0),
     scares,
+    // Who feeds the heart this round and how much. foes already counts it.
+    fed,
     settled,
     struck,
     foes,
