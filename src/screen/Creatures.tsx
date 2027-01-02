@@ -100,7 +100,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             }
             onClick={() => tell(id)}
           >
-            <Sprite kind={foe.kind} />
+            <Sprite kind={foe.kind} stance={foe.stance} />
             <span>
               <em>{stanceName(foe)}</em>
               <b>
@@ -152,7 +152,7 @@ export function Creatures({ b, p, phase, active, tell }: Props) {
             }
             onClick={() => tell(id)}
           >
-            <Sprite kind={foe.kind} />
+            <Sprite kind={foe.kind} stance={foe.stance} />
             {phase === 2 && p.struck[id] > 0 && (
               <em className="struck">−{p.struck[id]}</em>
             )}

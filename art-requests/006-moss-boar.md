@@ -1,6 +1,6 @@
 # 006 · The moss boar
 
-Status: todo
+Status: done
 
 ## Subject
 The moss boar of Mossback Wallow, painted in its three stances on one sheet. It is a heavy old wild boar with living moss grown over its back in uneven clumps. The moss should look like a separate living thing riding on the boar, because the end screen says "The boar lies still. Its moss keeps moving."
@@ -49,6 +49,7 @@ Center each pose in its cell, filling most of it, with at least 20 transparent p
 `src/App.tsx` is a shared file, so check the open PRs first. See [File owners](../AGENTS.md#file-owners).
 
 ## Look
+Phil chose B for the charcoal coat, ochre spirals and layered moss.
 Phil chose look C for the Glowcap Hollow creatures: character through silhouette, markings and posture, with no cute faces and no strict realism. Keep to that. Both of those creatures glow, so keep glow off the boar.
 
 Open these before drawing.
@@ -58,10 +59,10 @@ Open these before drawing.
 - `art-requests/drafts/005-boar-fight-screen.png`: how the boar sits on the screen, with today's placeholder
 
 ## Done when
-- [ ] The file is at the path above, at the final size and format above, laid out as above.
-- [ ] It follows the look Phil picked from the draft sheet.
-- [ ] It sits well beside the references and still reads at its size on a phone.
-- [ ] The three stances can be told apart at game size without reading a label.
-- [ ] No text, signature or border is painted into it.
-- [ ] `npm test`, `npm run build` and `npm run touch` pass, and you have looked at it in the game at 360 x 640, in all three stances and on the end screen.
-- [ ] `Status:` in this file is `done`.
+- [x] The file is at the path above, at the final size and format above, laid out as above.
+- [x] It follows the look Phil picked from the draft sheet.
+- [x] It sits well beside the references and still reads at its size on a phone.
+- [x] The three stances can be told apart at game size without reading a label.
+- [x] No text, signature or border is painted into it.
+- [x] `npm test`, `npm run build` and `npm run touch` pass, and you have looked at it in the game at 360 x 640, in all three stances and on the end screen.
+- [x] `Status:` in this file is `done`.
