@@ -133,6 +133,8 @@ export function GearSheet({
               <small>
                 {use
                   ? 'Planned · ' + aimed(b, use, g)
+                  : wait === Infinity
+                    ? 'Used up this fight'
                   : wait
                     ? 'Ready on turn ' + (raw.turn + wait)
                     : ways.length

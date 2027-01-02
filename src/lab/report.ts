@@ -69,6 +69,10 @@ export type Summary = {
     runs: number
     strikes: number
     runawayRuns: number
+    // Every runaway strike, and the pairs of items on them. Missing from older
+    // saved reports.
+    runaways?: number
+    runawayPairs?: [string, number][]
     makers: [string, number][]
     pairs: [string, number][]
   }
@@ -193,11 +197,13 @@ export function summarize(
     })
 
   const makers = new Map<string, number>(),
-    pairs = new Map<string, number>()
+    pairs = new Map<string, number>(),
+    runawayPairs = new Map<string, number>()
   const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
   let large = 0,
     largeRuns = 0,
-    runawayRuns = 0
+    runawayRuns = 0,
+    runaways = 0
   const all: { s: Strike; seed: number }[] = []
   for (const r of runs) {
     const big = r.strikes.filter((s) => isLarge(s, limits))
@@ -210,6 +216,12 @@ export function summarize(
         bump(makers, a)
         for (const b of names.slice(i + 1)) bump(pairs, a + ' + ' + b)
       })
+    }
+    for (const s of r.strikes) {
+      if (s.ratio < limits.runaway) continue
+      runaways++
+      const names = s.items.map(name).sort()
+      names.forEach((a, i) => names.slice(i + 1).forEach((b) => bump(runawayPairs, a + ' + ' + b)))
     }
     for (const s of r.strikes) all.push({ s, seed: r.seed })
   }
@@ -254,6 +266,8 @@ export function summarize(
       runs: largeRuns,
       strikes: large,
       runawayRuns,
+      runaways,
+      runawayPairs: top(runawayPairs, 8),
       makers: top(makers, 10),
       pairs: top(pairs, 8),
     },
@@ -335,6 +349,11 @@ export function reportText(s: Summary) {
     `${s.combos.runs} of ${s.runs} runs had one. ${s.combos.strikes} in all. ${s.combos.runawayRuns} runs had a strike of ${s.limits.runaway}x or more.`,
     `Items in large combos: ${s.combos.makers.map(([n, c]) => n + ' ' + c).join(', ') || 'none'}.`,
     `Pairs: ${s.combos.pairs.map(([n, c]) => n + ' ' + c).join(', ') || 'none'}.`,
+    ...(s.combos.runaways === undefined
+      ? []
+      : [
+          `${s.combos.runaways} strikes of ${s.limits.runaway}x or more. Pairs on them: ${s.combos.runawayPairs!.map(([n, c]) => n + ' ' + c).join(', ') || 'none'}.`,
+        ]),
     'Biggest strikes:',
     ...s.biggest.map(
       (x) =>

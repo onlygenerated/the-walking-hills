@@ -1,7 +1,7 @@
 // Play one run and note what happened, for the report.
 import { preview, through, type Act, type Battle, type Forecast } from '../combat.ts'
 import { kitFor, isAttack } from '../faces.ts'
-import { acting, fallen, itemOf, movedLane, maxOf, shifted } from '../gear.ts'
+import { acting, fallen, itemOf, movedLane, maxOf, shifted, unused } from '../gear.ts'
 import type { ItemId } from '../items.ts'
 import { traitOf } from '../traits.ts'
 import { stagesOf, type Settings } from '../trip.ts'
@@ -68,14 +68,16 @@ function itemsOn(b: Battle, p: Forecast, a: Act, extra: boolean): ItemId[] {
       if (n.grow && !g.grown[h + ':' + own.slot]) continue
       if (n.claw && !a.weak) continue
       if (n.pearl && !boosted) continue
+      if (n.repeat && !unused(g, itemOf(g, own.id), own.id + ':' + h)) continue
       out.add(own.id)
     } else if (own.hero !== undefined) {
       if (own.hero !== h) continue
       if ((n.stayed && !moved) || (n.first && !g.struck[h])) out.add(own.id)
     } else if (
       (n.power ?? 0) + (n.perBoss ?? 0) * (own.bosses ?? 0) > 0 ||
-      (n.times !== undefined && n.times !== 1) ||
-      (n.fallen !== undefined && n.fallen !== 1 && fallen(b))
+      (unused(g, itemOf(g, own.id), own.id + ':' + h) &&
+        ((n.times !== undefined && n.times !== 1) ||
+          (n.fallen !== undefined && n.fallen !== 1 && fallen(b))))
     )
       out.add(own.id)
   }

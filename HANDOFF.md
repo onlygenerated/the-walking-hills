@@ -36,16 +36,66 @@ let t = startTrip(seed, settings)
 - **Sinew** picks the lane where it hurts most. **Skull** needs every hit from a creature blocked.
 - **Seed pod, Loose heartstring and Empty shell:** any number of ready pieces can be used in one round, once each. Empty shell remembers the last piece across fights. Both pieces any boss can leave are only offered once you own another.
 - **Tendril's** second action is a different one, and resources stay with the first.
-- **Curled quill** repeats everything, including resources on the action. Long tooth and Moss count for the first hit only.
-- **Amber bead** never rests, even with Black sap or Curled quill. That is meant to be a find.
+- **Curled quill**, when it works, repeats everything, including resources on the action. Long tooth and Moss count for the first hit only.
+- **Amber bead** never rests, even with Black sap. That is meant to be a find.
 - **Hungry seed** counts fights from when you take it, and bosses from the one you just beat. **Knotted root** starts the round after a hero falls.
 - **Loot:** small creatures carry 1 resource and bosses 2. Creatures that wither still leave theirs. Small fights offer artifacts 1 time in 3, and 2 offers in 3 hold a mixed or cursed one for certain.
 - Artifacts can only go on Pike, Warden or Cinder, since the last choice comes before Stitch and Caller join.
 - **Slipped Bank** is the new fifth fight: two beetles, a root and a puffcap. It uses Glowcap Hollow's background.
 - How tough each fight is: `toughness` and `giantForce` in src/trip.ts.
-- **Multipliers add up** instead of multiplying: two 2x make 3x (`stack` in src/gear.ts). One below 1, such as Sleep pollen's 0x, still cuts the whole strike. Weak spots and the giant's own rules still multiply.
+- **Multipliers multiply each other**, as Phil decided: two 2x make 4x, three make 8x (`stack` in src/gear.ts). See the next part for how they are kept rare.
 
-### The balance pass
+### Rare multipliers, for Phil to overrule
+Phil: "we should be true to the stacked multipliers, and just be careful about how many situations they come up in, and limit their frequency of use once obtained, and balance through other means." He also suggested smaller ones, or bigger flat bonuses that stack.
+
+Each number can be changed in the lab. `limit` ("uses a fight") is the new one, and 0 lifts it.
+- **Drinking seed:** still 2x, now once a fight. Loose heartstring does not bring it back and Empty shell cannot repeat it.
+- **Black sap:** still 2x. Seed pod no longer keeps it. Only the orchid carries it.
+- **Curled quill:** happens twice once a fight, no longer weaker or slower to rest. It was every few rounds, and was behind most of the biggest strikes.
+- **Knotted root:** still 2x after a hero falls, now for one strike by each other hero a fight. In return healing works 0.5x, not 0x.
+- **Hollow bone:** no multiplier any more. Every strike deals +2 instead of 1.5x.
+- **Unchanged:** Long tooth (1.5x, a hero's first strike each fight), Hooked claw (3x on weak spots, on one action), Bog pearl.
+- **Bigger one-use flat bonuses:** Tusk chip 4 to 6, Nectar 2 to 3, Bone 1 to 2. They go on before the multipliers, so they also make a multiplied strike larger.
+- **The giant** has 1.5x health, not 1.6x, because the party lost some steady power.
+- A piece any boss can leave is only offered once the party owns another that has no limit.
+
+What was compared, 400 runs each on the same seeds, for the player who chooses well:
+
+| | Wins | Runs with 6x or more | Runs with 10x or more | Rounds against the giant |
+| --- | ---: | ---: | ---: | ---: |
+| Before, adding up | 85% | 61% | 16% | 8.0 |
+| Multiplying, nothing else | 86% | 64% | 25% | 7.2 |
+| 1.5x in place of 2x, no limits | 83% | 55% | 14% | 9.0 |
+| Limits, 2x kept | 80% | 50% | 14% | 9.3 |
+| Limits and 1.5x | 76% | 40% | 8% | 10.8 |
+| Limits and bigger flat bonuses, lasting ones too | 85% | 55% | 16% | 8.2 |
+| Limits and bigger one-use flat bonuses | 80% | 53% | 14% | 8.4 |
+
+The last one was kept, then the giant's health and Knotted root's healing were eased. Bigger lasting bonuses made big strikes ordinary again, mostly through Wasp nest and Hollow bone.
+
+Before and after, 1000 runs each on seeds 1 to 1000, with the same simulated player. Rounds count only fights that were won:
+
+| | Before | After |
+| --- | ---: | ---: |
+| Wins, items picked at random | 71% | 76% |
+| Wins, choosing well | 85% | 85% |
+| Wins, no gear | 0.2% | 0.5% |
+| Runs with a strike of 6x or more, at random | 36% | 35% |
+| The same, choosing well | 59% | 50% |
+| Strikes of 6x or more a run, at random | 0.58 | 0.52 |
+| The same, choosing well | 0.82 | 0.68 |
+| Runs with a strike of 10x or more, choosing well | 17% | 13% |
+| Rounds against the giant, at random | 10.7 | 10.3 |
+| The same, choosing well | 8.2 | 7.9 |
+
+- **Pairs behind strikes of 10x or more, choosing well:** before, Curled quill and Split stone, in 99 of them. Now Long tooth and Split stone, in 49, then Black sap with Wasp nest or Drinking seed, 46 each.
+- **Biggest strike:** 288 damage both before and after.
+- **To watch:** Wasp nest is on two thirds of the 6x strikes. Its +3 is large on a 2-damage jab, so many of those are small in real damage. Unfinished runs, past 60 rounds, went from 1 to 7 in 1000 when picking at random.
+- The list of favorites in `src/lab/player.ts` is from the earlier numbers, kept so both columns use the same player.
+
+### The earlier balance pass
+From before multipliers multiplied each other again. Its numbers for Curled quill, Hollow bone, Knotted root, Drinking seed and the giant are out of date.
+
 About 30,000 simulated runs. Each change was judged on the same seeds.
 
 | | Before | After |

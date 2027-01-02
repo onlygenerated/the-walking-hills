@@ -25,7 +25,7 @@ Each group shares the colors of its boss. These are bigger than a resource and l
 | 3 | 5 | Seed pod (`seedPod`) | A ribbed pod, half open, seeds inside | Resources spent this round stay in the bag. |
 | 4 | 1 | Tendril (`tendril`) | A curling tendril, reaching | One hero uses a second action this round. |
 | 4 | 2 | Pollen (`pollen`) | A puff of thick yellow pollen | Every creature hits for 2 less this round. |
-| 4 | 3 | Drinking seed (`drinkingSeed`) | A dark seed with a thirsty little mouth of roots | One hero loses 3 health. Another hero’s strikes deal 2x. **Mixed.** |
+| 4 | 3 | Drinking seed (`drinkingSeed`) | A dark seed with a thirsty little mouth of roots | One hero loses 3 health. Another hero’s strikes deal 2x. Works once a fight. **Mixed.** |
 | 4 | 4 | Empty shell (`emptyShell`) | A beetle shell with nothing in it | Repeats the last boss piece used. |
 | 4 | 5 | Loose heartstring (`looseHeartstring`) | A red cord, still twitching, loose at both ends | Every other boss piece is ready now. Every creature heals 3. **Mixed.** |
 

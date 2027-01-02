@@ -56,7 +56,7 @@ export const toughness: Record<Stop, number> = {
   boughs: 2.1,
   bank: 2.5,
   floor: 2.5,
-  giant: 1.6,
+  giant: 1.5,
 }
 // The giant's hits here, against its last fight in the journey.
 export const giantForce = 1.75
@@ -333,7 +333,8 @@ const bossesIn = (t: Trip) =>
   (t.run.b.foes ?? []).flatMap((f) =>
     !basics(f).boss ? [] : [f.made ? f.made.like : f.kind],
   )
-// The pieces any boss can leave only work with another piece in hand.
+// The pieces any boss can leave need another piece in hand that they can use
+// again, so not one with a limit.
 function pieceOffers(t: Trip): ItemId[] {
   const bosses = bossesIn(t)
   if (!bosses.length) return []
@@ -344,7 +345,7 @@ function pieceOffers(t: Trip): ItemId[] {
       !t.pieces.includes(id) &&
       (from
         ? bosses.some((x) => !x || from.includes(x))
-        : t.pieces.length > 0)
+        : t.pieces.some((x) => !tuned(t.settings.tuning)[x].n.limit))
     )
   })
   return take(draw(t, 55207), open, 3)

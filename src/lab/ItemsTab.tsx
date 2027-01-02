@@ -47,6 +47,7 @@ const amountNames: Record<Amount, string> = {
   perBoss: 'added damage a boss',
   fallen: 'damage multiplier after a fall',
   heals: 'share of healing that works',
+  limit: 'uses a fight',
 }
 const categories: [Category, string][] = [
   ['resource', 'Resources'],

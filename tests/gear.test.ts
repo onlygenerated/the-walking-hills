@@ -90,8 +90,8 @@ describe('resources', () => {
     expect(dealt(one('sporeSac', 1, foes))).toEqual([3, 2, 3])
   })
   it('Bone helps strikes to its right', () => {
-    expect(dealt(one('bone', 0))).toEqual([2, 3, 3])
-    expect(dealt(one('bone', 1))).toEqual([2, 2, 3])
+    expect(dealt(one('bone', 0))).toEqual([2, 4, 4])
+    expect(dealt(one('bone', 1))).toEqual([2, 2, 4])
   })
   it('Moss saves unused shield for the next strike', () => {
     let b = resolve(one('moss', 0, three({ hit: 1 }), guard))
@@ -138,7 +138,7 @@ describe('resources', () => {
   })
   it('Nectar strengthens a boost', () => {
     const row = choices({ slot: 0 }, { slot: 0 }, { slot: 5, target: 0 })
-    expect(preview(one('nectar', 2, three(), row)).boost[0]).toBe(4)
+    expect(preview(one('nectar', 2, three(), row)).boost[0]).toBe(5)
   })
   it('Puffcap skin triples spare damage for scaring', () => {
     const foes = [foe('puffcap', 1), foe('puffcap', 40), foe('puffcap', 40), foe('beetle', 9)]
@@ -146,7 +146,7 @@ describe('resources', () => {
     expect(preview(one('puffcapSkin', 0, foes)).scares[0]).toMatchObject({ spare: 3, runs: true })
   })
   it('Tusk chip, Black sap and Blister moss hit harder at a price', () => {
-    expect(dealt(one('tuskChip'))[0]).toBe(6)
+    expect(dealt(one('tuskChip'))[0]).toBe(8)
     expect(dealt(one('blackSap'))[0]).toBe(4)
     expect(resolve(one('blackSap')).wait[0][0]).toBe(3)
     const b = one('blisterMoss', 0, three({ hit: 0 }))
@@ -160,15 +160,15 @@ describe('resources', () => {
       plan(fight(three({ weak: 'Pierce' }), { bag: ['tuskChip', 'blackSap'] }), strike),
       ['tuskChip', 0], ['blackSap', 0],
     )
-    expect(dealt(b)[0]).toBe(24)
+    expect(dealt(b)[0]).toBe(32)
   })
-  it('multipliers add up, and one below 1 still cuts the whole strike', () => {
-    expect([stack([]), stack([2]), stack([2, 2]), stack([2, 1.5]), stack([2, 2, 0])]).toEqual([1, 2, 3, 2.5, 0])
+  it('multipliers multiply each other', () => {
+    expect([stack([]), stack([2]), stack([2, 2]), stack([2, 2, 2]), stack([2, 1.5]), stack([2, 2, 0])]).toEqual([1, 2, 4, 8, 3, 0])
     const twice = spent(
       plan(fight(three(), { bag: ['blackSap', 'blackSap'] }), strike),
       ['blackSap', 0], ['blackSap', 0],
     )
-    expect(dealt(twice)[0]).toBe(6)
+    expect(dealt(twice)[0]).toBe(8)
   })
   it('only goes where it fits, and comes back when the action changes', () => {
     const b = plan(fight(three(), { bag: ['tuskChip'] }), guard)
@@ -297,7 +297,7 @@ describe('boss pieces', () => {
     const b = spend(with1('seedPod'), 'tuskChip', 0)
     const s = { ...b, gear: { ...b.gear!, bag: ['tuskChip'] as ItemId[] } }
     const paid = spend(s, 'tuskChip', 0)
-    expect(dealt(paid)[0]).toBe(6)
+    expect(dealt(paid)[0]).toBe(8)
     expect(resolve(paid).gear!.bag).toEqual(['tuskChip'])
   })
   it('Tendril adds a second action with its own rest', () => {
@@ -311,6 +311,25 @@ describe('boss pieces', () => {
     const p = preview(with1('drinkingSeed', { at: 1, to: 0 }, three({ hit: 0 })))
     expect(p.struck).toEqual([4, 2, 2])
     expect(p.hp.slice(0, 3)).toEqual([9, 9, 8])
+  })
+  it('Drinking seed works once a fight, whatever else is used', () => {
+    const go = (b: Battle, use: Use) => usePiece(plan(b, strike), use)
+    const seed = { id: 'drinkingSeed' as ItemId, at: 1, to: 0 }
+    const b = fight(three({ hit: 0 }), { pieces: ['drinkingSeed', 'looseHeartstring', 'emptyShell'], last: 'tusk' })
+    const after = resolve(go(b, seed))
+    expect(after.gear).toMatchObject({ last: 'tusk', times: { drinkingSeed: 1 } })
+    const freed = plan(after, strike)
+    expect(useOptions(usePiece(freed, { id: 'looseHeartstring' }), 'drinkingSeed')).toEqual([])
+    const rested = resolve(plan(resolve(plan(resolve(freed), strike)), strike))
+    expect(useOptions(plan(rested, strike), 'drinkingSeed')).toEqual([])
+    // The lab can lift the limit.
+    const free = { ...rested, gear: { ...rested.gear!, tuning: { drinkingSeed: { bad: { limit: 0 } } } } }
+    expect(useOptions(plan(free, strike), 'drinkingSeed')).not.toEqual([])
+  })
+  it('Seed pod cannot keep Black sap', () => {
+    const b = plan(fight(three(), { bag: ['blackSap', 'tuskChip'], pieces: ['seedPod'] }), strike)
+    const s = usePiece(spent(b, ['blackSap', 0], ['tuskChip', 1]), { id: 'seedPod' })
+    expect(resolve(s).gear!.bag).toEqual(['tuskChip'])
   })
   it('Empty shell repeats the last piece', () => {
     const b = plan(fight(three(), { pieces: ['emptyShell'], last: 'tusk' }), strike)
@@ -333,10 +352,14 @@ describe('artifacts', () => {
   const own = (a: Owned, foes = three(), row: (Choice | null)[] = strike, more: Partial<Gear> = {}) =>
     plan(fight(foes, { artifacts: [a] }, more), row)
   const jab = (id: ItemId): Owned => ({ id, hero: 0, slot: 0 })
-  it('Curled quill does it twice, then rests', () => {
+  it('Curled quill does it twice, once a fight', () => {
     const b = own({ id: 'curledQuill', hero: 0, slot: 1 }, three(), [{ slot: 1 }, { slot: 0 }, { slot: 0 }])
-    expect(dealt(b)[0]).toBe(6)
-    expect(resolve(b).wait[0][1]).toBe(3)
+    expect(dealt(b)[0]).toBe(8)
+    const next = resolve(b)
+    expect(next.wait[0][1]).toBe(1)
+    // Once a fight.
+    const again = plan(resolve(plan(next, strike)), [{ slot: 1 }, { slot: 0 }, { slot: 0 }])
+    expect(dealt(again)[0]).toBe(4)
   })
   it('Bog pearl doubles boosts on it', () => {
     const row = [{ slot: 0 }, { slot: 0 }, { slot: 5, target: 0 }]
@@ -397,13 +420,15 @@ describe('artifacts', () => {
     const nest = preview(own({ id: 'waspNest' }, three({ hit: 0 })))
     expect(nest.struck).toEqual([5, 5, 5])
     expect(nest.hp.slice(0, 3)).toEqual([8, 11, 7])
-    expect(dealt(own({ id: 'hollowBone' }))).toEqual([3, 3, 3])
+    expect(dealt(own({ id: 'hollowBone' }))).toEqual([4, 4, 4])
     expect(dealt(own({ id: 'hungrySeed', bosses: 2 }))).toEqual([4, 4, 4])
     const row = [null, { slot: 0 }, { slot: 0 }]
     const fell = { ...own({ id: 'knottedRoot' }, three({ hit: 0 }), row), hp: [0, 12, 4, 0, 0] }
     expect(dealt(fell)).toEqual([0, 4, 4])
+    // One strike for each of the others.
+    expect(dealt(plan(resolve(fell), row))).toEqual([0, 2, 2])
     const mend = { ...own({ id: 'knottedRoot' }, three({ hit: 0 }), [{ slot: 3 }, { slot: 0 }, { slot: 0 }]), hp: [3, 12, 8, 0, 0] }
-    expect(preview(mend).hp[0]).toBe(3)
+    expect(preview(mend).hp[0]).toBe(3 + Math.ceil(kitOf(mend)[0][3].power / 2))
   })
   it('only goes on actions that can use it', () => {
     const b = fight(three())

@@ -154,11 +154,11 @@ Simulated, with the default items. See HANDOFF.md for what changed and why. `nod
 | Fight | Lost there, out of 1000 runs | Rounds to win | Party health left |
 |---|---:|---:|---:|
 | Hollow’s Edge | 0 | 2.5 | 88% |
-| Mossback Wallow | 0 | 4.4 | 74% |
-| Glowcap Hollow | 0 | 2.9 | 80% |
-| Low Boughs | 34 | 3.9 | 62% |
-| Slipped Bank | 0 | 3.7 | 75% |
-| Beating Floor | 2 | 5.2 | 65% |
-| Longbarrow | 111 | 8.3 | 31% |
+| Mossback Wallow | 0 | 4.3 | 73% |
+| Glowcap Hollow | 0 | 2.6 | 81% |
+| Low Boughs | 36 | 3.9 | 61% |
+| Slipped Bank | 0 | 4.0 | 70% |
+| Beating Floor | 3 | 5.5 | 62% |
+| Longbarrow | 112 | 8.1 | 31% |
 
-This is the player who chooses items well. It won 85%, and one run was unfinished after 60 rounds.
+This is the player who chooses items well. It won 85%, and no run was left unfinished.

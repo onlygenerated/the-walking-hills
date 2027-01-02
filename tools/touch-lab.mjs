@@ -2,7 +2,7 @@
 // put them in a party, simulate, stop, save, copy and paste.
 import assert from 'node:assert/strict'
 import { run, fits } from './browser.mjs'
-import { usuallyOff } from '../src/items.ts'
+import { items, usuallyOff } from '../src/items.ts'
 import { labKey } from '../src/lab/store.ts'
 
 await run(async (p, tap, snap) => {
@@ -30,7 +30,7 @@ await run(async (p, tap, snap) => {
   await p.locator('[data-item=resin] input[type=checkbox]').tap()
   assert.deepEqual((await stored()).draft.off, [...usuallyOff, 'resin'])
   assert.equal((await stored()).draft.tuning.tuskChip.good.power, 9)
-  await tusk.getByText('default 4').waitFor()
+  await tusk.getByText('default ' + items.tuskChip.good.power).waitFor()
   await tusk.scrollIntoViewIfNeeded()
   await shot('items')
   await tap('All off')

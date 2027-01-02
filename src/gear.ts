@@ -59,6 +59,9 @@ export type Gear = {
   carry: number[] // shield kept from last round
   store: number[] // power waiting for the next strike
   struck: boolean[] // has struck this fight
+  // Uses so far of multipliers with a limit: a boss piece by id, an artifact by
+  // 'id:hero'. Runs saved before limits have none.
+  times?: Record<string, number>
   bound: number[] // rounds without an action
   grown: Record<string, number> // uses of an action, by 'hero:slot'
   bleeds: { id: number; n: number }[] // creature and health lost each round
@@ -130,19 +133,20 @@ export function maxHealth(
 // such as 1.1 x 10.
 export const up = (n: number) => Math.ceil(n - 1e-9) || 0
 
-// Multipliers on one strike. Those above 1 add up, so two 2x make 3x and a few
-// at once stay a treat. Those below 1 still cut the whole strike.
-export const stack = (times: number[]) =>
-  times.reduce((n, x) => n + Math.max(0, x - 1), 1) *
-  times.reduce((n, x) => n * Math.min(1, x), 1)
+// Multipliers on one strike multiply each other, so two 2x make 4x. What keeps
+// them rare is how few items have one and how often each can be used.
+export const stack = (times: number[]) => times.reduce((n, x) => n * x, 1)
+// Whether a multiplier with a limit has any uses left this fight.
+export const unused = (g: Gear, { n }: Tuned, key: string, more = 0) =>
+  !n.limit || (g.times?.[key] ?? 0) + more < n.limit
 
 // What the artifacts do for the whole party. They only change between fights.
 type PartyWide = {
   power: number
-  times: number[]
+  times: Tuned[]
   cost: number
   heals: number
-  fallen: number[]
+  fallen: Tuned[]
   nerve: number
   carry: number
 }
@@ -150,12 +154,13 @@ const nobodys = (): PartyWide => ({ power: 0, times: [], cost: 0, heals: 1, fall
 function partyWide(g: Gear) {
   const all = nobodys()
   for (const a of g.artifacts) {
-    const { n } = itemOf(g, a.id)
+    const item = itemOf(g, a.id),
+      { n } = item
     all.power += (n.power ?? 0) + (n.perBoss ?? 0) * (a.bosses ?? 0)
-    if (n.times !== undefined) all.times.push(n.times)
+    if (n.times !== undefined) all.times.push(item)
     all.cost += n.cost ?? 0
     all.heals *= n.heals ?? 1
-    if (n.fallen !== undefined) all.fallen.push(n.fallen)
+    if (n.fallen !== undefined) all.fallen.push(item)
     all.nerve += n.nerve ?? 0
     all.carry = Math.max(all.carry, n.carry ?? 0)
   }
@@ -222,7 +227,7 @@ export function kitOf(b: Battle): Face[][] {
         (n.hurt && b.hp[hero] <= maxOf(b, hero) / 2 ? n.hurt : 0),
     )
     f.rest += up(n.rest ?? 0)
-    if (n.repeat) f.repeat = (f.repeat ?? 1) * up(n.repeat)
+    if (n.repeat && unused(g, item, id + ':' + hero)) f.repeat = (f.repeat ?? 1) * up(n.repeat)
     if (n.pearl) f.pearl = (f.pearl ?? 1) * n.pearl
     if (n.claw) f.claw = Math.max(f.claw ?? 2, n.claw)
   }
@@ -264,6 +269,13 @@ export function unspent(b: Battle) {
     const i = bag.indexOf(s.id)
     if (i >= 0) bag.splice(i, 1)
   }
+  return bag
+}
+// What Seed pod leaves in the bag: all but what can only be used once.
+export function saved(b: Battle) {
+  const bag = [...b.gear!.bag]
+  for (const s of b.plan.spends ?? [])
+    if (has(itemOf(b.gear!, s.id), 'gone')) bag.splice(bag.indexOf(s.id), 1)
   return bag
 }
 export const canMove = (b: Battle, h: number) =>
@@ -321,7 +333,7 @@ export const usesWith = (b: Battle, trait: Trait) =>
 export function pieceWait(b: Battle, id: ItemId) {
   const g = b.gear!
   const own = g.pieces.find((p) => p.id === id)
-  if (!own) return Infinity
+  if (!own || !unused(g, itemOf(g, id), id)) return Infinity
   const freed = (b.plan.uses ?? []).some((u) => {
     const item = acting(g, u)
     return (

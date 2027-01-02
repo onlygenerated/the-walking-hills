@@ -93,7 +93,7 @@ describe('setups', () => {
   })
   it('forget a change that is set back to its default', () => {
     const changed = setNumber({}, 'tuskChip', 'good', 'power', 9)
-    expect(setNumber(changed, 'tuskChip', 'good', 'power', 4)).toEqual({})
+    expect(setNumber(changed, 'tuskChip', 'good', 'power', items.tuskChip.good.power!)).toEqual({})
   })
   it('refuse other text and hold numbers to limits', () => {
     expect(() => readSetup('hello')).toThrow()
@@ -189,10 +189,10 @@ describe('the simulated player and the record', () => {
       parts: t.run.b.parts.map(() => ({ hit: 0 })),
       gear: freshGear(5, [0, 1, 2], { bag: ['tuskChip'] }),
     }
-    // Pike's Jab, 2 damage, with Tusk chip's 4 more.
+    // Pike's Jab, 2 damage, with Tusk chip's 6 more.
     b.plan = { order: b.plan.order, choices: b.plan.choices.map((_, h) => (h ? null : { slot: 0 })), spends: [{ id: 'tuskChip', hero: 0 }] }
     expect(strikesOf(b, preview(b), 0)).toEqual([
-      { stop: 0, hero: 0, slot: 0, damage: 6, ratio: 3, items: ['tuskChip'] },
+      { stop: 0, hero: 0, slot: 0, damage: 8, ratio: 4, items: ['tuskChip'] },
     ])
   })
 })
@@ -223,7 +223,7 @@ describe('the report', () => {
   it('counts large combos as the limits say', () => {
     expect(isLarge(strike(['bone', 'thorn', 'resin'], 1), usualLimits)).toBe(true)
     expect(isLarge(strike(['bone'], 2.9), usualLimits)).toBe(false)
-    expect(s.combos).toMatchObject({ runs: 1, strikes: 2, runawayRuns: 1 })
+    expect(s.combos).toMatchObject({ runs: 1, strikes: 2, runawayRuns: 1, runaways: 1, runawayPairs: [] })
     expect(s.combos.makers[0]).toEqual(['Bone', 2])
     expect(summarize(runs, freshSetup(), { items: 1, times: 99, runaway: 99 }).combos).toMatchObject({ runs: 2, strikes: 3, runawayRuns: 0 })
   })

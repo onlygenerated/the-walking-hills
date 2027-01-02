@@ -14,9 +14,11 @@ Phil has said that the game should say only what will happen, that text belongs 
 | --- | --- |
 | While planning | Which pieces the party has, and which are ready |
 | While planning | For a resting one, the turn it is ready |
+| While planning | For one with a limit, such as Drinking seed, that it is used up until the next fight |
 | While picking | Which lanes, creatures or heroes it can go on |
 | While planning | What each planned piece will do, and how to drop it |
 | While planning | Creatures that traded places stand where they will be hit |
+| On tap | Whether a once-a-fight artifact, such as Curled quill, is used up |
 | On tap | What the piece does, the harm included for a mixed one |
 | When a hero cannot act next round | On their picture: a mark, fainter while only planned |
 
@@ -26,7 +28,8 @@ Phil has said that the game should say only what will happen, that text belongs 
 | Value | In the code |
 | --- | --- |
 | An item's name and text | `itemOf(g, id).name`, `itemText(itemOf(g, id))` |
-| Pieces owned | `g.pieces`, and `pieceWait(b, id)` for the rounds left |
+| Pieces owned | `g.pieces`, and `pieceWait(b, id)` for the rounds left. `Infinity` means used up this fight |
+| Uses left of a once-a-fight artifact | `unused(g, itemOf(g, id), id + ':' + hero)` in `src/gear.ts` |
 | Planned this round | `b.plan.uses` |
 | Every legal target | `useOptions(b, id)`. What the fields mean is beside `Use` in `src/gear.ts` |
 | Kind of target | `acting(g, { id }).target` |

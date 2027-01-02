@@ -55,6 +55,9 @@ export type Amount =
   | 'perBoss' // added power for each boss beaten
   | 'fallen' // damage is multiplied by this once a hero has fallen
   | 'heals' // share of healing that works
+  // Uses each fight, for a multiplier or a repeat. Nothing brings more back. On an artifact
+  // it counts strikes by each hero. 0 is no limit.
+  | 'limit'
 // What an item does that has no number.
 export type Trait =
   | 'free' // the hero can change lanes while held
@@ -70,6 +73,7 @@ export type Trait =
   | 'echo' // repeats the last boss piece used
   | 'ready' // every other boss piece is ready now
   | 'tireless' // the action never rests
+  | 'gone' // Seed pod cannot keep it
   | 'split' // the strike hits two lanes instead of one
 export type Amounts = Partial<Record<Amount, number>>
 export type Category = 'resource' | 'piece' | 'artifact'
@@ -194,7 +198,7 @@ export const items = {
     { splash: 1 }),
   bone: resource('R3', 'Bone', ['boar', 'vine'], 'strike',
     'Every strike after this one deals +{after} this round, left lane to right.',
-    { after: 1 }),
+    { after: 2 }),
   moss: resource('R4', 'Moss', ['boar', 'puffcap'], 'any',
     'Shield this hero has left over is added to their next strike[ for {store}x].',
     { store: 1 }),
@@ -220,7 +224,7 @@ export const items = {
   petal: resource('R12', 'Petal', ['orchid', 'beetle'], 'strike',
     'If the strike fells something, this hero heals {mend}.', { mend: 5 }),
   nectar: resource('R13', 'Nectar', ['orchid', 'beetle'], 'Boost',
-    'The boost gives +{boost}.', { boost: 2 }),
+    'The boost gives +{boost}.', { boost: 3 }),
   rootTip: resource('R14', 'Root tip', ['root'], 'strike',
     'This hero heals for {drain}x the damage dealt.', { drain: 0.5 }),
   vineTwine: resource('R15', 'Vine twine', ['vine'], 'strike',
@@ -229,10 +233,10 @@ export const items = {
   puffcapSkin: resource('R16', 'Puffcap skin', ['puffcap'], 'strike',
     'Spare damage counts {scare}x for scaring.', { scare: 3 }),
   tuskChip: resource('R17', 'Tusk chip', ['boar'], 'strike',
-    'The strike deals +{power}.', { power: 4 }),
+    'The strike deals +{power}.', { power: 6 }),
   blackSap: resource('R18', 'Black sap', ['orchid'], 'strike',
-    'The strike deals {times}x. The action rests {rest} extra rounds.',
-    { times: 2 }, mixed({ rest: 3 })),
+    'The strike deals {times}x. The action rests {rest} extra rounds. Seed pod cannot keep it.',
+    { times: 2 }, mixed({ rest: 3 }, { does: ['gone'] })),
   blisterMoss: resource('R19', 'Blister moss', ['puffcap'], 'strike',
     'The strike deals +{power}. This hero loses {cost} health.',
     { power: 6 }, mixed({ cost: 2 })),
@@ -284,8 +288,8 @@ export const items = {
   pollen: piece('B17', 'Pollen', orchid, 3, 'none',
     'Every creature hits for {hitLess} less this round.', { hitLess: 2 }),
   drinkingSeed: piece('B18', 'Drinking seed', orchid, 3, 'heroes',
-    'One hero loses {cost} health. Another hero’s strikes deal {times}x.',
-    { times: 2 }, mixed({ cost: 3 })),
+    'One hero loses {cost} health. Another hero’s strikes deal {times}x. Works {limit}.',
+    { times: 2 }, mixed({ cost: 3, limit: 1 })),
   emptyShell: piece('B19', 'Empty shell', undefined, 2, 'none',
     'Repeats the last boss piece used.', {}, { does: ['echo'] }),
   looseHeartstring: piece('B20', 'Loose heartstring', undefined, 4, 'none',
@@ -294,8 +298,8 @@ export const items = {
 
   // Artifacts. They last for the rest of the run.
   curledQuill: artifact('A1', 'Curled quill', 'action',
-    'The action happens {repeat} times. It is {weaker} weaker and rests {rest} extra rounds.',
-    { repeat: 2 }, mixed({ weaker: 1, rest: 2 })),
+    'The action happens {repeat} times, {limit}.',
+    { repeat: 2, limit: 1 }),
   bogPearl: artifact('A2', 'Bog pearl', 'strike',
     'Boosts on the action count {pearl}x.', { pearl: 2 }),
   amberBead: artifact('A3', 'Amber bead', 'resting',
@@ -338,14 +342,14 @@ export const items = {
     'Every strike deals +{power}. Every hero loses {cost} health each round.',
     { power: 3 }, cursed({ cost: 1 })),
   hollowBone: artifact('A18', 'Hollow bone', 'party',
-    'Strikes deal {times}x. Maximum health is {hpTimes}x.',
-    { times: 1.5 }, cursed({ hpTimes: 0.6 })),
+    'Every strike deals +{power}. Maximum health is {hpTimes}x.',
+    { power: 2 }, cursed({ hpTimes: 0.6 })),
   hungrySeed: artifact('A19', 'Hungry seed', 'party',
     'Each boss beaten gives every strike +{perBoss}. Each fight costs every hero {hpFight} maximum health.',
     { perBoss: 1 }, cursed({ hpFight: 1 })),
   knottedRoot: artifact('A20', 'Knotted root', 'party',
-    'When a hero falls, the others deal {fallen}x. Healing works {heals}x.',
-    { fallen: 2 }, cursed({ heals: 0 })),
+    'Once a hero has fallen, each other hero’s strike deals {fallen}x, {limit}. Healing works {heals}x.',
+    { fallen: 2 }, cursed({ heals: 0.5, limit: 1 })),
 } satisfies Record<string, Item>
 
 export type ItemId = keyof typeof items
@@ -387,4 +391,5 @@ export const itemText = ({ text, n }: Tuned) =>
     .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, part, k: Amount) =>
       n[k] === 1 ? '' : part,
     )
+    .replace('{limit}', !n.limit ? 'any number of times' : n.limit === 1 ? 'once a fight' : n.limit + ' times a fight')
     .replace(/\{(\w+)\}/g, (_, k: Amount) => String(n[k] ?? 0))

@@ -3,6 +3,8 @@ import {
   arrange,
   canMove,
   fallen,
+  saved,
+  unused,
   fits,
   heroGear,
   itemOf,
@@ -535,7 +537,12 @@ export function preview(raw: Battle) {
 
   // What the whole party gets before anyone strikes.
   let partyPower = wide.power,
-    partyTimes = [...wide.times, ...(fallen(b) ? wide.fallen : [])],
+    // Artifacts that multiply, and how often each hero used one with a limit.
+    timing = [
+      ...wide.times.map((item) => ({ item, times: item.n.times! })),
+      ...(fallen(b) ? wide.fallen : []).map((item) => ({ item, times: item.n.fallen! })),
+    ],
+    timed: Record<string, number> = {},
     shieldTimes = 1,
     foesHeal = 0
   const heroTimes = each.map((): number[] => []),
@@ -621,7 +628,6 @@ export function preview(raw: Battle) {
         sum(spent, 'power') +
         (g && !movedLane(b, h) ? heroGear(b, h, 'stayed') : 0)
       const times = [
-        ...partyTimes,
         ...heroTimes[h],
         ...spent.flatMap((x) => x.n.times ?? []),
       ]
@@ -630,8 +636,15 @@ export function preview(raw: Battle) {
         const full = Math.max(0, power + after + (first && g ? g.store[h] : 0))
         const opening =
           first && g && !g.struck[h] ? heroGear(b, h, 'first') || 1 : 1
+        const due = timing.filter(({ item }) => {
+          const key = item.id + ':' + h
+          if (!unused(g!, item, key, timed[key])) return false
+          if (item.n.limit) timed[key] = (timed[key] ?? 0) + 1
+          return true
+        })
+        const boosted = stack([...times, ...due.map((x) => x.times), opening])
         const plain = (lane: number, share: number) =>
-          on(lane) * full * stack([...times, opening]) * share
+          on(lane) * full * boosted * share
         // Creatures this strike reaches, for traits that count strikes.
         const met = new Set<number>()
         const deal = (lane: number, share = 1) => {
@@ -855,7 +868,7 @@ export function preview(raw: Battle) {
   final = odd
     ? final.map((f, id) => (cracks[id] ? { ...f, cracks: cracks[id] } : f))
     : final
-  const kept = g ? (usesWith(b, 'saved').length ? g.bag : unspent(b)) : []
+  const kept = g ? (usesWith(b, 'saved').length ? saved(b) : unspent(b)) : []
   const ending = odd
     ? endRound(final, { before, order, acts, struck, loss, hp, bag: kept, stung })
     : undefined
@@ -970,6 +983,7 @@ export function preview(raw: Battle) {
     // Heroes still without an action.
     todo: errors.filter((x, i) => x && !choices[i]).length,
     acts,
+    timed,
     hp,
     mended,
     heals,
@@ -1082,7 +1096,20 @@ function spentGear(b: Battle, p: Forecast): Gear {
         const at = s.front ? s.front[lane] : lane
         if (at !== null) glow.add(at)
       }
-  const used = uses.filter((u) => !does([itemOf(g, u.id)], 'echo')).at(-1)
+  // Empty shell cannot repeat a piece with a limit.
+  const used = uses
+    .filter((u) => !does([itemOf(g, u.id)], 'echo') && !itemOf(g, u.id).n.limit)
+    .at(-1)
+  const times = { ...g.times }
+  for (const { id } of uses) if (itemOf(g, id).n.limit) times[id] = (times[id] ?? 0) + 1
+  for (const a of g.artifacts)
+    if (
+      itemOf(g, a.id).n.repeat &&
+      itemOf(g, a.id).n.limit &&
+      p.acts.some((x) => x.hero === a.hero && x.choice.slot === a.slot)
+    )
+      times[a.id + ':' + a.hero] = (times[a.id + ':' + a.hero] ?? 0) + 1
+  for (const [key, n] of Object.entries(p.timed)) times[key] = (times[key] ?? 0) + n
   return {
     ...g,
     bag: p.bag,
@@ -1108,6 +1135,7 @@ function spentGear(b: Battle, p: Forecast): Gear {
         ),
     ),
     struck: g.struck.map((x, h) => x || struckNow[h]),
+    times,
     bound,
     grown,
     bleeds: bleeds.filter(({ id }) => p.foes[id].hp),
