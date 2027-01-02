@@ -255,7 +255,13 @@ export function Board({
                   !waiting &&
                   !b.history.length
                 ? say.vineIntro
-                : hint())
+                : b.turn === 1 &&
+                    b.foes?.some((f) => f.kind === 'orchid') &&
+                    !open &&
+                    !waiting &&
+                    !b.history.length
+                  ? say.floorIntro
+                  : hint())
         )}
       </div>
       <footer>

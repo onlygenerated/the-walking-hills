@@ -39,12 +39,12 @@ Cells of 1000 × 720 in two columns and four rows. Each matches the 100 × 72 vi
 | 1 | 0 to 719 | `watchful` | `standing` |
 | 2 | 720 to 1439 | `shelled` | `swelling` |
 | 3 | 1440 to 2159 | `lunge` | `slumped` |
-| 4 | 2160 to 2879 | Beetle asleep, not hooked up | Puffcap asleep, not hooked up |
+| 4 | 2160 to 2879 | Beetle `asleep` | Puffcap `asleep` |
 
-Center each pose in its cell with at least 20 transparent pixels on every side. Nothing crosses from one cell into another. The asleep row is not used until a sleeping rule exists.
+Center each pose in its cell with at least 20 transparent pixels on every side. Nothing crosses from one cell into another.
 
 ### Hooking it up
-In `src/screen/Sprite.tsx`, keep the `<svg>`, its `sprite` class and `viewBox="0 0 100 72"`, and the current CSS sizes, so the layout does not move. Draw the whole sheet as an `<image>` 200 wide and 288 tall, at `x="0"` for the beetle or `x="-100"` for the puffcap, and `y="0"`, `y="-72"` or `y="-144"` for the row. The end screens can keep row 1.
+In `src/screen/Sprite.tsx`, keep the `<svg>`, its `sprite` class and `viewBox="0 0 100 72"`, and the current CSS sizes, so the layout does not move. Draw the whole sheet as an `<image>` 200 wide and 288 tall, at `x="0"` for the beetle or `x="-100"` for the puffcap, and `y="0"`, `y="-72"`, `y="-144"` or `y="-216"` for the row. Row 4 is the `asleep` stance, which any creature can be in during a fight's first round. Take out the fade `Sprite` puts on a sleeping beetle or puffcap, which is the stand-in for these poses. The end screens can keep row 1.
 
 ## Look
 Keep look C, which Phil picked: character through silhouette, markings and posture, with no cute faces and no strict realism. Open `src/art/hollow-creatures.png`, `src/art/moss-boar.png` and `src/art/glowcap-hollow.png`.
@@ -53,6 +53,7 @@ Keep look C, which Phil picked: character through silhouette, markings and postu
 - [ ] The file is at the path above, at the final size and format above, laid out as above.
 - [ ] Phil approved the draft sheet and the final follows it.
 - [ ] Both face the player and read as the same two creatures as before.
+- [ ] A sleeping beetle and puffcap in a fight's first round show the new asleep poses.
 - [ ] The stances can be told apart in the front row without reading a label, and beetle from puffcap at 40 × 30.
 - [ ] No text, signature or border is painted into it.
 - [ ] `npm test`, `npm run build` and `npm run touch` pass, and you have looked at it in the game at 360 × 640.

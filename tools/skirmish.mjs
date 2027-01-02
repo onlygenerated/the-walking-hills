@@ -2,6 +2,7 @@
 // idle lanes.
 // Players see only the current turn. The careful one weighs every legal plan.
 import { startSkirmish, fights, fightIds } from '../src/skirmish.ts'
+import { sleepOdds } from '../src/foes.ts'
 import { commit } from '../src/run.ts'
 import { preview } from '../src/combat.ts'
 import { heroes, kits, isAttack } from '../src/faces.ts'
@@ -40,7 +41,11 @@ export let dazeWorth = Number(process.env.DAZE ?? 8)
 // What a hold is worth to the two habits that compare going for one with
 // keeping clear. A held hero strikes the squeezing snake for 2x.
 const holdWorth = 5
-function score(b, p, careful, hold = 0) {
+// How far the two Beating Floor leanings go: extra worth for each HP taken off
+// the orchid, or for each root cut.
+const raceWorth = 3
+const cutWorth = 5
+function score(b, p, careful, { hold = 0, race = 0, cut = 0 }) {
   // Health that runs away counts the same as health struck off.
   let v = b.giant - p.left + (p.left ? 0 : 100)
   p.faces.forEach((f) => (v -= f ? 0.02 * f.rest : 0))
@@ -51,19 +56,24 @@ function score(b, p, careful, hold = 0) {
     if (p.settled[id] === 'dazed') v += dazeWorth
     if (p.settled[id] === 'squeeze') v += hold
   }
-  p.foes.forEach((f, id) => (v += !f.hp && b.foes[id].hp ? 2 : 0))
+  p.foes.forEach((f, id) => {
+    const was = b.foes[id]
+    v += !f.hp && was.hp ? 2 : 0
+    if (was.kind === 'orchid') v += race * (was.hp - f.hp)
+    if (was.kind === 'root' && was.hp && p.struck[id] >= was.hp) v += cut
+  })
   p.hp.forEach((hp, h) => {
     if (b.hp[h]) v += 0.8 * (hp - b.hp[h]) - (hp ? (hp < 3 ? 2 : 0) : 12)
   })
   return v
 }
-const best = (b, careful, hold) => {
+const best = (b, careful, lean = {}) => {
   let top = -Infinity,
     winner
   for (const s of plans(b, permutations(b.plan.order))) {
     const p = preview(s)
     if (!p.valid) continue
-    const v = score(b, p, careful, hold)
+    const v = score(b, p, careful, lean)
     if (v > top) {
       top = v
       winner = s.plan
@@ -75,8 +85,11 @@ export const habits = {
   careful: (b) => best(b, true),
   rush: (b) => best(b, false),
   // Careful play that leans toward being grabbed, or away from it.
-  grab: (b) => best(b, true, holdWorth),
-  avoid: (b) => best(b, true, -holdWorth),
+  grab: (b) => best(b, true, { hold: holdWorth }),
+  avoid: (b) => best(b, true, { hold: -holdWorth }),
+  // Careful play that leans toward racing the orchid, or cutting its roots.
+  race: (b) => best(b, true, { race: raceWorth }),
+  cut: (b) => best(b, true, { cut: cutWorth }),
   // Never moves, never plans ahead. Hits as hard as this hero can right now.
   careless: (b) => pick(b, [b.plan.order], (o) => o[0], true),
   // Always the first ready action and never moves.
@@ -136,17 +149,21 @@ export function emptyLanes(b, plan) {
     ]
   })
 }
+// AWAKE=1 plays every fight with nobody asleep, for comparison.
+const sleep = process.env.AWAKE ? 0 : sleepOdds
 export function play(seed, habit, fight) {
-  let run = startSkirmish(seed, fight)
+  let run = startSkirmish(seed, fight, sleep)
   const r = random(seed)
   const empty = [],
     uses = {},
     // Rounds the boar charged, and how many of those were fully blocked.
     boar = { charges: 0, braced: 0 },
     // Coils that were still standing when they struck, and what came of them.
-    vines = { coils: 0, holds: 0, squeezes: 0 }
+    vines = { coils: 0, holds: 0, squeezes: 0 },
+    // Roots cut down by a hit, and the health the orchid got back.
+    orchid = { cut: 0, healed: 0 }
   while (run.mode === 'fight') {
-    if (run.b.turn > 60) return { run, empty, uses, boar, vines, stalled: true }
+    if (run.b.turn > 60) return { run, empty, uses, boar, vines, orchid, stalled: true }
     const plan = habits[habit](run.b, r)
     const seen = preview({ ...run.b, plan })
     for (const id of new Set(run.b.front)) {
@@ -163,12 +180,16 @@ export function play(seed, habit, fight) {
       if (stance === 'squeeze' && seen.foes[id].hp) vines.squeezes++
     }
     empty.push(...emptyLanes(run.b, plan))
+    run.b.foes.forEach((f, id) => {
+      if (f.kind === 'root' && f.hp && seen.struck[id] >= f.hp) orchid.cut++
+    })
+    seen.fed.forEach((x) => (orchid.healed += x.amount))
     plan.choices.forEach((c, h) => {
       if (c) uses[kits[h][c.slot].name] = (uses[kits[h][c.slot].name] ?? 0) + 1
     })
     run = commit({ ...run, b: { ...run.b, plan } })
   }
-  return { run, empty, uses, boar, vines }
+  return { run, empty, uses, boar, vines, orchid }
 }
 export function report(n, names = Object.keys(habits)) {
   for (const fight of fightIds)
@@ -176,6 +197,8 @@ export function report(n, names = Object.keys(habits)) {
       // Only vine snakes grab, so only their fight compares the two.
       if (fight !== 'boughs' && (habit === 'grab' || habit === 'avoid'))
         continue
+      // Only Beating Floor has a heart to race or roots to cut.
+      if (fight !== 'floor' && (habit === 'race' || habit === 'cut')) continue
       const games = Array.from({ length: n }, (_, i) =>
         play(101 + i, habit, fight),
       )
@@ -240,6 +263,12 @@ export function report(n, names = Object.keys(habits)) {
           `  coils that held ${vine('holds')}/${vine('coils')} | squeezes struck ${vine('squeezes')}`,
           `| fights with a hold ${Math.round((100 * grabbed) / n)}%`,
           `| won within 3 rounds ${Math.round((100 * within) / n)}%`,
+        )
+      }
+      if (fight === 'floor') {
+        const per = (k) => mean(games.map((g) => g.orchid[k]))
+        console.log(
+          `  roots cut ${per('cut')} a fight | orchid healed ${per('healed')} a fight`,
         )
       }
       console.log(

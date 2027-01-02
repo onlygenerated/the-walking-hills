@@ -7,6 +7,19 @@ One file per request. Claude Code writes them and Codex does them: a cheap draft
 - **Status:** the first line under the title, one of the four below.
 - **Next:** the lowest-numbered request that is not `done`.
 
+## Open requests
+In queue order. Update this table when a request is added or its status changes. The status line in each file is the one that counts.
+
+| Number | What it is | Status | Phil still picks a look? |
+| --- | --- | --- | --- |
+| [007](007-vine-snake.md) | Painted vine snake, four poses | todo | Yes |
+| [008](008-vine-snake-screen.md) | Screen: the vine snake and hero marks | todo | Yes, from a screenshot |
+| [009](009-facing-beetle-puffcap.md) | Beetle and puffcap facing the player, with sleeping poses | todo | Approves one version |
+| [010](010-facing-moss-boar.md) | Moss boar facing the player, with a sleeping pose | todo | Approves one version |
+| [011](011-strangler-orchid.md) | Painted orchid and feeding root, sleeping poses included | todo | Yes |
+| [012](012-orchid-healing-screen.md) | Screen: the orchid being fed | todo | Yes, from a screenshot |
+| [013](013-skirmish-backgrounds.md) | Backgrounds for four skirmishes | todo | Yes |
+
 ## Status
 
 | Status | Meaning | What "do the next art request" does |

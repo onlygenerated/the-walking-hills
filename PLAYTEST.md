@@ -111,3 +111,38 @@ One vine snake with 50 HP across all three lanes. "Avoids a grab" is careful pla
 | Basic attack only | 0 / 300 | 4 to 6 | none | none | 383 of 525 |
 
 The careful player takes every grab, but avoiding grabs finishes just as fast for about the same HP. So the hold is not yet a hard choice in simulation.
+
+### Beating Floor, the fifth fight
+
+An orchid with 28 HP between two 11 HP roots, and a third root waiting. "Race" is careful play that also counts each HP off the orchid 3 more. "Cut" counts each root cut as worth 5 more.
+
+| Habit | Wins | Rounds | Share of wins by rounds | HP left on a win, out of 29 | Roots cut | Orchid healed |
+|---|---:|---:|---|---:|---:|---:|
+| Careful | 300 / 300 | 4 to 5 | 4: 69%, 5: 31% | 17.0 | 2.9 | 2.5 |
+| Race | 298 / 300 | 3 to 6 | 3: 22%, 4: 67%, 5: 9%, 6: 1% | 14.5 | 2.1 | 3.1 |
+| Cut | 300 / 300 | 4 to 5 | 4: 69%, 5: 31% | 16.8 | 3.0 | 2.5 |
+| Most damage now | 264 / 300 | 3 to 6 | 4: 70%, 5: 27%, 6: 3% | 9.6 | 2.8 | 2.1 |
+| Careless | 141 / 300 | 4 to 8 | 5: 70%, 6: 19% | 8.0 | 2.9 | 5.1 |
+| Random | 8 / 300 | 4 to 17 | mostly 7 to 13 | 4.4 | 2.1 | 14.1 |
+| Basic attack only | 0 / 300 | 4 to 11 | none | none | 1.8 | 8.4 |
+
+Careful play cuts nearly every root without being told to, so leaning on roots changes little. Racing is a little faster and costs health.
+
+## Sleeping start
+
+Careful and careless play, 300 fights each, with and without creatures found asleep. No health was changed. `AWAKE=1 npm run balance -- 300 skirmish` gives the numbers without sleep. The tables above are without it.
+
+| Fight | Habit | Wins, awake | Wins, sleep | Rounds, awake | Rounds, sleep | HP left, awake to sleep |
+|---|---|---:|---:|---|---|---|
+| Hollow’s Edge | Careful | 300 | 300 | 2: 55%, 3: 34%, 4: 10% | 2: 56%, 3: 38%, 4: 6% | 23.1 to 26.1 |
+| Hollow’s Edge | Careless | 295 | 298 | 2: 19%, 3: 44%, 4: 27%, 5: 8%, 6: 2% | 2: 22%, 3: 48%, 4: 20%, 5: 8%, 6: 2% | 14.7 to 17.7 |
+| Glowcap Hollow | Careful | 300 | 300 | 2: 26%, 3: 28%, 4: 42%, 5: 4% | 2: 51%, 3: 29%, 4: 19%, 5: 2% | 19.1 to 22.4 |
+| Glowcap Hollow | Careless | 223 | 248 | 3: 13%, 4: 30%, 5: 37%, 6: 8%, 7: 10%, 8: 1%, 9: 1% | 2: 4%, 3: 21%, 4: 25%, 5: 35%, 6: 5%, 7: 9% | 7.8 to 11.4 |
+| Mossback Wallow | Careful | 300 | 300 | 3: 23%, 4: 64%, 5: 13% | 2: 5%, 3: 44%, 4: 44%, 5: 7% | 19.8 to 22.1 |
+| Mossback Wallow | Careless | 176 | 226 | 3: 2%, 4: 12%, 5: 27%, 6: 38%, 7: 16%, 8: 3%, 9: 1%, 10: 1% | 3: 4%, 4: 13%, 5: 31%, 6: 35%, 7: 12%, 8: 3%, 9: 1% | 7.5 to 11.3 |
+| Low Boughs | Careful | 300 | 300 | 3: 75%, 4: 25% | 2: 29%, 3: 53%, 4: 18% | 17.1 to 20.6 |
+| Low Boughs | Careless | 225 | 247 | 3: 100% | 3: 100% | 14.7 to 16.6 |
+| Beating Floor | Careful | 300 | 300 | 4: 69%, 5: 31% | 2: 12%, 3: 3%, 4: 71%, 5: 14% | 17.0 to 19.6 |
+| Beating Floor | Careless | 141 | 203 | 4: 4%, 5: 70%, 6: 19%, 7: 6%, 8: 1% | 4: 6%, 5: 71%, 6: 18%, 7: 4% | 8.0 to 9.8 |
+
+Every fight gets easier, mostly for careless play. A sleeping orchid takes 2x from everything, so careful play now wins Beating Floor in 2 rounds about 1 time in 8.

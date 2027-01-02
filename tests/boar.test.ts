@@ -32,7 +32,7 @@ it('opens with the boar and the beetle in front and the puffcap waiting', () => 
   const sides = new Set<number>(),
     opening = new Set<string>()
   for (let seed = 0; seed < 60; seed++) {
-    const { b } = startSkirmish(seed, 'wallow')
+    const { b } = startSkirmish(seed, 'wallow', 0)
     const id = b.foes!.findIndex((f) => f.kind === 'boar')
     expect(b.front!.filter((x) => x === id)).toHaveLength(2)
     expect(b.queue!.map((n) => b.foes![n].kind)).toEqual(['puffcap'])

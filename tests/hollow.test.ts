@@ -67,7 +67,7 @@ it('preview matches the result through whole random fights', () => {
       // Only the stances of creatures that were in front change afterwards.
       c.foes!.forEach((f, id) => {
         const same = pose(f, p.foes[id].stance!)
-        expect(same).toEqual(p.foes[id])
+        expect(same).toEqual(pose(p.foes[id], p.foes[id].stance!))
         const rolled = run.mode === 'fight' && f.hp && b.front!.includes(id)
         if (rolled) expect(f.stance).not.toBe(p.foes[id].stance)
         else expect(f.stance).toBe(p.foes[id].stance)

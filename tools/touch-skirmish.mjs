@@ -7,6 +7,7 @@ import { hollowOpening, hollowLosses } from './touch/hollow.mjs'
 import { edge } from './touch/edge.mjs'
 import { boar } from './touch/boar.mjs'
 import { boughs } from './touch/boughs.mjs'
+import { floor } from './touch/floor.mjs'
 
 await run(async (p, tap, snap) => {
   const kit = await skirmishKit(p, tap, snap)
@@ -23,13 +24,14 @@ await run(async (p, tap, snap) => {
   )
   await p.reload()
   await photo('title')
-  assert.equal(await p.locator('.cover button').count(), 7)
+  assert.equal(await p.locator('.cover button').count(), 8)
   // The fights run in this order because each starts where the last one ended.
   await hollowOpening(kit)
   assert.deepEqual(await read(key), clean(journey))
   await edge(kit)
   await boar(kit)
   await boughs(kit)
+  await floor(kit)
   await hollowLosses(kit)
   await tap('Menu')
   await tap('Return to title')

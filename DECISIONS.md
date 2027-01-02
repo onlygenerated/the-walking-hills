@@ -20,6 +20,14 @@
 - It lashes or coils, at even odds, and may repeat. A lash hits 6 in its left and right lanes. A coil hits 6 in its middle lane, or the left one of two.
 - A coil holds the hero it hits if they lose any health and the snake is still standing. The hold is the ordinary lock. A squeeze for 8 on that hero follows, weak to everything, and then it lashes or coils again. A squeeze is never rolled.
 - The board says only what will happen. A hold or stun shows on the hero's picture.
+- Beating Floor is a strangler orchid between two feeding roots, with a third root waiting. It is the last skirmish before the giant. None of them runs, and both roll either of two stances at even odds, repeats included.
+- The orchid lashes (hits 6, weak Crush) or blooms (hits 3, weak Burn). A root feeds (no hit, weak Pierce) or is thorned (hits 3, weak Burn).
+- A feeding root that was in front all round and still stands heals the orchid 4, after all damage and never above its maximum. A waiting root neither feeds nor hits.
+- When the orchid falls it cannot be healed, every root withers and the fight is won.
+- If the orchid's lane closes, it goes to the front of the waiting line, ahead of the spare root. Feeding roots still heal it there.
+- The forecast shows the orchid's health with the healing, and which root gives it.
+- In every skirmish, each creature in front at the start has its own 1 in 3 chance to be asleep for the first round, shown before planning like any stance. Asleep, it has no hit and no burst, a root does not feed, and every weapon does 2x. Scaring works as usual. All wake at the end of round 1 and nothing falls asleep later. Waiting creatures are never asleep. The giant is unchanged.
+- Sleep has its own draw. A waking creature skips the stance it would have opened with, as if it had shown it, so the rest of a seed's luck is unchanged.
 - Winning a skirmish leads on to the next one.
 - Write multipliers as 2x or 1.5x. Use no em-dashes in game text.
 - Keep five aligned lanes and fixed portraits in the giant fight. Six choices share one strip. Hold for details, tap to choose. Use “action” throughout.

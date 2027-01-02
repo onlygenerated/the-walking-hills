@@ -35,12 +35,12 @@ Four cells of 1500 × 720 stacked top to bottom. Each matches the 150 × 72 view
 | 1 | 0 to 719 | Tusk swing |
 | 2 | 720 to 1439 | Charge |
 | 3 | 1440 to 2159 | Dazed |
-| 4 | 2160 to 2879 | Asleep, not hooked up |
+| 4 | 2160 to 2879 | Asleep |
 
-Center each pose in its cell with at least 20 transparent pixels on every side. Nothing crosses from one cell into another. The asleep cell is not used until a sleeping rule exists.
+Center each pose in its cell with at least 20 transparent pixels on every side. Nothing crosses from one cell into another.
 
 ### Hooking it up
-In `src/screen/Sprite.tsx`, keep the `<svg>` with its `sprite boar` class and `viewBox="0 0 150 72"`, and make the `<image>` 150 wide and 288 tall. The `y` values for the three stances stay the same.
+In `src/screen/Sprite.tsx`, keep the `<svg>` with its `sprite boar` class and `viewBox="0 0 150 72"`, and make the `<image>` 150 wide and 288 tall. The `y` values for the three stances stay the same, and the `asleep` stance uses `y="-216"`. Any creature can be asleep during a fight's first round. Take out the fade `Sprite` puts on a sleeping boar, which is the stand-in for this pose.
 
 ## Look
 Keep look B, which Phil picked in request 006. Open `src/art/moss-boar.png`, `src/art/hollow-creatures.png` and `src/art/glowcap-hollow.png`.
@@ -49,7 +49,7 @@ Keep look B, which Phil picked in request 006. Open `src/art/moss-boar.png`, `sr
 - [ ] The file is at the path above, at the final size and format above, laid out as above.
 - [ ] Phil approved the draft sheet and the final follows it.
 - [ ] It faces the player and reads as the same boar as before.
-- [ ] The three stances can be told apart at game size without reading a label.
+- [ ] All four poses, asleep included, can be told apart at game size without reading a label.
 - [ ] No text, signature or border is painted into it.
 - [ ] `npm test`, `npm run build` and `npm run touch` pass, and you have looked at it in the game at 360 × 640.
 - [ ] `Status:` in this file is `done`.

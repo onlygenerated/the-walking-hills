@@ -1,5 +1,11 @@
-import { setupSkirmish } from './combat.ts'
-import { rollStances, type Foe, type Kind } from './foes.ts'
+import { lanes, setupSkirmish } from './combat.ts'
+import {
+  doze,
+  rollStances,
+  sleepOdds,
+  type Foe,
+  type Kind,
+} from './foes.ts'
 import { random } from './random.ts'
 import { key, type Run } from './run.ts'
 
@@ -9,6 +15,8 @@ const beetle = (hp: number) => ({ kind: 'beetle' as Kind, hp })
 const puffcap = (hp: number) => ({ kind: 'puffcap' as Kind, hp })
 const boar = (hp: number) => ({ kind: 'boar' as Kind, hp, wide: 2 })
 const vine = (hp: number) => ({ kind: 'vine' as Kind, hp, wide: 3 })
+const orchid = (hp: number) => ({ kind: 'orchid' as Kind, hp })
+const root = (hp: number) => ({ kind: 'root' as Kind, hp })
 export const fights = {
   edge: {
     name: 'Hollow’s Edge',
@@ -27,6 +35,11 @@ export const fights = {
     name: 'Low Boughs',
     roster: [vine(50)],
   },
+  // A root on each side of the orchid, and a third root waiting.
+  floor: {
+    name: 'Beating Floor',
+    roster: [root(11), orchid(28), root(11), root(11)],
+  },
 }
 export type FightId = keyof typeof fights
 export const fightIds = Object.keys(fights) as FightId[]
@@ -34,8 +47,13 @@ export const fightIds = Object.keys(fights) as FightId[]
 // Low Boughs changed shape, so its earlier saves are left behind.
 export const fightKey = (id: FightId) =>
   key + '.' + (id === 'boughs' ? 'boughs.2' : id)
-// The seed decides who stands where, who waits and every stance.
-export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
+// The seed decides who stands where, who waits, every stance and who is found
+// asleep. Only the balance tool changes the odds of sleep.
+export function startSkirmish(
+  seed: number,
+  fight: FightId = 'hollow',
+  sleep = sleepOdds,
+): Run {
   const r = random(seed + 77291)
   const foes: Foe[] = fights[fight].roster.map((f) => ({
     ...f,
@@ -45,16 +63,24 @@ export function startSkirmish(seed: number, fight: FightId = 'hollow'): Run {
   if (fight === 'wallow') {
     // A shuffle could leave the two-lane boar waiting, so only its side varies.
     if (r() < 0.5) [foes[0], foes[1]] = [foes[1], foes[0]]
-  } else
+  } else if (fight !== 'floor')
     for (let i = foes.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1))
       ;[foes[i], foes[j]] = [foes[j], foes[i]]
     }
+  const awake = setupSkirmish(party, rollStances(foes, seed, 1))
+  // Only creatures in front can be found asleep.
+  const found = doze(awake.foes!, seed, awake.front!, sleep)
+  const b = {
+    ...awake,
+    foes: found,
+    parts: lanes({ foes: found, front: awake.front!, queue: awake.queue! }),
+  }
   return {
     kind: fight,
     seed,
     stage: 0,
-    b: setupSkirmish(party, rollStances(foes, seed, 1)),
+    b,
     mode: 'fight',
     lengths: [],
     offers: [],

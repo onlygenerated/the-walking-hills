@@ -1,13 +1,28 @@
 # Current handoff
-The three-fight journey and four skirmishes, Hollow's Edge, Glowcap Hollow, Mossback Wallow and Low Boughs, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
+The three-fight journey and five skirmishes, Hollow's Edge, Glowcap Hollow, Mossback Wallow, Low Boughs and Beating Floor, are playable. Read README.md for controls and build steps, and DECISIONS.md for the lane rule.
 
 Use main for stable play, develop for integration, and codex and claude for previews. The Pages dashboard maps them to /play/, /dev/, /codex/ and /claude/ under the project URL.
+
+## Art still needed
+- art-requests/README.md lists the open requests, 007 to 013.
+- The giant is painted side-on in all its poses. Its five places run head to tail across the lanes, so facing it forward would break the fight's layout. No request exists; Phil decides.
+
+## Sleeping start
+- Creatures in front can be found asleep in round 1 of every skirmish. DECISIONS.md has the rule, `doze` in src/foes.ts the code.
+- The placeholder is the usual picture, faded, with "Asleep" as the stance name. Painted poses are in requests 007, 009, 010 and 011.
+- No health changed. PLAYTEST.md has the numbers with and without. Phil has not judged it.
+
+## The strangler orchid
+- Beating Floor is the fifth skirmish: a root, the orchid (28 HP) and a root, with a third root (11 HP) waiting. DECISIONS.md has the rules, src/foes.ts the stances and src/skirmish.ts the HP.
+- The screen is a placeholder (request 012). The art is request 011. The title painting is shorter so the fifth button fits.
+- Nobody has played it on a phone. In simulation careful play always wins, and it already cuts the roots on the way. See PLAYTEST.md.
+- The intro line has no speaker named.
 
 ## The vine snake
 - Low Boughs is one vine snake across all three lanes, 50 HP. DECISIONS.md has the rules, src/foes.ts the numbers, src/skirmish.ts the HP. It replaced two snakes and a puffcap, which Phil found confusing. Saves from that version are not loaded.
 - In every fight the lanes now leave out "No hit", "Safe", "Miss", "Canceled" and "No target", and a hero who is held or stunned has a placeholder mark on their picture.
 - The screen is a placeholder (request 008). The art is request 007, one wide snake.
-- Phil wants creatures to face the player, with a sleeping pose. art-requests/README.md has the rule, and requests 009 and 010 redraw the beetle, puffcap and boar. No sleeping rule exists and Phil has not agreed to one.
+- Phil wants creatures to face the player, with a sleeping pose. art-requests/README.md has the rule, and requests 009 and 010 redraw the beetle, puffcap and boar.
 - Checked with 62 tests, the build, npm run touch at 360 x 640 and the balance tool. Nobody has played this version.
 - Built on the codex branch, because PR 17 (painted boar) was open and changes App.tsx, Sprite.tsx and Creatures.tsx. Merge PR 17 first.
 - Careful play always wins. Taking or avoiding a grab comes out about the same in simulation.
